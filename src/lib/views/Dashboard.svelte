@@ -407,7 +407,17 @@
                     {/if}
                 </div>
 
-                <div id="timetable-wrapper" class="flex-1 h-full overflow-x-auto overflow-y-hidden no-scrollbar relative rounded-xl -mr-1.5 pr-1.5">
+                <div
+                    id="timetable-wrapper"
+                    onwheel={(e) => {
+                        const el = e.currentTarget;
+                        if (el.scrollWidth > el.clientWidth && e.deltaX === 0 && e.deltaY !== 0) {
+                            el.scrollLeft += e.deltaY;
+                            e.preventDefault();
+                        }
+                    }}
+                    class="flex-1 h-full overflow-x-auto overflow-y-hidden no-scrollbar relative rounded-xl -mr-1.5 pr-1.5"
+                >
                     <div id="timetable-capture-area" class="flex flex-col gap-1.5 h-full w-max min-w-full">
                         {#if app.loadingTimetable || (app.loading && (!app.data || !app.displayDays || app.displayDays.length === 0))}
                             {#each Array(5) as _}

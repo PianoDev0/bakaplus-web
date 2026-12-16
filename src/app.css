@@ -93,7 +93,7 @@ button, [role="button"] {
 
 .smooth-scroll {
     -webkit-overflow-scrolling: touch;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
 }
 
 .no-scrollbar::-webkit-scrollbar {
