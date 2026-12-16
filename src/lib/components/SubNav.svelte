@@ -94,6 +94,7 @@
 
     let displayActiveSubTab = $derived(app.getSubTab(displaySection));
 
+    let isSubNavVisible = $derived(hasSubMenu && section !== null && !app.isKeyboardOpen);
     let activeMainTab = $derived(app.activeTab);
     let isChatActive = $derived(app.showChatInNavbar && activeMainTab === 'chat');
     let hideInChatThread = $derived(app.isChatViewOpen && Boolean(qero.activeChat));
@@ -343,11 +344,12 @@
 {/snippet}
 
 <div
-    aria-hidden={!hasSubMenu || !section || app.isKeyboardOpen}
-    class="fixed left-0 right-0 z-[4500] flex justify-center pointer-events-none transition-[opacity,transform] duration-[140ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform {hasSubMenu && section && !app.isKeyboardOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}"
+    aria-hidden={!isSubNavVisible}
+    class="subnav-shell fixed left-0 right-0 z-[4500] flex justify-center pointer-events-none"
+    class:is-visible={isSubNavVisible}
     style="bottom: calc(var(--sab) + 5.5rem);"
 >
-    <div class="{hasSubMenu && section && !app.isKeyboardOpen ? 'pointer-events-auto' : 'pointer-events-none'} w-[95vw] max-w-[28rem] rounded-[1.5rem] border {app.lightMode ? 'bg-[#e5e9f2] border-slate-300/80' : (app.amoledMode ? 'bg-[#121216] border-white/12' : 'bg-[var(--app-surface-sub)] border-white/15')}">
+    <div class="{isSubNavVisible ? 'pointer-events-auto' : 'pointer-events-none'} w-[95vw] max-w-[28rem] rounded-[1.5rem] border {app.lightMode ? 'bg-[#e5e9f2] border-slate-300/80' : (app.amoledMode ? 'bg-[#121216] border-white/12' : 'bg-[var(--app-surface-sub)] border-white/15')}">
         <div class="p-1.5">
             <div role="tablist" class="relative w-full flex items-stretch">
                 <div
@@ -404,3 +406,23 @@
     {@render navBtn('homeworks', 'Úkoly', app.uncompletedHomeworks.length, homeworksSvg)}
     {@render navBtn('menu', 'Menu', (app.data?.unreadMessages || 0) + (app.showChatInMenu ? chatBadge : 0), menuSvg)}
 </nav>
+
+<style>
+    .subnav-shell {
+        will-change: transform, opacity;
+        backface-visibility: hidden;
+        visibility: hidden;
+        opacity: 0;
+        transform: translate3d(0, 28px, 0);
+        transition:
+            transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+            visibility 0s 0.2s;
+    }
+    .subnav-shell.is-visible {
+        visibility: visible;
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+        transition-delay: 0s;
+    }
+</style>
