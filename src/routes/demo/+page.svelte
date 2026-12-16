@@ -1,6 +1,5 @@
 <script lang="ts">
     import { onDestroy, onMount } from 'svelte';
-    import { goto } from '$app/navigation';
     import { app } from '$lib/store.svelte';
     import { haptic } from '$lib/animationEngine';
     import { buildDemoDataset, buildDemoTransitConnections } from '$lib/demoData';
@@ -132,6 +131,11 @@
         app.weekOffset = 0;
         app.currentWeekDate = new Date();
         app.data = demo.data;
+        const demoRecipients = (demo.data?.messageTypes || [])
+            .flatMap((t: any) => t?.RecipientsTypes || [])
+            .flatMap((rt: any) => rt?.Recipients || [])
+            .filter((r: any, idx: number, arr: any[]) => r?.Code && arr.findIndex((x: any) => x?.Code === r.Code) === idx);
+        app.messageTypes = demoRecipients;
         app.activeTab = 'dashboard';
         app.menuView = 'main';
         demoInitialized = true;
@@ -143,8 +147,9 @@
         overrideAppMethod('fetchData', async () => {});
         overrideAppMethod('loadCentralSession', async () => false);
         overrideAppMethod('loadCentralAccounts', () => {});
-        overrideAppMethod('checkAppUpdate', async () => {});
+        overrideAppMethod('checkForUpdates', async () => {});
         overrideAppMethod('checkEmailVerificationStatus', async () => {});
+        overrideAppMethod('handleUnauthorizedResponse', async () => {});
         overrideAppMethod('fetchHistory', async () => {});
         overrideAppMethod('fetchNoticeboard', async () => {});
         overrideAppMethod('fetchAbsenceDetails', async () => {});
@@ -153,6 +158,12 @@
         overrideAppMethod('fetchStravaMenu', async () => {});
         overrideAppMethod('fetchEdupageCanteenMenu', async () => {});
         overrideAppMethod('fetchStravaCanteens', async () => {});
+
+        overrideAppMethod('openNewMessage', () => {
+            haptic('light');
+            app.messageTypes = demoRecipients;
+            app.showNewMessageModal = true;
+        });
 
         overrideAppMethod('handleReload', async () => {
             app.isReloading = true;
@@ -173,7 +184,66 @@
         });
 
         overrideAppMethod('logoutCentralAccount', async () => {
-            void goto('/download');
+            app.showAccountSwitcher = false;
+            app.addToast('Jsi v ukázkovém režimu (demo)', 'info');
+        });
+
+        overrideAppMethod('addAnotherCentralAccount', () => {
+            haptic('light');
+            app.showAccountSwitcher = false;
+            app.addToast('V demo režimu nelze přidávat další účty', 'info');
+        });
+
+        overrideAppMethod('switchCentralAccount', async () => {
+            app.showAccountSwitcher = false;
+            app.addToast('V demo režimu je aktivní ukázkový účet', 'info');
+        });
+
+        overrideAppMethod('addNewAccount', () => {
+            haptic('light');
+            app.showAccountSwitcher = false;
+            app.addToast('V demo režimu nelze připojit reálnou školu', 'info');
+        });
+
+        overrideAppMethod('linkBakalariAccount', async () => ({
+            ok: false,
+            error: 'V demo režimu nelze připojit reálnou školu.'
+        }));
+
+        overrideAppMethod('unlinkSchoolAccount', async () => {
+            app.addToast('V demo režimu nelze odpojit školní účet', 'info');
+        });
+
+        overrideAppMethod('unlinkBakalariAccount', async () => {
+            app.addToast('V demo režimu nelze odpojit školní účet', 'info');
+        });
+
+        overrideAppMethod('deleteCentralAccount', async () => ({
+            ok: false,
+            error: 'V demo režimu nelze smazat účet.'
+        }));
+
+        overrideAppMethod('updateCentralProfile', async () => ({
+            ok: false,
+            error: 'V demo režimu nelze upravovat profil.'
+        }));
+
+        overrideAppMethod('verifyEmailCode', async () => ({
+            ok: false,
+            error: 'V demo režimu nelze ověřovat e-mail.'
+        }));
+
+        overrideAppMethod('resendVerificationEmail', async () => ({
+            ok: false,
+            error: 'V demo režimu nelze odeslat ověřovací e-mail.'
+        }));
+
+        overrideAppMethod('clearCache', () => {
+            app.addToast('V demo režimu jsou načtena pouze ukázková data', 'info');
+        });
+
+        overrideAppMethod('toggleAccountSync', () => {
+            app.addToast('V demo režimu je synchronizace vypnutá', 'info');
         });
 
         overrideAppMethod('switchAccount', async () => {
@@ -366,6 +436,7 @@
         app.noticeboardMessages = [];
         app.completedTasks = [];
         app.confirmedMessages = [];
+        app.messageTypes = [];
     });
 </script>
 

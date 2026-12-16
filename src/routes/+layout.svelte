@@ -6,6 +6,16 @@
     let { children } = $props();
 
     onMount(() => {
+        if (
+            typeof window !== 'undefined' &&
+            'serviceWorker' in navigator &&
+            (window.location.protocol === 'https:' ||
+                window.location.hostname === 'localhost' ||
+                window.location.hostname === '127.0.0.1')
+        ) {
+            navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+        }
+
         let activeBtn: HTMLElement | null = null;
         let activePointerId = -1;
         let startX = 0;

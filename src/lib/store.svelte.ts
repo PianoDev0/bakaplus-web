@@ -1075,6 +1075,19 @@ export class AppStore {
             }
             const activeAcc = (this.centralAccounts || []).find((a: any) => a.token === this.sessionToken);
             if (activeAcc?.userId) {
+                if (!this.centralUser) {
+                    this.centralUser = {
+                        id: String(activeAcc.userId),
+                        username: String(activeAcc.username || ''),
+                        email: String(activeAcc.email || ''),
+                        displayName: String(activeAcc.displayName || activeAcc.username || ''),
+                        primaryAccountId: activeAcc.linkedSchool?.id || null,
+                        emailVerified: true
+                    };
+                }
+                if (!this.activeAccountId && activeAcc.linkedSchool?.id) {
+                    this.activeAccountId = String(activeAcc.linkedSchool.id);
+                }
                 try {
                     const rawTransit = localStorage.getItem(this.getTransitStorageKey(activeAcc.userId));
                     if (rawTransit) {
@@ -1379,13 +1392,13 @@ export class AppStore {
                     return false;
                 }
                 if (!res.ok) {
-                    return Boolean(this.centralUser);
+                    return Boolean(this.centralUser || this.hasLinkedSchoolAccount);
                 }
                 const payload = await res.json();
                 this.applyCentralPayload(payload);
                 return true;
             } catch {
-                return Boolean(this.centralUser);
+                return Boolean(this.centralUser || this.hasLinkedSchoolAccount);
             }
         }
 
