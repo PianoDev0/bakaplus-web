@@ -23,6 +23,10 @@
     );
     const nextBus = $derived(app.getUpcomingTransitConnections()[0] || null);
 
+    const showTimetableSkeleton = $derived(
+        app.loadingTimetable || (app.loading && (!app.data || !app.displayDays || app.displayDays.length === 0))
+    );
+
     const now = new Date();
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
@@ -378,7 +382,7 @@
             <div class="flex-1 min-w-0 min-h-0 overflow-hidden {app.lightMode ? 'bg-white ring-slate-200/90 shadow-[0_4px_16px_rgba(15,23,42,0.04)]' : 'bg-zinc-900/40 ring-white/20 shadow-sm'} rounded-xl ring-1 ring-inset flex relative p-1.5 gap-1.5">
 
                 <div class="w-10 shrink-0 flex flex-col gap-1.5 h-full z-10">
-                    {#if app.loadingTimetable || (app.loading && (!app.data || !app.displayDays || app.displayDays.length === 0))}
+                    {#if showTimetableSkeleton}
                         {#each ['Po', 'Út', 'St', 'Čt', 'Pá'] as dayName}
                             <div class="w-full flex-1 min-h-0 flex flex-col items-center justify-center rounded-xl {app.lightMode ? 'bg-slate-100/90 text-slate-600 border border-slate-200/80' : 'bg-black/20 text-white/60 border border-white/10'}">
                                 <h3 class="text-[clamp(11px,3vw,13px)] font-bold tracking-tight">{dayName}</h3>
@@ -418,8 +422,8 @@
                     }}
                     class="flex-1 h-full overflow-x-auto overflow-y-hidden no-scrollbar relative rounded-xl -mr-1.5 pr-1.5"
                 >
-                    <div id="timetable-capture-area" class="flex flex-col gap-1.5 h-full w-max min-w-full">
-                        {#if app.loadingTimetable || (app.loading && (!app.data || !app.displayDays || app.displayDays.length === 0))}
+                    <div id="timetable-capture-area" class="flex flex-col gap-1.5 h-full w-max min-w-full {showTimetableSkeleton ? 'skeleton-group' : ''}">
+                        {#if showTimetableSkeleton}
                             {#each Array(5) as _}
                             <div class="flex items-stretch gap-1.5 w-full flex-1 min-h-0">
                                 {#each Array(7) as _}

@@ -108,7 +108,7 @@
                 ]}
             />
         {:else if app.loading && (!app.data || !app.data.marks)}
-            <div class="flex flex-col flex-1 min-h-0 gap-2 w-full overflow-hidden">
+            <div class="skeleton-group flex flex-col flex-1 min-h-0 gap-2 w-full overflow-hidden">
                 <div class="flex items-center gap-2 mb-0.5">
                     <div class="h-12 w-full rounded-xl skeleton {app.lightMode ? 'bg-black/5' : 'bg-white/5'} border-0 ring-1 ring-inset ring-white/5"></div>
                 </div>

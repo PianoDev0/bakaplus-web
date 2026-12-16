@@ -733,6 +733,22 @@ body.ips-mode .bg-white\/10 {
     background-image: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.12) 50%, transparent 100%);
     animation: shimmer 1.2s infinite ease-in-out;
 }
+.skeleton-group {
+    position: relative;
+    overflow: hidden;
+}
+.skeleton-group .skeleton::after {
+    content: none;
+}
+.skeleton-group::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.06) 50%, transparent 100%);
+    animation: shimmer 1.2s infinite ease-in-out;
+}
+body.light-mode .skeleton-group::after { background-image: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.6) 50%, transparent 100%); }
 body.light-mode .skeleton { background-color: rgba(0, 0, 0, 0.05); }
 body.light-mode .skeleton::after { background-image: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.6) 50%, transparent 100%); }
 
@@ -803,9 +819,3 @@ body.light-mode .skeleton::after { background-image: linear-gradient(90deg, tran
 @media (prefers-reduced-motion: reduce) {
     .anim-enter-right, .anim-enter-left, .anim-fade, .anim-scale-in, .anim-sheet-up, .anim-toast { animation-duration: 0.01ms !important; }
 }
-
-.tab-slider {
-    transform: translate3d(calc(var(--tab-idx) * -100vw + var(--swipe-px, 0px)), 0, 0);
-    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.tab-slider.is-dragging { transition: none !important; }

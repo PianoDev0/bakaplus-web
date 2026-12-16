@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
     import { app } from '$lib/store.svelte';
     import { qero } from '$lib/qero/qero.svelte';
     import { DID_YOU_KNOW_TIPS } from '$lib/data/tips';
@@ -15,6 +14,7 @@
     import ChatView from './Chat.svelte';
 
     import { haptic } from '$lib/animationEngine';
+    import { LazyViews } from '$lib/navigation/lazyViews.svelte';
 
     interface MenuItem {
         id: string;
@@ -126,77 +126,17 @@
 
     let items = $derived(menuItems.filter((item) => !item.visible || item.visible()));
 
-    let pendingMenu = $state<string | null>(null);
-    let mountedViews = $state<Record<string, boolean>>({ main: true });
-    let lastMenuNavAt = 0;
-
-    $effect(() => {
-        app.activeTab;
-        const v = app.menuView;
-        lastMenuNavAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
-        if (v && !mountedViews[v]) {
-            mountedViews[v] = true;
-        }
-    });
-
-    onMount(() => {
-        let cancelled = false;
-        let timer: ReturnType<typeof setTimeout> | null = null;
-        let idleId: number | null = null;
-        const scheduleIdle = (cb: () => void) => {
-            if (cancelled || typeof window === 'undefined') return;
-            const ric = (window as any).requestIdleCallback;
-            if (typeof ric === 'function') {
-                idleId = ric(() => {
-                    idleId = null;
-                    if (!cancelled) cb();
-                }, { timeout: 260 });
-            } else {
-                timer = setTimeout(() => {
-                    timer = null;
-                    if (!cancelled) cb();
-                }, 60);
-            }
-        };
-        const viewsToWarm = ['settings', 'komens', 'absence', 'history', 'measures', 'omluvenky', 'transit', 'strava', 'chat'];
-        let idx = 0;
-        const warmNext = () => {
-            if (cancelled || idx >= viewsToWarm.length) return;
-            const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-            if (nowMs - lastMenuNavAt < 280) {
-                timer = setTimeout(() => {
-                    timer = null;
-                    scheduleIdle(warmNext);
-                }, 280);
-                return;
-            }
-            const nextView = viewsToWarm[idx++];
-            if (!mountedViews[nextView]) mountedViews[nextView] = true;
-            if (idx < viewsToWarm.length) {
-                timer = setTimeout(() => {
-                    timer = null;
-                    scheduleIdle(warmNext);
-                }, 70);
-            }
-        };
-        timer = setTimeout(() => {
-            timer = null;
-            scheduleIdle(warmNext);
-        }, 200);
-
-        return () => {
-            cancelled = true;
-            if (timer) clearTimeout(timer);
-            const cic = typeof window !== 'undefined' ? (window as any).cancelIdleCallback : null;
-            if (idleId !== null && typeof cic === 'function') {
-                cic(idleId);
-            }
-        };
-    });
-
-    $effect.pre(() => {
-        app.menuView;
-        pendingMenu = null;
+    const lazy = new LazyViews({
+        active: () => app.menuView,
+        warm: () => {
+            const list = ['settings', 'komens', 'absence', 'history', 'measures', 'transit', 'strava'];
+            if (app.canExcuse) list.push('omluvenky');
+            if (app.showChatInMenu) list.push('chat');
+            return list;
+        },
+        initial: 'main',
+        persistent: ['settings', 'transit', 'strava', 'chat'],
+        enabled: () => app.activeTab === 'menu'
     });
 
     function selectMenu(view: string, prefetch?: () => void) {
@@ -206,14 +146,8 @@
         if (prefetch) prefetch();
     }
 
-    function cardClass(item: MenuItem, pending: string | null) {
-        return pending === item.id ? `scale-[0.98] ${item.ring}` : '';
-    }
-
     function layerClass(view: string): string {
-        const active = app.menuView === view ? 'menu-layer-active' : '';
-        const mounted = mountedViews[view] ? 'menu-layer-mounted' : '';
-        return `${mounted} ${active}`.trim();
+        return app.menuView === view ? 'menu-layer-active' : '';
     }
 </script>
 
@@ -229,10 +163,9 @@
         backface-visibility: hidden;
         transition:
             opacity 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-            transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .menu-layer-mounted {
-        will-change: transform, opacity;
+            transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+            visibility 0s linear 0.16s;
+        visibility: hidden;
     }
     .menu-layer-main {
         transform: translate3d(-14px, 0, 0);
@@ -241,6 +174,8 @@
         opacity: 1;
         pointer-events: auto;
         z-index: 20;
+        visibility: inherit;
+        transition-delay: 0s;
         transform: translate3d(0, 0, 0);
     }
 </style>
@@ -251,7 +186,7 @@
         <div class="px-3 w-full max-w-4xl mx-auto flex-1">
             <div class="flex flex-col w-full pb-1 space-y-3">
                 {#if app.loading && !app.data}
-                    <div class="flex flex-col flex-1 w-full gap-3">
+                    <div class="skeleton-group flex flex-col flex-1 w-full gap-3">
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full">
                             {#each Array(6) as _, i (i)}
                                 <div class="rounded-xl skeleton surface-card flex flex-col justify-center p-3 sm:p-3.5 border-0 ring-1 ring-inset ring-white/5 min-h-[84px] overflow-hidden text-left">
@@ -274,7 +209,7 @@
                             {#each items as item (item.id)}
                                 <button
                                     onclick={() => selectMenu(item.id, item.prefetch)}
-                                    class="surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 flex flex-col justify-center text-left ring-1 ring-inset group min-h-[84px] overflow-hidden touch-manipulation [-webkit-tap-highlight-color:transparent] {cardClass(item, pendingMenu)}"
+                                    class="surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 flex flex-col justify-center text-left ring-1 ring-inset group min-h-[84px] overflow-hidden touch-manipulation [-webkit-tap-highlight-color:transparent]"
                                 >
                                     <div class="w-8 h-8 rounded-lg ring-1 ring-inset flex items-center justify-center mb-2 shrink-0 transition-transform [@media(hover:hover)]:group-hover:scale-110 {item.tint}">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -298,7 +233,7 @@
                             <h2 class="text-[11.5px] font-semibold text-white/40 px-1 mb-1.5 shrink-0">Aplikace</h2>
                             <button
                                 onclick={() => selectMenu('settings')}
-                                class="w-full surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 text-left ring-1 ring-inset group flex items-center gap-3 overflow-hidden shrink-0 touch-manipulation [-webkit-tap-highlight-color:transparent] {pendingMenu === 'settings' ? 'scale-[0.98] ring-white/20' : ''}"
+                                class="w-full surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 text-left ring-1 ring-inset group flex items-center gap-3 overflow-hidden shrink-0 touch-manipulation [-webkit-tap-highlight-color:transparent]"
                             >
                                 <div class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center text-white/70 transition-transform [@media(hover:hover)]:group-hover:scale-110 shrink-0">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -390,7 +325,7 @@
     <div class="menu-layer {layerClass('settings')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)]">
         <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
         <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-            {#if mountedViews.settings}
+            {#if lazy.has('settings')}
                 <MenuSettings />
             {/if}
         </div>
@@ -400,7 +335,7 @@
         <div class="menu-layer {layerClass('komens')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)]">
             <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
             <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                {#if mountedViews.komens}
+                {#if lazy.has('komens')}
                     <MenuKomens />
                 {/if}
             </div>
@@ -409,7 +344,7 @@
         <div class="menu-layer {layerClass('history')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)]">
             <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
             <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                {#if mountedViews.history}
+                {#if lazy.has('history')}
                     <MenuHistory />
                 {/if}
             </div>
@@ -418,7 +353,7 @@
         <div class="menu-layer {layerClass('absence')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)]">
             <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
             <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                {#if mountedViews.absence}
+                {#if lazy.has('absence')}
                     <MenuAbsence />
                 {/if}
             </div>
@@ -427,7 +362,7 @@
         <div class="menu-layer {layerClass('measures')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)]">
             <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
             <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                {#if mountedViews.measures}
+                {#if lazy.has('measures')}
                     <MenuMeasures />
                 {/if}
             </div>
@@ -437,7 +372,7 @@
             <div class="menu-layer {layerClass('omluvenky')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)]">
                 <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
                 <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                    {#if mountedViews.omluvenky}
+                    {#if lazy.has('omluvenky')}
                         <MenuOmluvenky />
                     {/if}
                 </div>
@@ -449,14 +384,14 @@
         <div class="menu-layer {layerClass('transit')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)]">
             <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
             <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                {#if mountedViews.transit}
+                {#if lazy.has('transit')}
                     <MenuTransit />
                 {/if}
             </div>
         </div>
 
         <div class="menu-layer {layerClass('strava')}">
-            {#if mountedViews.strava}
+            {#if lazy.has('strava')}
                 <StravaView />
             {/if}
         </div>
@@ -464,7 +399,7 @@
 
     {#if app.showChatInMenu}
         <div class="menu-layer {layerClass('chat')}">
-            {#if mountedViews.chat}
+            {#if lazy.has('chat')}
                 <ChatView />
             {/if}
         </div>

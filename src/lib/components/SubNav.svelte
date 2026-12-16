@@ -1,10 +1,8 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import type { Snippet } from 'svelte';
-    import { app } from '$lib/store.svelte';
+    import { app, type SubSection as Section } from '$lib/store.svelte';
     import { qero } from '$lib/qero/qero.svelte';
-
-    type Section = 'marks' | 'homeworks' | 'komens' | 'omluvenky' | 'absence';
 
     interface SubTab {
         id: string;
@@ -79,13 +77,7 @@
         ]
     };
 
-    let section = $derived<Section | null>(
-        app.activeTab === 'marks' ? 'marks' :
-        app.activeTab === 'homeworks' ? 'homeworks' :
-        app.activeTab === 'menu' && app.menuView === 'komens' ? 'komens' :
-        app.activeTab === 'menu' && app.menuView === 'omluvenky' ? 'omluvenky' :
-        app.activeTab === 'menu' && app.menuView === 'absence' ? 'absence' : null
-    );
+    let section = $derived(app.subSection);
 
     let hasSubMenu = $derived(
         section !== null &&
@@ -100,13 +92,7 @@
 
     let displayTabs = $derived(subTabConfig[displaySection]);
 
-    let displayActiveSubTab = $derived(
-        displaySection === 'marks' ? app.marksTab :
-        displaySection === 'homeworks' ? app.homeworksTab :
-        displaySection === 'komens' ? app.komensTab :
-        displaySection === 'omluvenky' ? app.omluvenkyTab :
-        app.absenceTab
-    );
+    let displayActiveSubTab = $derived(app.getSubTab(displaySection));
 
     let activeMainTab = $derived(app.activeTab);
     let isChatActive = $derived(app.showChatInNavbar && activeMainTab === 'chat');

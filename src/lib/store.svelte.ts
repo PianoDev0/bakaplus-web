@@ -164,8 +164,14 @@ function normalizeTransitConfig(raw: any): TransitConfig {
     };
 }
 
+export type SubSection = 'marks' | 'homeworks' | 'komens' | 'omluvenky' | 'absence';
+
 export class AppStore {
     data = $state.raw<any>(null);
+    private marksSource = $derived(this.data?.marks);
+    private homeworksSource = $derived(this.data?.homeworksList);
+    private messagesSource = $derived(this.data?.messages);
+    private timetableSource = $derived(this.data?.timetable);
     messageIndex = $state.raw<Record<string, { plainPreview: string; searchKey: string; ts: number }>>({});
     loading = $state(true);
     loadingTimetable = $state(false);
@@ -186,10 +192,8 @@ export class AppStore {
     menuView = $state('main');
     slideDirection = $state(1);
     subSlideDirection = $state(1);
-    menuSlideDirection = $state(1);
     timetableSlideDirection = $state(1);
     timetableAnimKey = $state(0);
-    isScrolledDown = $state(false);
 
     showAccountSwitcher = $state(false);
     showLinkBakalariModal = $state(false);
@@ -386,13 +390,18 @@ export class AppStore {
     currentFetchId = 0;
     settingsSyncTimeout: any = null;
 
-    subTabs = {
+    subTabs: Record<SubSection, string[]> = {
         marks: ['subjects', 'recent', 'certificates'],
         homeworks: ['all', 'pending', 'done', 'history'],
         komens: ['received', 'sent', 'noticeboard'],
         omluvenky: ['new', 'history'],
         absence: ['history', 'subjects']
     };
+
+    subSection = $derived.by<SubSection | null>(() => {
+        const id = this.activeTab === 'menu' ? this.menuView : this.activeTab;
+        return id in this.subTabs ? (id as SubSection) : null;
+    });
 
     hasLinkedSchoolAccount = $derived(Array.isArray(this.storedAccounts) && this.storedAccounts.length > 0 && Boolean(this.activeAccountId));
 
@@ -424,9 +433,9 @@ export class AppStore {
 
     totalAverage = $derived.by(() => {
         let sum = 0, weightSum = 0;
-        if (!this.data?.marks) return '0.00';
+        if (!this.marksSource) return '0.00';
 
-    this.data.marks.forEach((sub: any) => {
+    this.marksSource.forEach((sub: any) => {
         const excluded = this.excludedMarks[sub.subjectName] || [];
         sub.marks.forEach((m: any, i: number) => {
             if (!m.isPoints && !excluded.includes(i)) {
@@ -480,7 +489,7 @@ export class AppStore {
         completedTasksSet = $derived(new Set(this.completedTasks));
 
         normalizedHomeworks = $derived.by(() => {
-            const list = this.data?.homeworksList || [];
+            const list = this.homeworksSource || [];
             const startTs = this.currentSchoolYearStart;
             return list
                 .map((hw: any) => {
@@ -553,7 +562,7 @@ export class AppStore {
         });
 
         chronologicMessages = $derived.by(() => {
-            return (this.data?.messages || [])
+            return (this.messagesSource || [])
                 .map((m: any) => ({
                     ...m,
                     _ts: m._ts ?? (m.date ? new Date(m.date).getTime() : 0),
@@ -584,7 +593,7 @@ export class AppStore {
         });
 
         filteredSubjects = $derived.by(() => {
-            return (this.data?.marks || []).map((s: any) => ({
+            return (this.marksSource || []).map((s: any) => ({
                 ...s,
                 marks: (s.marks || [])
                     .map((m: any) => ({
@@ -597,7 +606,7 @@ export class AppStore {
         });
 
         subjectsListWithCount = $derived.by(() => {
-            return this.data?.marks ? this.data.marks.map((s: any) => ({ name: s.subjectName, count: s.marks.length })) : [];
+            return this.marksSource ? this.marksSource.map((s: any) => ({ name: s.subjectName, count: s.marks.length })) : [];
         });
 
         allMarksSorted = $derived.by(() => {
@@ -607,7 +616,7 @@ export class AppStore {
         });
 
         groupedTimetable = $derived.by(() => {
-            return this.data?.timetable?.map((day: any) => {
+            return this.timetableSource?.map((day: any) => {
                 const groupedHours: any[] = [];
                 let currentGroup: any[] = [];
                 (day.hours || []).forEach((h: any) => {
@@ -903,9 +912,6 @@ export class AppStore {
                 this.slideDirection = newIndex > currentIndex ? 1 : -1;
             }
             if (tab === 'menu') {
-                if (this.menuView !== view) {
-                    this.menuSlideDirection = view === 'main' ? -1 : 1;
-                }
                 this.menuView = view;
             } else {
                 this.menuView = 'main';
@@ -913,14 +919,13 @@ export class AppStore {
             this.activeTab = tab;
         }
 
-        switchSubTab(type: 'marks' | 'homeworks' | 'komens' | 'omluvenky' | 'absence', tab: string, skipHaptic = false) {
+        getSubTab(type: SubSection): string {
+            return this[`${type}Tab`];
+        }
+
+        switchSubTab(type: SubSection, tab: string, skipHaptic = false) {
             const list = this.subTabs[type];
-            const currentTab =
-                type === 'marks' ? this.marksTab :
-                type === 'homeworks' ? this.homeworksTab :
-                type === 'komens' ? this.komensTab :
-                type === 'omluvenky' ? this.omluvenkyTab :
-                this.absenceTab;
+            const currentTab = this.getSubTab(type);
 
             if (currentTab === tab) return;
             if (!skipHaptic) haptic('tick');
@@ -933,11 +938,7 @@ export class AppStore {
                 this.subSlideDirection = 1;
             }
 
-            if (type === 'marks') this.marksTab = tab;
-            else if (type === 'homeworks') this.homeworksTab = tab;
-            else if (type === 'komens') this.komensTab = tab;
-            else if (type === 'omluvenky') this.omluvenkyTab = tab;
-            else if (type === 'absence') this.absenceTab = tab as any;
+            (this as Record<`${SubSection}Tab`, string>)[`${type}Tab`] = tab;
         }
 
         getSessionToken(): string {
@@ -2015,22 +2016,12 @@ export class AppStore {
             }
         }
 
-        getCurrentSubTabs() {
-            if (this.activeTab === 'marks') return this.subTabs.marks;
-            if (this.activeTab === 'homeworks') return this.subTabs.homeworks;
-            if (this.activeTab === 'menu' && this.menuView === 'komens') return this.subTabs.komens;
-            if (this.activeTab === 'menu' && this.menuView === 'omluvenky') return this.subTabs.omluvenky;
-            if (this.activeTab === 'menu' && this.menuView === 'absence') return this.subTabs.absence;
-            return null;
+        getCurrentSubTabs(): string[] | null {
+            return this.subSection ? this.subTabs[this.subSection] : null;
         }
 
-        getActiveSubTab() {
-            if (this.activeTab === 'marks') return this.marksTab;
-            if (this.activeTab === 'homeworks') return this.homeworksTab;
-            if (this.activeTab === 'menu' && this.menuView === 'komens') return this.komensTab;
-            if (this.activeTab === 'menu' && this.menuView === 'omluvenky') return this.omluvenkyTab;
-            if (this.activeTab === 'menu' && this.menuView === 'absence') return this.absenceTab;
-            return null;
+        getActiveSubTab(): string | null {
+            return this.subSection ? this.getSubTab(this.subSection) : null;
         }
 
         saveSettings(options?: { skipServerSync?: boolean }) {
