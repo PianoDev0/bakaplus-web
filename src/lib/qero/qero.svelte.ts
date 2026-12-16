@@ -100,6 +100,8 @@ class QeroStore {
     authLoading = $state<boolean>(false);
     authError = $state<string>('');
     captchaRequired = $state<boolean>(false);
+    isOffline = $state<boolean>(typeof navigator !== 'undefined' ? !navigator.onLine : false);
+    connectionError = $state<boolean>(false);
 
     wsState = $state<'disconnected' | 'connecting' | 'connected' | 'reconnecting'>('disconnected');
     wsError = $state<string>('');
@@ -376,8 +378,16 @@ class QeroStore {
         return '';
     }
 
+    private checkOnline(): boolean {
+        if (typeof navigator === 'undefined') return true;
+        const offline = !navigator.onLine;
+        this.isOffline = offline;
+        return !offline;
+    }
+
     async init(force = false): Promise<void> {
         if (typeof window === 'undefined') return;
+        this.checkOnline();
         if (this.initialized && !force) return;
         this.initialized = true;
 
@@ -400,6 +410,21 @@ class QeroStore {
 
         if (!this.listenersAttached) {
             this.listenersAttached = true;
+            window.addEventListener('offline', () => {
+                this.isOffline = true;
+                this.clearRefreshTimer();
+                this.disconnectWs();
+                this.wsError = '';
+            });
+            window.addEventListener('online', () => {
+                this.isOffline = false;
+                if (this.isAuthenticated) {
+                    void this.refreshAll();
+                    this.connectWs();
+                } else if (this.token || this.studentUserId) {
+                    void this.retryConnection();
+                }
+            });
             window.addEventListener('storage', (e) => {
                 const key = this.scopedTokenKey(this.studentUserId);
                 if (e.key !== key) return;
@@ -414,13 +439,35 @@ class QeroStore {
                 }
             });
             document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible' && this.token && this.user) {
+                if (document.visibilityState === 'visible' && this.token && this.user && this.checkOnline()) {
                     const expMs = getJwtExpMs(this.token);
                     if (expMs && expMs - Date.now() <= 90_000) {
                         void this.refreshToken(this.token);
                     }
                 }
             });
+        }
+    }
+
+    async retryConnection(): Promise<void> {
+        if (!this.checkOnline()) {
+            this.notify('Stále jsi offline.', 'info');
+            return;
+        }
+        this.authError = '';
+        this.connectionError = false;
+        if (this.isAuthenticated) {
+            await this.refreshAll();
+            this.connectWs();
+            return;
+        }
+        if (this.studentUserId) {
+            this.studentScopeInitialized = false;
+            await this.syncStudentUser(this.studentUserId);
+            return;
+        }
+        if (this.token) {
+            await this.restoreSession();
         }
     }
 
@@ -444,6 +491,7 @@ class QeroStore {
         this.showProfileModal = false;
         this.showFriendsPanel = false;
         this.authError = '';
+        this.connectionError = false;
         this.captchaRequired = false;
 
         let localToken = '';
@@ -465,6 +513,11 @@ class QeroStore {
             this.token = localToken;
         } catch {
             this.token = '';
+        }
+
+        if (!this.checkOnline()) {
+            this.initializing = false;
+            return;
         }
 
         if (nextId && this.canSyncWithStudentAccount()) {
@@ -592,7 +645,7 @@ class QeroStore {
     }
 
     async refreshToken(expectedToken?: string): Promise<string | null> {
-        if (typeof window === 'undefined') return null;
+        if (typeof window === 'undefined' || !this.checkOnline()) return null;
         if (this.refreshPromise) return this.refreshPromise;
 
         const startingToken = expectedToken || this.token;
@@ -718,6 +771,10 @@ class QeroStore {
             headers['Content-Type'] = 'application/json';
         }
 
+        if (!this.checkOnline()) {
+            throw new QeroApiError(0, 'Jsi offline. Pro použití chatu se připoj k internetu.');
+        }
+
         let res: Response;
         try {
             res = await fetch(`${this.restBase}${path}`, {
@@ -727,9 +784,12 @@ class QeroStore {
                 cache: 'no-store'
             });
         } catch {
+            const offline = !this.checkOnline();
             throw new QeroApiError(
                 0,
-                `Nepodařilo se připojit na Qero server (${normalizeQeroHost(this.apiHost)}). Zkontroluj URL nebo CORS (ALLOWED_ORIGINS).`
+                offline
+                    ? 'Jsi offline. Pro použití chatu se připoj k internetu.'
+                    : 'Nepodařilo se připojit k chatu. Zkontroluj připojení k internetu a zkus to znovu.'
             );
         }
 
@@ -797,6 +857,7 @@ class QeroStore {
 
     private async completeAuthSession(token: string, user: QeroUser): Promise<void> {
         this.captchaRequired = false;
+        this.connectionError = false;
         this.saveToken(token);
         this.user = user;
         if (this.canSyncWithStudentAccount() && hasJwtSessionId(token)) {
@@ -811,6 +872,10 @@ class QeroStore {
             this.initializing = false;
             return false;
         }
+        if (!this.checkOnline()) {
+            this.initializing = false;
+            return false;
+        }
         if (!hasJwtSessionId(this.token)) {
             this.handleUnauthorized('Qero aktualizovalo přihlašování – přihlas se prosím znovu.');
             this.initializing = false;
@@ -819,13 +884,17 @@ class QeroStore {
 
         this.initializing = true;
         this.authError = '';
+        this.connectionError = false;
         try {
             const expMs = getJwtExpMs(this.token);
             if (expMs && expMs - Date.now() <= 60_000) {
                 const refreshed = await this.refreshToken(this.token);
                 if (!refreshed) {
                     if (this.token) {
-                        this.authError = 'Qero server je dočasně nedostupný. Zkus to prosím za chvíli znovu.';
+                        this.connectionError = true;
+                        this.authError = this.isOffline
+                            ? 'Jsi offline. Pro použití chatu se připoj k internetu.'
+                            : 'Chat je dočasně nedostupný. Zkus to prosím za chvíli znovu.';
                     }
                     return false;
                 }
@@ -837,7 +906,10 @@ class QeroStore {
             if (err instanceof QeroApiError && err.status === 401) {
                 return false;
             }
-            this.authError = err?.message || 'Nepodařilo se ověřit Qero relaci.';
+            if (err instanceof QeroApiError && err.status === 0) {
+                this.connectionError = true;
+            }
+            this.authError = err?.message || 'Nepodařilo se připojit k chatu.';
             return false;
         } finally {
             this.initializing = false;
@@ -1110,7 +1182,7 @@ class QeroStore {
     }
 
     async refreshAll(): Promise<void> {
-        if (!this.token) return;
+        if (!this.token || !this.checkOnline()) return;
         const [friendsRes, chatsRes, reqRes] = await Promise.allSettled([
             this.fetchFriends(),
             this.fetchChats(),
@@ -1505,7 +1577,7 @@ class QeroStore {
     }
 
     connectWs() {
-        if (typeof window === 'undefined' || !this.token) return;
+        if (typeof window === 'undefined' || !this.token || !this.checkOnline()) return;
         if (this.stompClient?.active) return;
 
         this.wsState = 'connecting';
@@ -1517,7 +1589,10 @@ class QeroStore {
                 Authorization: `Bearer ${this.token}`
             },
             beforeConnect: async () => {
-                if (!this.token) return;
+                if (!this.token || !this.checkOnline()) {
+                    this.disconnectWs();
+                    return;
+                }
                 const expMs = getJwtExpMs(this.token);
                 if (expMs && expMs - Date.now() <= 60_000) {
                     await this.refreshToken(this.token);
@@ -1564,6 +1639,10 @@ class QeroStore {
         client.onWebSocketClose = () => {
             this.personalSubs = [];
             this.chatSubs.clear();
+            if (!this.checkOnline()) {
+                this.disconnectWs();
+                return;
+            }
             if (this.token) {
                 this.wsState = 'reconnecting';
             } else {

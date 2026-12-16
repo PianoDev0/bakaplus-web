@@ -159,13 +159,15 @@
     const panelClass = 'bg-[var(--app-surface)] border border-[var(--app-border)]';
 
     const wsBadgeText = $derived(
-        qero.wsState === 'connected'
-            ? 'Live'
-            : qero.wsState === 'reconnecting'
-              ? 'Obnovuji…'
-              : qero.wsState === 'connecting'
-                ? 'Připojování…'
-                : 'Offline'
+        qero.isOffline
+            ? 'Offline'
+            : qero.wsState === 'connected'
+              ? 'Live'
+              : qero.wsState === 'reconnecting'
+                ? 'Obnovuji…'
+                : qero.wsState === 'connecting'
+                  ? 'Připojování…'
+                  : 'Offline'
     );
 
     let isTabletUp = $state(false);
@@ -522,6 +524,50 @@
                 <div class="h-14 rounded-xl skeleton bg-[var(--app-surface)]"></div>
                 <div class="h-28 rounded-2xl skeleton bg-[var(--app-surface)]"></div>
             </div>
+        {:else if !qero.isAuthenticated && (qero.isOffline || qero.connectionError)}
+            <div class="my-auto py-4 px-2 w-full max-w-sm mx-auto" in:waapiFade>
+                <div class="rounded-3xl p-6 text-center space-y-4 {panelClass}">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center text-indigo-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="2" y1="2" x2="22" y2="22" />
+                            <path d="M8.5 16.5a5 5 0 0 1 7 0" />
+                            <path d="M2 8.82a15 15 0 0 1 4.17-2.65" />
+                            <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76" />
+                            <path d="M16.85 11.25a10 10 0 0 1 2.22 1.68" />
+                            <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+                            <line x1="12" y1="20" x2="12.01" y2="20" />
+                        </svg>
+                    </div>
+                    <div class="space-y-1.5">
+                        <h2 class="text-[17px] font-black text-[var(--app-text)]">
+                            {qero.isOffline ? 'Chat je offline' : 'Nepodařilo se připojit'}
+                        </h2>
+                        <p class="text-[13px] font-medium leading-relaxed text-[var(--app-text-muted)]">
+                            {qero.isOffline
+                                ? 'Pro připojení k chatu a načtení zpráv je potřeba připojení k internetu.'
+                                : qero.authError || 'Nepodařilo se navázat spojení s chatem. Zkus to prosím za chvíli znovu.'}
+                        </p>
+                    </div>
+                    <div class="flex flex-col gap-2 pt-1">
+                        <button
+                            type="button"
+                            onclick={() => { haptic('tick'); void qero.retryConnection(); }}
+                            class="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-[13.5px] font-black active:scale-[0.98] transition-transform"
+                        >
+                            Zkusit znovu
+                        </button>
+                        {#if !qero.isOffline}
+                            <button
+                                type="button"
+                                onclick={() => { haptic('tick'); qero.connectionError = false; qero.authError = ''; }}
+                                class="w-full min-h-[40px] px-4 py-2 rounded-2xl bg-[var(--app-surface-hover)] text-[var(--app-text-muted)] text-[12.5px] font-bold active:scale-[0.98] transition-transform"
+                            >
+                                Přejít na přihlášení
+                            </button>
+                        {/if}
+                    </div>
+                </div>
+            </div>
         {:else if !qero.isAuthenticated}
             <div class="my-auto py-1 sm:py-5">
                 <QeroAuthCard />
@@ -533,7 +579,18 @@
                         <aside class="w-[292px] lg:w-[324px] shrink-0 min-h-0 flex flex-col bg-[var(--app-bar-bg)] border-r border-[var(--app-border)] overflow-hidden">
                             {@render ownProfileHeader(true)}
 
-                            {#if qero.wsError}
+                            {#if qero.isOffline}
+                                <div class="shrink-0 px-3 py-2 text-[11px] font-bold bg-amber-500/15 text-amber-400 border-b border-amber-500/20 flex items-center justify-between gap-2">
+                                    <span>Offline režim – chat není připojen</span>
+                                    <button
+                                        type="button"
+                                        onclick={() => { haptic('tick'); void qero.retryConnection(); }}
+                                        class="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[10.5px] font-black shrink-0"
+                                    >
+                                        Zkusit znovu
+                                    </button>
+                                </div>
+                            {:else if qero.wsError}
                                 <div class="shrink-0 px-3 py-1.5 text-[11px] font-bold bg-amber-500/15 text-amber-400 border-b border-amber-500/20">
                                     Připojení k chatu: {qero.wsError}
                                 </div>
@@ -639,7 +696,18 @@
                         <div class="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden" in:waapiFade>
                             {@render ownProfileHeader(false)}
 
-                            {#if qero.wsError}
+                            {#if qero.isOffline}
+                                <div class="shrink-0 rounded-xl px-3 py-2 text-[11.5px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/25 flex items-center justify-between gap-2">
+                                    <span>Offline režim – chat není připojen</span>
+                                    <button
+                                        type="button"
+                                        onclick={() => { haptic('tick'); void qero.retryConnection(); }}
+                                        class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-black shrink-0"
+                                    >
+                                        Zkusit znovu
+                                    </button>
+                                </div>
+                            {:else if qero.wsError}
                                 <div class="shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/25">
                                     Připojení k chatu: {qero.wsError}
                                 </div>
