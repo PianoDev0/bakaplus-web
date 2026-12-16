@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="cs">
+	<head>
+		<meta charset="utf-8" />
+		<title>Student+</title>
+		<meta name="application-name" content="Student+" />
+		<meta name="apple-mobile-web-app-title" content="Student+" />
+		<meta property="og:title" content="Student+" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+		<style>html[data-boot-redirect="1"] body{display:none!important;}</style>
+		<script>
+			(function(){
+				try {
+					var savedLight = localStorage.getItem('lightMode');
+					var isLight = savedLight !== null ? savedLight === 'true' : window.matchMedia('(prefers-color-scheme: light)').matches;
+					var savedAmoled = localStorage.getItem('amoledMode');
+					var isAmoled = savedAmoled !== null ? savedAmoled === 'true' : true;
+					var root = document.documentElement;
+					root.classList.toggle('light-mode', isLight);
+					root.classList.toggle('amoled-mode', !isLight && isAmoled);
+					root.classList.toggle('ips-mode', !isLight && !isAmoled);
+					root.style.backgroundColor = isLight ? '#f4f4f5' : (isAmoled ? '#000000' : '#141414');
+
+					var p = window.location.pathname || '/';
+					if ((p === '/' || p === '') && (localStorage.getItem('studentPlusToken') || sessionStorage.getItem('studentPlusGuestToken'))) {
+						var params = new URLSearchParams(window.location.search);
+						if (params.get('addcentral') !== 'true') {
+							var rawNext = params.get('next') || '';
+							var target = (rawNext.indexOf('/') === 0 && rawNext.indexOf('//') !== 0) ? rawNext : '/dashboard';
+							root.setAttribute('data-boot-redirect', '1');
+							window.location.replace(target);
+						}
+					}
+				} catch (e) {}
+			})();
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

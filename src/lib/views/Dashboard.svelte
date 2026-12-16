@@ -1,0 +1,633 @@
+<script lang="ts">
+    import { app, type ContextMenuItem } from '$lib/store.svelte';
+    import { haptic } from '$lib/animationEngine';
+    import { longPress } from '$lib/longPress';
+
+    let dismissVerifyBanner = $state(false);
+
+    function parseMinutes(tStr: string) {
+        if (!tStr) return 0;
+        const [h, m] = tStr.split(':').map(Number);
+        return h * 60 + m;
+    }
+
+    function formatBusTime(iso?: string): string {
+        if (!iso) return '--:--';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '--:--';
+        return d.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    const isTransitActive = $derived(
+        !app.isGuest && Boolean(app.transitConfig.enabled && app.transitConfig.fromStop && app.transitConfig.toStop)
+    );
+    const nextBus = $derived(app.getUpcomingTransitConnections()[0] || null);
+
+    const now = new Date();
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+    function openHourDetailFromDay(day: any, hour: any) {
+        const dayValidHours = (day.groupedHours || [])
+            .flatMap((g: any) => g)
+            .filter((h: any) => h && !h.isEmpty)
+            .map((h: any) => ({
+                ...h,
+                task: app.getTaskForHour(h, day.date),
+                absence: app.getAbsenceForHour(h, day.date),
+                dayDate: day.date
+            }));
+        app.currentDayHours = dayValidHours;
+        app.selectedHourIndex = dayValidHours.findIndex(
+            (x: any) => x.hour === hour.hour && x.subject === hour.subject && x.room === hour.room
+        );
+    }
+
+    function openHourContextMenu(day: any, hour: any, hTask: any) {
+        const subjTitle = hour.subjectName || app.getTileSubject(hour) || 'Hodina';
+        const timeText = hour.beginTime && hour.endTime ? `${hour.beginTime}–${hour.endTime}` : '';
+        const roomText = hour.room && !app.isHourCanceled(hour) ? `Učebna ${hour.room}` : '';
+        const subtitle = [day.dayName, timeText, roomText, hour.teacher].filter(Boolean).join(' · ');
+
+        const items: ContextMenuItem[] = [
+            {
+                label: 'Otevřít detail hodiny',
+                icon: 'open',
+                tone: 'primary',
+                onSelect: () => openHourDetailFromDay(day, hour)
+            },
+            {
+                label: 'Známky z předmětu',
+                sublabel: subjTitle,
+                icon: 'calc',
+                onSelect: () => {
+                    app.marksTab = 'subjects';
+                    const subjects = app.filteredSubjects || [];
+                    const tileSub = String(app.getTileSubject(hour) || '').toLowerCase();
+                    const fullSub = String(hour.subject || hour.subjectName || '').toLowerCase();
+                    const match = subjects.find((s: any) => {
+                        const sn = String(s.subjectName || '').toLowerCase();
+                        return sn === fullSub || sn === tileSub || (fullSub && sn.includes(fullSub)) || (tileSub && sn.startsWith(tileSub));
+                    });
+                    if (match) {
+                        app.expandedSubject = match.subjectName;
+                    }
+                    app.switchTab('marks');
+                }
+            },
+            {
+                label: 'Zkopírovat informace o hodině',
+                icon: 'copy',
+                onSelect: () => {
+                    const info = [
+                        subjTitle,
+                        timeText ? `Čas: ${timeText}` : '',
+                        hour.room ? `Místnost: ${hour.room}` : '',
+                        hour.teacher ? `Učitel: ${hour.teacher}` : '',
+                        hour.theme ? `Téma: ${hour.theme}` : ''
+                    ]
+                        .filter(Boolean)
+                        .join('\n');
+                    void app.copyToClipboard(info, 'Informace o hodině zkopírovány');
+                }
+            }
+        ];
+
+        if (hTask) {
+            items.push({
+                label: 'Přejít na domácí úkoly',
+                sublabel: hTask.text || subjTitle,
+                icon: 'check',
+                tone: 'success',
+                onSelect: () => {
+                    app.homeworksTab = 'pending';
+                    app.switchTab('homeworks');
+                }
+            });
+        }
+
+        const hAbsence = app.getAbsenceForHour(hour, day.date);
+        if (hAbsence) {
+            const absMeta = app.getAbsenceBadgeMeta(hAbsence);
+            if (app.canExcuse && (hAbsence.isUnsolved || hAbsence.isMissed) && day.date) {
+                const hNum = parseInt(hAbsence.hourCaption || hour.caption || hour.hour, 10);
+                items.push({
+                    label: 'Omluvit hodinu',
+                    sublabel: `${absMeta.label}${hAbsence.reason ? ` · ${hAbsence.reason}` : ''}`,
+                    icon: 'check',
+                    tone: 'danger',
+                    onSelect: () => app.openExcuseForDate(day.date, isNaN(hNum) ? undefined : hNum, isNaN(hNum) ? undefined : hNum)
+                });
+            } else {
+                items.push({
+                    label: 'Zobrazit absenci',
+                    sublabel: `${absMeta.label}${hAbsence.reason || hAbsence.notice ? ` · ${hAbsence.reason || hAbsence.notice}` : ''}`,
+                    icon: 'open',
+                    onSelect: () => app.switchTab('menu', 'absence')
+                });
+            }
+        }
+
+        app.openContextMenu({
+            title: subjTitle,
+            subtitle,
+            items
+        });
+    }
+
+    function openTransitContextMenu() {
+        if (!isTransitActive) return;
+        const items: ContextMenuItem[] = [];
+        if (app.transitConfig.morningEnabled) {
+            items.push({
+                label: 'Ranní spoje do školy',
+                icon: 'bus',
+                tone: app.transitMode === 'morning' ? 'primary' : 'default',
+                onSelect: () => {
+                    app.transitModeManual = true;
+                    app.transitMode = 'morning';
+                    app.showTransitModal = true;
+                    app.fetchTransitConnections();
+                }
+            });
+        }
+        items.push(
+            {
+                label: 'Spoje po škole',
+                icon: 'bus',
+                tone: app.transitMode === 'after_school' ? 'primary' : 'default',
+                onSelect: () => {
+                    app.transitModeManual = true;
+                    app.transitMode = 'after_school';
+                    app.showTransitModal = true;
+                    app.fetchTransitConnections();
+                }
+            },
+            {
+                label: 'Odjezdy teď',
+                icon: 'bus',
+                tone: app.transitMode === 'now' ? 'primary' : 'default',
+                onSelect: () => {
+                    app.transitModeManual = true;
+                    app.transitMode = 'now';
+                    app.showTransitModal = true;
+                    app.fetchTransitConnections();
+                }
+            },
+            {
+                label: 'Aktualizovat spoje',
+                icon: 'refresh',
+                onSelect: () => app.fetchTransitConnections(true)
+            },
+            {
+                label: 'Nastavit zastávky',
+                icon: 'settings',
+                onSelect: () => app.openSettingsSection('transit')
+            }
+        );
+
+        app.openContextMenu({
+            title: 'Autobusy a spoje',
+            subtitle: `${app.transitConfig.fromStop?.name || ''} ↔ ${app.transitConfig.toStop?.name || ''}`,
+            items
+        });
+    }
+</script>
+
+<div class="col-start-1 row-start-1 w-full h-full flex flex-col max-w-4xl mx-auto overflow-hidden z-10">
+    <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.75rem);"></div>
+
+    {#if !app.loading && app.centralUser && !app.centralUser.emailVerified && !dismissVerifyBanner}
+        <div class="px-3 mb-2 shrink-0">
+            <div class="max-w-4xl mx-auto rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 ring-1 ring-inset {app.lightMode ? 'bg-amber-50 text-amber-800 ring-amber-500/30' : 'bg-amber-500/10 text-amber-200 ring-amber-500/25'}">
+                <div class="flex items-center gap-2 min-w-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 text-amber-500"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <span class="text-[12px] font-semibold truncate">E-mail <strong class="font-bold">{app.centralUser.email}</strong> čeká na ověření.</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button
+                        onclick={() => { haptic('light'); app.switchTab('menu', 'settings'); }}
+                        class="btn btn-xs btn-soft-amber"
+                    >
+                        Ověřit
+                    </button>
+                    <button
+                        aria-label="Zavřít upozornění"
+                        onclick={() => dismissVerifyBanner = true}
+                        class="w-6 h-6 rounded-lg flex items-center justify-center opacity-60 hover:opacity-100 text-xs font-bold"
+                    >✕</button>
+                </div>
+            </div>
+        </div>
+    {/if}
+
+    {#if !app.loading && !app.hasLinkedSchoolAccount}
+        <div class="px-3 flex-1 overflow-y-auto no-scrollbar pb-[calc(max(4.5rem,var(--sab)+3.65rem)+1rem)]">
+            <div class="max-w-xl mx-auto py-3 space-y-4">
+                <div class="surface-card rounded-2xl p-5 sm:p-6 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90' : 'ring-white/10'}">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold {app.lightMode ? 'bg-indigo-50 text-indigo-600 ring-indigo-500/20' : 'bg-indigo-500/15 text-indigo-300 ring-indigo-500/25'} ring-1 ring-inset mb-2.5">
+                                Centrální účet Student+
+                            </span>
+                            <h2 class="text-xl sm:text-2xl font-black tracking-tight {app.lightMode ? 'text-slate-900' : 'text-white'}">
+                                Vítej, {app.centralUser?.displayName || app.centralUser?.username || 'studente'}!
+                            </h2>
+                            <p class="text-[12.5px] font-medium {app.lightMode ? 'text-slate-500' : 'text-white/55'} mt-1">
+                                {#if app.centralUser?.email}
+                                    @{app.centralUser.username} · {app.centralUser.email}
+                                {:else}
+                                    Připoj si jednotlivé školní služby pod svůj účet Student+.
+                                {/if}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="surface-card rounded-2xl p-5 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90' : 'ring-white/10'} flex flex-col justify-between gap-4">
+                        <div class="space-y-2">
+                            <div class="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 ring-1 ring-inset ring-blue-500/25 flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                            </div>
+                            <h3 class="text-[15px] font-black {app.lightMode ? 'text-slate-900' : 'text-white'}">Bakaláři / EduPage</h3>
+                            <p class="text-[12px] font-medium {app.lightMode ? 'text-slate-500' : 'text-white/50'} leading-relaxed">
+                                Rozvrh, známky, domácí úkoly, absence i zprávy Komens na jednom místě.
+                            </p>
+                        </div>
+                        <button
+                            onclick={() => { haptic('light'); app.showLinkBakalariModal = true; }}
+                            class="btn btn-soft-sky w-full"
+                        >
+                            + Připojit školní účet
+                        </button>
+                    </div>
+
+                    {#if !app.isGuest}
+                    <div class="surface-card rounded-2xl p-5 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90' : 'ring-white/10'} flex flex-col justify-between gap-4">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <div class="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-400 ring-1 ring-inset ring-orange-500/25 flex items-center justify-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+                                </div>
+                                {#if app.hasAnyCanteen}
+                                    <span class="px-2 py-0.5 rounded-md text-[10.5px] font-black bg-emerald-500/15 text-emerald-400 ring-1 ring-inset ring-emerald-500/25">
+                                        {app.edupageCanteenAvailable && !app.isStravaLinked ? 'EduPage' : 'Připojeno'}
+                                    </span>
+                                {/if}
+                            </div>
+                            <h3 class="text-[15px] font-black {app.lightMode ? 'text-slate-900' : 'text-white'}">{app.edupageCanteenAvailable && !app.isStravaLinked ? 'EduPage Jídelna' : 'Strava.cz'}</h3>
+                            <p class="text-[12px] font-medium {app.lightMode ? 'text-slate-500' : 'text-white/50'} leading-relaxed">
+                                Objednávání a odhlašování obědů, alergeny a přehled konta jídelny.
+                            </p>
+                        </div>
+                        {#if app.hasAnyCanteen}
+                            <button
+                                onclick={() => { haptic('light'); app.switchTab('menu', 'strava'); }}
+                                class="btn btn-soft-orange w-full"
+                            >
+                                Otevřít jídelnu
+                            </button>
+                        {:else}
+                            <button
+                                onclick={() => { haptic('light'); app.switchTab('menu', 'strava'); }}
+                                class="btn btn-soft-orange w-full"
+                            >
+                                + Připojit Strava.cz
+                            </button>
+                        {/if}
+                    </div>
+                    {/if}
+                </div>
+
+                {#if isTransitActive}
+                    <button
+                        type="button"
+                        onclick={() => { haptic('light'); app.showTransitModal = true; app.fetchTransitConnections(); }}
+                        class="w-full surface-card surface-card-interactive rounded-2xl p-4 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90 hover:bg-slate-50' : 'ring-white/10 hover:bg-white/[0.04]'} flex items-center justify-between gap-3 text-left"
+                    >
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 ring-1 ring-inset ring-sky-500/25 flex items-center justify-center shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-[13px] font-black {app.lightMode ? 'text-slate-900' : 'text-white'}">{app.transitMode === 'morning' ? 'Ranní autobus do školy' : 'Další autobus'}</p>
+                                <p class="text-[11.5px] font-medium truncate {app.lightMode ? 'text-slate-500' : 'text-white/50'}">
+                                    {app.transitMode === 'morning'
+                                        ? `${app.transitConfig.toStop?.name} → ${app.transitConfig.fromStop?.name}`
+                                        : `${app.transitConfig.fromStop?.name} → ${app.transitConfig.toStop?.name}`}
+                                </p>
+                            </div>
+                        </div>
+                        <span class="text-lg font-black text-sky-400 shrink-0">{nextBus ? formatBusTime(nextBus.firstBoardTime || nextBus.startTime) : '--:--'}</span>
+                    </button>
+                {/if}
+            </div>
+        </div>
+    {:else}
+    <div class="px-3 flex flex-col md:flex-row flex-1 min-h-0 gap-2.5 md:gap-4 w-full" style="padding-bottom: calc(max(4.5rem, var(--sab) + 3.65rem) + 0.5rem);">
+        <div class="flex-1 flex flex-col min-w-0 min-h-0 gap-2">
+
+            {#if app.loading && (!app.data || !app.displayDays || app.displayDays.length === 0)}
+                <div class="flex items-center gap-2 shrink-0 w-full">
+                    <div class="shrink-0 w-[58px] sm:w-[68px] h-[38px] sm:h-[40px] rounded-xl skeleton border-0"></div>
+                    <div class="flex-1 h-[38px] sm:h-[40px] rounded-xl skeleton border-0"></div>
+                    <div class="shrink-0 w-[58px] sm:w-[68px] h-[38px] sm:h-[40px] rounded-xl skeleton border-0"></div>
+                </div>
+            {:else}
+                <div class="flex items-center gap-2 shrink-0 w-full">
+                    {#if app.timetableType === 'actual'}
+                        <button
+                            aria-label="Předchozí týden"
+                            onclick={() => app.changeWeek(-7)}
+                            class="btn btn-secondary shrink-0 w-[58px] sm:w-[68px] h-[38px] sm:h-[40px] min-h-0 px-0"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                        </button>
+
+                        {#if app.weekOffset === 0}
+                            <div class="flex-1 h-[38px] sm:h-[40px] flex justify-center items-center gap-2 px-3 rounded-xl transition-colors {app.lightMode ? 'bg-white text-slate-700 ring-1 ring-inset ring-slate-200/90 shadow-xs' : 'bg-white/[0.04] text-white/70 border border-white/15'}">
+                                <span class="text-[clamp(12px,3vw,13.5px)] font-bold leading-none">Tento týden</span>
+                                <span class="text-[clamp(11px,2.8vw,12.5px)] opacity-60 truncate font-medium">• {app.currentWeekRange}</span>
+                            </div>
+                        {:else}
+                            <button
+                                onclick={() => app.resetWeek()}
+                                class="btn btn-soft flex-1 h-[38px] sm:h-[40px] min-h-0 px-3"
+                            >
+                                <span class="text-[clamp(12px,3vw,13.5px)] font-bold leading-none">Zpět na aktuální</span>
+                                <span class="text-[clamp(11px,2.8vw,12.5px)] opacity-60 truncate font-medium">• {app.currentWeekRange}</span>
+                            </button>
+                        {/if}
+
+                        <button
+                            aria-label="Další týden"
+                            onclick={() => app.changeWeek(7)}
+                            class="btn btn-secondary shrink-0 w-[58px] sm:w-[68px] h-[38px] sm:h-[40px] min-h-0 px-0"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                        </button>
+                    {:else}
+                        <div class="flex-1 h-[38px] sm:h-[40px] flex justify-center items-center gap-2 rounded-xl {app.lightMode ? 'bg-indigo-50/80 ring-1 ring-inset ring-indigo-500/25 text-indigo-700 shadow-xs' : 'bg-indigo-500/10 border border-indigo-500/30 text-indigo-300'}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            <h2 class="text-[13px] font-bold">Stálý rozvrh</h2>
+                        </div>
+                    {/if}
+                </div>
+            {/if}
+
+            <div class="flex-1 min-w-0 min-h-0 overflow-hidden {app.lightMode ? 'bg-white ring-slate-200/90 shadow-[0_4px_16px_rgba(15,23,42,0.04)]' : 'bg-zinc-900/40 ring-white/20 shadow-sm'} rounded-xl ring-1 ring-inset flex relative p-1.5 gap-1.5">
+
+                <div class="w-10 shrink-0 flex flex-col gap-1.5 h-full z-10">
+                    {#if app.loadingTimetable || (app.loading && (!app.data || !app.displayDays || app.displayDays.length === 0))}
+                        {#each ['Po', 'Út', 'St', 'Čt', 'Pá'] as dayName}
+                            <div class="w-full flex-1 min-h-0 flex flex-col items-center justify-center rounded-xl {app.lightMode ? 'bg-slate-100/90 text-slate-600 border border-slate-200/80' : 'bg-black/20 text-white/60 border border-white/10'}">
+                                <h3 class="text-[clamp(11px,3vw,13px)] font-bold tracking-tight">{dayName}</h3>
+                                {#if app.timetableType !== 'permanent'}
+                                <div class="w-4 h-2 rounded-full skeleton border-0 mt-0.5 opacity-50"></div>
+                                {/if}
+                            </div>
+                        {/each}
+                    {:else if app.displayDays && app.displayDays.length > 0}
+                        <div class="w-full flex-1 min-h-0 flex flex-col gap-1.5">
+                        {#each app.displayDays as day}
+                            {@const isToday = app.isSameDay(day.date, now)}
+                            <div class="w-full flex-1 min-h-0 flex flex-col items-center justify-center rounded-xl relative {isToday ? (app.lightMode ? 'bg-indigo-50 text-indigo-600 border-2 border-indigo-500/35' : 'bg-indigo-500/20 text-indigo-400 border-2 border-indigo-500/40') : (app.lightMode ? 'bg-slate-100/90 text-slate-700 border border-slate-200/80' : 'bg-black/20 text-white/60 border border-white/10')}">
+                                {#if isToday}
+                                    <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-indigo-500 rounded-full"></span>
+                                {/if}
+                                <h3 class="text-[clamp(11px,3vw,13px)] font-bold tracking-tight">{day.dayName.substring(0, 2)}</h3>
+                                {#if app.timetableType !== 'permanent' && day.dayNumber}
+                                    <span class="text-[clamp(10px,2.5vw,11px)] font-semibold mt-0.5 {isToday ? 'opacity-80' : 'opacity-55'}">{day.dayNumber}.</span>
+                                {/if}
+                            </div>
+                        {/each}
+                        </div>
+                    {:else}
+                        <div class="flex-1 w-full rounded-xl"></div>
+                    {/if}
+                </div>
+
+                <div id="timetable-wrapper" class="flex-1 h-full overflow-x-auto overflow-y-hidden no-scrollbar relative rounded-xl -mr-1.5 pr-1.5">
+                    <div id="timetable-capture-area" class="flex flex-col gap-1.5 h-full w-max min-w-full">
+                        {#if app.loadingTimetable || (app.loading && (!app.data || !app.displayDays || app.displayDays.length === 0))}
+                            {#each Array(5) as _}
+                            <div class="flex items-stretch gap-1.5 w-full flex-1 min-h-0">
+                                {#each Array(7) as _}
+                                <div class="h-full aspect-square shrink-0 flex flex-col justify-between items-center rounded-xl py-1 px-1 min-w-0 min-h-0 {app.lightMode ? 'bg-slate-100/70 border border-slate-200/70' : 'bg-white/[0.03] border border-white/10'}">
+                                    <div class="w-full flex justify-center items-center gap-0.5 mt-1 px-1">
+                                        <div class="w-[40%] h-2 rounded-full skeleton border-0"></div>
+                                        <div class="w-[10%] h-2 rounded-full skeleton border-0 opacity-50"></div>
+                                        <div class="w-[40%] h-2 rounded-full skeleton border-0"></div>
+                                    </div>
+                                    <div class="flex-1 flex items-center justify-center w-full px-1.5">
+                                        <div class="w-[70%] h-3.5 rounded-full skeleton border-0"></div>
+                                    </div>
+                                    <div class="w-full flex justify-center mb-0.5 px-1">
+                                        <div class="w-[50%] h-2 rounded-full skeleton border-0 opacity-60"></div>
+                                    </div>
+                                </div>
+                                {/each}
+                            </div>
+                            {/each}
+                        {:else if app.displayDays && app.displayDays.length > 0}
+                            {#each app.displayDays as day}
+                            {@const isToday = app.isSameDay(day.date, now)}
+
+                            <div class="flex items-stretch gap-1.5 w-full flex-1 min-h-0">
+                                {#if day.isHoliday || !day.groupedHours || day.groupedHours.length === 0}
+                            {@const isReditelske = (day.description || '').toLowerCase().includes('ředitelské')}
+                            <div class="flex-1 flex items-center justify-center rounded-xl border {isReditelske ? (app.lightMode ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-700' : 'bg-green-500/20 border-green-500/40 text-green-400 opacity-90') : (app.lightMode ? 'bg-slate-50/80 border-dashed border-slate-200 text-slate-500' : 'border-dashed border-white/10 opacity-50')}">
+                                <span class="text-[clamp(11px,3vw,13px)] font-bold px-4 text-center">{day.description || 'Volno'}</span>
+                            </div>
+                                {:else}
+                                    {#each day.groupedHours as group}
+                                        {#if group.length === 1 && group[0].isEmpty}
+                                        <div class="h-full aspect-square shrink-0 rounded-xl border border-dashed {app.lightMode ? 'border-slate-200 text-slate-400 bg-slate-50/50' : 'border-white/10 opacity-20'} flex flex-col items-center justify-center min-w-0 min-h-0">
+                                            <div class="flex gap-1 text-[clamp(9px,2vw,10px)] font-semibold {app.lightMode ? 'opacity-60' : 'opacity-40'}"><span>{group[0].beginTime}</span></div>
+                                        </div>
+                                        {:else}
+                                        <div class="h-full {group.length === 1 ? 'aspect-square' : 'min-w-[4rem] w-full max-w-[5.5rem]'} shrink-0 flex flex-col gap-1 min-w-0 min-h-0">
+                                            {#each group as hour}
+                                            {@const hTask = app.getTaskForHour(hour, day.dateStr || day.date)}
+                                            {@const hAbsence = app.getAbsenceForHour(hour, day.dateStr || day.date)}
+                                            {@const absMeta = hAbsence ? app.getAbsenceBadgeMeta(hAbsence) : null}
+                                            {@const hasNotice = Boolean(hour.notice && hour.notice.trim() && hour.notice.trim() !== (hour.theme || '').trim())}
+                                            {@const startMin = parseMinutes(hour.beginTime)}
+                                            {@const endMin = parseMinutes(hour.endTime)}
+                                            {@const isCurrentHour = isToday && startMin && endMin && (nowMinutes >= startMin && nowMinutes <= endMin)}
+
+                                            <button
+                                                use:longPress={() => openHourContextMenu(day, hour, hTask)}
+                                                onclick={() => {
+                                                    haptic('light');
+                                                    openHourDetailFromDay(day, hour);
+                                                }}
+                                                class="relative flex-1 flex flex-col justify-between items-center w-full h-full overflow-hidden transition-transform active:scale-95 {app.getHourStyle(hour)} {absMeta && !hour.change && !app.isHourCanceled(hour) ? absMeta.tintClass : ''} rounded-xl {group.length > 1 ? 'p-1' : 'py-1 px-0.5'} {isCurrentHour ? 'ring-2 ring-red-500/80' : ''}">
+                                                {#if isCurrentHour}
+                                                <div class="absolute left-0 top-1 bottom-1 w-1 bg-red-500 rounded-r-full z-20"></div>
+                                                {/if}
+                                                {#if absMeta}
+                                                <div class="absolute inset-x-0 bottom-0 h-[3px] {absMeta.barClass} opacity-90 pointer-events-none"></div>
+                                                <span
+                                                    title="{absMeta.label}{hAbsence.reason ? ` · ${hAbsence.reason}` : ''}"
+                                                    class="absolute bottom-[4px] right-[3px] px-1 rounded-[4px] text-[7px] font-black leading-[11px] ring-1 ring-inset {absMeta.chipClass} z-10 pointer-events-none"
+                                                >{absMeta.short}</span>
+                                                {/if}
+                                                {#if hTask || hasNotice}
+                                                <div class="absolute top-1 right-1 flex items-center gap-0.5 z-10">
+                                                    {#if hasNotice}<span title="Poznámka k hodině" class="w-1.5 h-1.5 bg-sky-400 rounded-full border {app.lightMode ? 'border-white' : 'border-black/50'}"></span>{/if}
+                                                    {#if hTask}<span title="Domácí úkol" class="w-1.5 h-1.5 bg-orange-500 rounded-full border {app.lightMode ? 'border-white' : 'border-black/50'}"></span>{/if}
+                                                </div>
+                                                {/if}
+                                                {#if group.length === 1}
+                                                <div class="w-full flex justify-center items-center gap-0.5 leading-none mt-1 shrink-0 opacity-60 px-0.5">
+                                                    <span class="text-[clamp(7px,1.9vw,8.5px)] font-bold tracking-tighter truncate">{hour.beginTime}</span>
+                                                    <span class="text-[7px] opacity-40">-</span>
+                                                    <span class="text-[clamp(7px,1.9vw,8.5px)] font-bold tracking-tighter truncate">{hour.endTime}</span>
+                                                </div>
+                                                {/if}
+                                                <div class="flex-1 flex items-center justify-center min-h-0 w-full px-0.5">
+                                                    <span class="{group.length > 1 ? 'text-[11px]' : 'text-[clamp(13px,3.2vw,15px)]'} font-bold truncate w-full text-center leading-tight">{app.getTileSubject(hour)}</span>
+                                                </div>
+                                                {#if group.length === 1}<div class="w-full flex justify-center leading-none mb-1 shrink-0"><span class="text-[clamp(9.5px,2.2vw,11px)] font-medium truncate max-w-full opacity-60 px-0.5">{hour.room && !app.isHourCanceled(hour) ? hour.room : '\u00A0'}</span></div>{/if}
+                                            </button>
+                                            {/each}
+                                        </div>
+                                        {/if}
+                                    {/each}
+                                {/if}
+                            </div>
+                            {/each}
+                        {:else if app.timetableError}
+                            <div class="flex-1 flex flex-col items-center justify-center gap-3 py-8 px-4 text-center">
+                                <p class="text-[clamp(12px,3vw,13.5px)] font-bold {app.lightMode ? 'text-slate-600' : 'text-white/70'}">
+                                    Rozvrh se nepodařilo načíst
+                                </p>
+                                <button
+                                    type="button"
+                                    onclick={() => { haptic('tick'); app.fetchTimetable(); }}
+                                    class="btn btn-primary btn-sm"
+                                >
+                                    Zkusit znovu
+                                </button>
+                            </div>
+                        {:else}
+                            <div class="flex-1 flex items-center justify-center py-8 opacity-30 text-[clamp(12px,3vw,14px)] font-medium">Prázdniny</div>
+                        {/if}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div
+            role="region"
+            aria-label="Přehled průměru a úkolů"
+            class="flex flex-col gap-2 shrink-0 w-full md:w-44 lg:w-52"
+        >
+            {#if (app.loading && (!app.data || !app.data.marks || !app.data.homeworksList)) || !app.data || !app.data.marks}
+                <div class="grid {isTransitActive ? 'grid-cols-3 gap-1.5' : 'grid-cols-2 gap-2'} md:flex md:flex-col md:gap-2 md:flex-1">
+                    <div class="surface-card {isTransitActive ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0">
+                        <p class="{isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Průměr</p>
+                        <div class="h-4 md:h-[42px] w-10 md:w-24 rounded-md md:rounded-lg skeleton border-0 md:mt-2 relative z-10 shrink-0"></div>
+                    </div>
+                    <div class="surface-card {isTransitActive ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0">
+                        <p class="{isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Úkoly</p>
+                        <div class="h-4 md:h-[42px] w-8 md:w-16 rounded-md md:rounded-lg skeleton border-0 md:mt-2 relative z-10 shrink-0"></div>
+                    </div>
+                    {#if isTransitActive}
+                        <button
+                            type="button"
+                            use:longPress={openTransitContextMenu}
+                            onclick={() => { haptic('light'); app.showTransitModal = true; app.fetchTransitConnections(); }}
+                            class="surface-card px-2.5 h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95"
+                        >
+                            <p class="text-[11.5px] sm:text-[12.5px] md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 truncate">
+                                <span class="md:hidden">{app.transitMode === 'morning' ? 'Ráno' : 'Domů'}</span>
+                                <span class="hidden md:inline">{app.transitMode === 'morning' ? 'Do školy' : 'Domů'}</span>
+                            </p>
+                            <p class="text-[15px] sm:text-[17px] md:text-[clamp(24px,2.2vw,34px)] font-bold text-sky-400 tracking-tight shrink-0">
+                                {nextBus ? formatBusTime(nextBus.firstBoardTime || nextBus.startTime) : '--:--'}
+                            </p>
+                        </button>
+                    {/if}
+                </div>
+                <div class="grid grid-cols-2 md:flex md:flex-col gap-2 shrink-0">
+                    <div class="h-[42px] rounded-xl skeleton border-0 w-full"></div>
+                    <div class="h-[42px] rounded-xl skeleton border-0 w-full"></div>
+                </div>
+            {:else}
+                <div class="grid {isTransitActive ? 'grid-cols-3 gap-1.5' : 'grid-cols-2 gap-2'} md:flex md:flex-col md:gap-2 md:flex-1">
+                    <button onclick={() => { if(app.isPrivacyBlurred) { haptic('light'); app.isPrivacyBlurred = false; } else app.switchTab('marks'); }} class="surface-card {isTransitActive ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl relative flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95">
+                        {#if app.newMarksCount > 0}<span class="absolute top-1.5 md:top-4 right-1.5 md:right-4 h-1.5 w-1.5 md:h-2 md:w-2 bg-indigo-500 rounded-full"></span>{/if}
+                        <p class="{isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Průměr</p>
+                        <p class="{isTransitActive ? 'text-[15px] sm:text-[17px]' : 'text-[19px]'} md:text-[clamp(26px,2.5vw,38px)] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'} tracking-tight shrink-0 {app.isPrivacyBlurred ? 'blur-md opacity-30 select-none' : ''} relative z-10">{app.totalAverage}</p>
+                    </button>
+
+                    <button class="surface-card {isTransitActive ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95" onclick={() => { app.homeworksTab = 'pending'; app.switchTab('homeworks'); }}>
+                        <p class="{isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Úkoly</p>
+                        <p class="{isTransitActive ? 'text-[15px] sm:text-[17px]' : 'text-[19px]'} md:text-[clamp(26px,2.5vw,38px)] font-bold {app.uncompletedHomeworks.length > 0 ? 'text-red-500' : (app.lightMode ? 'text-slate-900' : 'text-white')} tracking-tight shrink-0 relative z-10">{app.uncompletedHomeworks.length}</p>
+                    </button>
+
+                    {#if isTransitActive}
+                        <button
+                            type="button"
+                            use:longPress={openTransitContextMenu}
+                            onclick={() => { haptic('light'); app.showTransitModal = true; app.fetchTransitConnections(); }}
+                            class="surface-card px-2.5 h-[44px] md:h-auto md:p-5 rounded-xl relative flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95"
+                        >
+                            <span class="hidden md:inline-flex absolute top-3.5 right-3.5 text-sky-400 opacity-85">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+                            </span>
+                            <p class="text-[11.5px] sm:text-[12.5px] md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1 relative z-10 truncate">
+                                <span class="md:hidden">{app.transitMode === 'morning' ? 'Ráno' : 'Domů'}</span>
+                                <span class="hidden md:inline">{app.transitMode === 'morning' ? 'Do školy' : 'Domů'}</span>
+                            </p>
+                            {#if app.transitLoading && !nextBus}
+                                <div class="h-4 md:h-8 w-10 md:w-14 rounded-md md:rounded-lg skeleton border-0 md:my-0.5 relative z-10 shrink-0"></div>
+                            {:else}
+                                <p class="text-[15px] sm:text-[17px] md:text-[clamp(24px,2.3vw,34px)] font-bold text-sky-400 tracking-tight relative z-10 shrink-0">
+                                    {nextBus ? formatBusTime(nextBus.firstBoardTime || nextBus.startTime) : '--:--'}
+                                </p>
+                                {#if nextBus?.summaryLines?.[0]}
+                                    <span class="hidden md:inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-black {app.lightMode ? 'bg-sky-500/12 text-sky-700' : 'bg-sky-500/15 text-sky-300'}">{nextBus.summaryLines[0]}</span>
+                                {/if}
+                            {/if}
+                        </button>
+                    {/if}
+                </div>
+
+                <div class="grid grid-cols-2 md:flex md:flex-col gap-2 shrink-0">
+                    <button
+                        onclick={() => app.toggleTimetableType()}
+                        aria-label="Přepnout typ rozvrhu"
+                        class="btn h-[42px] px-3.5 {app.timetableType === 'permanent' ? 'btn-primary' : 'btn-secondary'}"
+                    >
+                        {#if app.timetableType === 'actual'}
+                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 {app.lightMode ? 'text-indigo-600' : 'text-indigo-400'}"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            <span class="text-[12.5px] font-bold truncate">Stálý rozvrh</span>
+                        {:else}
+                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                            <span class="text-[12.5px] font-bold truncate">Aktuální týden</span>
+                        {/if}
+                    </button>
+
+                    <button
+                        data-native-click
+                        onclick={() => app.downloadTimetable()}
+                        aria-label="Stáhnout rozvrh jako obrázek"
+                        class="btn btn-secondary h-[42px] px-2.5 sm:px-3.5"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 {app.lightMode ? 'text-slate-500' : 'text-white/60'}">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        <span class="text-[12px] sm:text-[12.5px] font-bold whitespace-nowrap truncate">Stáhnout rozvrh</span>
+                    </button>
+                </div>
+            {/if}
+        </div>
+
+    </div>
+    {/if}
+</div>

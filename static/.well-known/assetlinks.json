@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "cz.jonas.bakaplus",
+      "sha256_cert_fingerprints": [
+        "06:10:E5:A4:D2:F0:E9:C5:85:E7:00:21:2C:84:28:DF:C1:37:93:E6:97:8E:2B:D1:0D:CF:3E:A1:20:6C:7C:A8"
+      ]
+    }
+  }
+]

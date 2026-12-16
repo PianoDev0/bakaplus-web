@@ -1,0 +1,14 @@
+node_modules/
+.svelte-kit/
+build/
+.vite/
+.output/
+
+.env
+.env.*
+!.env.example
+
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

@@ -1,0 +1,364 @@
+<script lang="ts">
+    import { untrack } from 'svelte';
+    import { app } from '$lib/store.svelte';
+    import {
+        haptic,
+        waapiFade,
+        waapiFadeOut,
+        waapiSheetIn,
+        waapiSheetOut
+    } from '$lib/animationEngine';
+    import { MODAL_BACKDROP_CLASS, modalSheetClass, modalHandleClass } from '$lib/modalStyles';
+
+    let {
+        swipeToDismiss
+    }: {
+        swipeToDismiss?: (node: HTMLElement, onClose: () => void) => any;
+    } = $props();
+
+    function maybeSwipe(node: HTMLElement, onClose: () => void) {
+        return swipeToDismiss ? swipeToDismiss(node, onClose) : undefined;
+    }
+
+    function formatTime(iso: string): string {
+        if (!iso) return '--:--';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '--:--';
+        return d.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function getCountdownInfo(iso: string, nowMs: number): { text: string; departed: boolean } {
+        if (!iso) return { text: '', departed: false };
+        const ts = new Date(iso).getTime();
+        if (isNaN(ts)) return { text: '', departed: false };
+        const diffMin = Math.floor(ts / 60000) - Math.floor(nowMs / 60000);
+        if (diffMin < 0) {
+            const ago = Math.abs(diffMin);
+            return { text: ago < 60 ? `odjel před ${ago} min` : 'odjel', departed: true };
+        }
+        if (diffMin === 0) return { text: 'nyní', departed: false };
+        if (diffMin < 60) return { text: `za ${diffMin} min`, departed: false };
+        const totalHours = Math.floor(diffMin / 60);
+        if (totalHours >= 24) {
+            const d = Math.floor(totalHours / 24);
+            const h = totalHours % 24;
+            return { text: h > 0 ? `za ${d}d ${h}h` : `za ${d}d`, departed: false };
+        }
+        const m = diffMin % 60;
+        return { text: m > 0 ? `za ${totalHours}h ${m}m` : `za ${totalHours}h`, departed: false };
+    }
+
+    let expandedConnIndex = $state<number | null>(null);
+
+    function legDurationMin(startIso: string, endIso: string): number {
+        const s = new Date(startIso).getTime();
+        const e = new Date(endIso).getTime();
+        if (isNaN(s) || isNaN(e) || e <= s) return 1;
+        return Math.max(1, Math.round((e - s) / 60000));
+    }
+
+    function shortStop(name: string): string {
+        return String(name || '').replace(/,aut\.nádr\.?/i, ' aut. nádr.').trim();
+    }
+
+    function closeModal() {
+        expandedConnIndex = null;
+        app.showTransitModal = false;
+    }
+
+    const triggerKey = $derived.by(() => {
+        const cfg = app.transitConfig;
+        if (!cfg.enabled || !cfg.fromStop?.id || !cfg.toStop?.id) return '';
+        const target = app.computeTransitDepartureTarget(app.transitMode);
+        return `${cfg.fromStop.id}|${cfg.toStop.id}|${cfg.useTimetableEnd}|${cfg.lunchMinutes}|${cfg.morningEnabled}|${cfg.morningBufferMinutes}|${cfg.morningFallbackTime}|${cfg.defaultMode}|${cfg.eveningSwitchMinutes}|${cfg.maxTransfers}|${cfg.maxResults}|${cfg.transportModes}|${cfg.skipLunchOnAfternoon}|${cfg.afternoonBufferMinutes}|${(cfg.noLunchDays || []).join(',')}|${app.transitMode}|${target.iso.slice(0, 16)}`;
+    });
+
+    const isMorning = $derived(app.transitMode === 'morning');
+    const activeFromStop = $derived(isMorning ? app.transitConfig.toStop : app.transitConfig.fromStop);
+    const activeToStop = $derived(isMorning ? app.transitConfig.fromStop : app.transitConfig.toStop);
+    const visibleConnections = $derived(app.getUpcomingTransitConnections());
+
+    $effect(() => {
+        if (!triggerKey) return;
+        untrack(() => {
+            void app.fetchTransitConnections();
+        });
+    });
+
+    $effect(() => {
+        if (app.showTransitModal) {
+            untrack(() => {
+                app.tickTransitClock(true);
+            });
+        }
+    });
+</script>
+
+{#if app.showTransitModal && app.transitConfig.enabled && app.transitConfig.fromStop && app.transitConfig.toStop}
+    <div
+        role="presentation"
+        class="{MODAL_BACKDROP_CLASS} z-[9000]"
+        onclick={closeModal}
+        in:waapiFade
+        out:waapiFadeOut
+    >
+        <div
+            use:maybeSwipe={closeModal}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Odjezdy autobusu"
+            tabindex="-1"
+            class="w-full max-w-md md:max-w-xl lg:max-w-2xl {modalSheetClass(app.lightMode, app.amoledMode)} p-5 sm:p-6 pb-[calc(var(--sab)+1.5rem)] sm:pb-6 flex flex-col gap-3.5 rounded-t-[28px] sm:rounded-[28px] max-h-[82vh] transform-gpu"
+            onclick={(e) => e.stopPropagation()}
+            onkeydown={(e) => {
+                if (e.key === 'Escape') closeModal();
+            }}
+            in:waapiSheetIn
+            out:waapiSheetOut
+        >
+            <div class="{modalHandleClass(app.lightMode)} -mt-1 mb-0.5"></div>
+
+            <div class="flex items-start justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 ring-1 ring-inset ring-sky-500/25 flex items-center justify-center shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="text-lg sm:text-xl font-black tracking-tight leading-tight">{isMorning ? 'Ranní spoje do školy' : 'Další spoje'}</h2>
+                        <p class="text-[12px] font-semibold leading-snug break-words mt-0.5 {app.lightMode ? 'text-zinc-500' : 'text-white/55'}">
+                            {shortStop(activeFromStop?.name || '')} → {shortStop(activeToStop?.name || '')}
+                        </p>
+                    </div>
+                </div>
+
+                <button
+                    type="button"
+                    aria-label="Zavřít"
+                    onclick={closeModal}
+                    class="w-9 h-9 {app.lightMode
+                        ? 'bg-black/5 text-zinc-500 hover:bg-black/10 hover:text-zinc-900'
+                        : 'bg-white/5 text-white/40 hover:bg-white/10 hover:text-white'} rounded-lg flex items-center justify-center shrink-0 transition-colors"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
+                <div class="seg-group">
+                    {#if app.transitConfig.morningEnabled}
+                        <button
+                            type="button"
+                            onclick={() => { haptic('tick'); expandedConnIndex = null; app.transitModeManual = true; app.transitMode = 'morning'; }}
+                            class="seg-btn sm:flex-initial px-3.5 {app.transitMode === 'morning' ? 'is-active' : ''}"
+                        >
+                            Do školy
+                        </button>
+                    {/if}
+                    <button
+                        type="button"
+                        onclick={() => { haptic('tick'); expandedConnIndex = null; app.transitModeManual = true; app.transitMode = 'after_school'; }}
+                        class="seg-btn sm:flex-initial px-3.5 {app.transitMode === 'after_school' ? 'is-active' : ''}"
+                    >
+                        Po škole
+                    </button>
+                    <button
+                        type="button"
+                        onclick={() => { haptic('tick'); expandedConnIndex = null; app.transitModeManual = true; app.transitMode = 'now'; }}
+                        class="seg-btn sm:flex-initial px-3.5 {app.transitMode === 'now' ? 'is-active' : ''}"
+                    >
+                        Teď
+                    </button>
+                </div>
+
+                {#if app.transitContextLabel}
+                    <span class="text-[11.5px] font-semibold px-1 {app.lightMode ? 'text-zinc-500' : 'text-white/50'}">
+                        {app.transitContextLabel}
+                    </span>
+                {/if}
+            </div>
+
+            <div class="flex-auto min-h-0 overflow-y-auto no-scrollbar space-y-2.5 pr-0.5">
+                {#if app.transitLoading && visibleConnections.length === 0}
+                    {#each Array(3) as _}
+                        <div class="p-3.5 rounded-xl {app.lightMode ? 'bg-white ring-black/[0.07]' : 'bg-black/25 ring-white/[0.07]'} ring-1 ring-inset space-y-2.5">
+                            <div class="flex justify-between items-center">
+                                <div class="h-4 w-32 rounded-full skeleton border-0"></div>
+                                <div class="h-3.5 w-16 rounded-full skeleton border-0"></div>
+                            </div>
+                            <div class="h-3 w-3/4 rounded-full skeleton border-0 opacity-60"></div>
+                        </div>
+                    {/each}
+                {:else if visibleConnections.length > 0}
+                    {#each visibleConnections as conn, i (`${conn.firstBoardTime || conn.startTime || ''}|${conn.endTime || ''}|${i}`)}
+                        {@const transitLegs = (conn.legs || []).filter((l: any) => !l.isWalk)}
+                        {@const allLegs = conn.legs || []}
+                        {@const isExpanded = expandedConnIndex === i}
+                        {@const countdown = getCountdownInfo(conn.firstBoardTime || conn.startTime, app.transitNowMs)}
+                        <div class="rounded-xl {app.lightMode ? 'bg-white ring-black/[0.07] shadow-xs' : 'bg-black/25 ring-white/[0.07]'} ring-1 ring-inset overflow-hidden transition-colors {isExpanded ? (app.lightMode ? 'ring-sky-500/40' : 'ring-sky-400/35') : ''}">
+                            <button
+                                type="button"
+                                aria-expanded={isExpanded}
+                                onclick={() => {
+                                    haptic('tick');
+                                    expandedConnIndex = isExpanded ? null : i;
+                                }}
+                                class="w-full p-3.5 text-left space-y-2 transition-colors {app.lightMode ? 'hover:bg-black/[0.02]' : 'hover:bg-white/[0.02]'}"
+                            >
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="text-[15px] font-black tracking-tight">
+                                            {formatTime(conn.firstBoardTime || conn.startTime)} → {formatTime(conn.endTime)}
+                                        </span>
+                                        <span class="text-[11.5px] font-semibold {app.lightMode ? 'text-zinc-500' : 'text-white/50'}">
+                                            {conn.durationMin} min{conn.transfers > 0 ? ` · ${conn.transfers} přest.` : ' · přímý'}
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <span class="text-[12px] font-bold {countdown.departed ? (app.lightMode ? 'text-zinc-400' : 'text-white/40') : (app.lightMode ? 'text-emerald-600' : 'text-emerald-400')}">
+                                            {countdown.text}
+                                        </span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="transition-transform duration-150 {app.lightMode ? 'text-zinc-400' : 'text-white/40'} {isExpanded ? 'rotate-180' : ''}">
+                                            <polyline points="6 9 12 15 18 9" />
+                                        </svg>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-1.5 pt-0.5">
+                                    {#each transitLegs as leg}
+                                        <div class="flex items-start justify-between gap-2 text-[12px]">
+                                            <div class="flex items-start gap-2 min-w-0 flex-1">
+                                                <span class="px-2 py-0.5 rounded-md text-[10.5px] font-black shrink-0 mt-0.5 {app.lightMode ? 'bg-sky-500/15 text-sky-700' : 'bg-sky-500/20 text-sky-300'}">{leg.line}</span>
+                                                <span class="font-semibold leading-snug break-words {app.lightMode ? 'text-zinc-700' : 'text-white/85'}">
+                                                    {shortStop(leg.from)} → {shortStop(leg.to)}
+                                                </span>
+                                            </div>
+                                            <span class="shrink-0 font-mono text-[11px] pt-0.5 {app.lightMode ? 'text-zinc-500' : 'text-white/50'}">
+                                                {formatTime(leg.startTime)}–{formatTime(leg.endTime)}{#if leg.delayMin > 0}<span class="text-amber-400 font-sans font-bold ml-1">+{leg.delayMin}m</span>{/if}
+                                            </span>
+                                        </div>
+                                    {/each}
+                                </div>
+                            </button>
+
+                            {#if isExpanded}
+                                <div class="px-3.5 pb-3.5 pt-2.5 border-t {app.lightMode ? 'border-black/5 bg-black/[0.02]' : 'border-white/[0.06] bg-white/[0.02]'} space-y-2.5">
+                                    {#each allLegs as leg}
+                                        {#if leg.isWalk}
+                                            <div class="flex items-start gap-2.5 text-[11.5px] px-2 py-1.5 rounded-lg {app.lightMode ? 'bg-black/[0.04] text-zinc-600' : 'bg-white/[0.04] text-white/65'}">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="shrink-0 mt-0.5 opacity-70"><circle cx="13" cy="4" r="2"/><path d="m7 21 3-4 2-6-3-2-3 4"/><path d="m14 11 4 3 1 7"/><path d="M11 7h3l2 3"/></svg>
+                                                <div class="min-w-0 leading-snug break-words">
+                                                    <span class="font-bold">Přesun pěšky · {legDurationMin(leg.startTime, leg.endTime)} min{leg.distanceM ? ` · ${leg.distanceM} m` : ''}</span>
+                                                    <span class="opacity-75 block">{shortStop(leg.from)} → {shortStop(leg.to)}</span>
+                                                </div>
+                                            </div>
+                                        {:else}
+                                            {@const stops = Array.isArray(leg.intermediateStops) ? leg.intermediateStops : []}
+                                            <div class="relative pl-4 space-y-2">
+                                                <div class="absolute left-[5px] top-2 bottom-2 w-0.5 bg-sky-500/40 rounded-full"></div>
+
+                                                <div class="relative flex items-start justify-between gap-2">
+                                                    <span class="absolute -left-4 top-1.5 w-2.5 h-2.5 rounded-full bg-sky-500 ring-2 {app.lightMode ? 'ring-white' : 'ring-[#16161b]'}"></span>
+                                                    <div class="min-w-0 flex-1">
+                                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                                            <span class="text-[12.5px] font-black font-mono">{formatTime(leg.startTime)}</span>
+                                                            {#if leg.track}
+                                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold {app.lightMode ? 'bg-black/5 text-zinc-600' : 'bg-white/10 text-white/75'}">St. {leg.track}</span>
+                                                            {/if}
+                                                            {#if leg.delayMin > 0}
+                                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-500/15 text-amber-400">+{leg.delayMin} min</span>
+                                                            {/if}
+                                                        </div>
+                                                        <p class="text-[12.5px] font-bold leading-snug break-words {app.lightMode ? 'text-zinc-900' : 'text-white'}">{shortStop(leg.from)}</p>
+                                                    </div>
+                                                </div>
+
+                                                <div class="flex items-center gap-1.5 flex-wrap text-[11px] {app.lightMode ? 'text-zinc-600' : 'text-white/60'}">
+                                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-black {app.lightMode ? 'bg-sky-500/15 text-sky-700' : 'bg-sky-500/20 text-sky-300'}">{leg.line}</span>
+                                                    {#if leg.headsign}
+                                                        <span class="font-semibold break-words">Směr {leg.headsign}</span>
+                                                        <span class="opacity-50">·</span>
+                                                    {/if}
+                                                    <span>{legDurationMin(leg.startTime, leg.endTime)} min</span>
+                                                    {#if stops.length > 0}
+                                                        <span class="opacity-50">·</span>
+                                                        <span>{stops.length + 1} zast.</span>
+                                                    {/if}
+                                                    {#if leg.agencyName}
+                                                        <span class="opacity-50">·</span>
+                                                        <span class="break-words">{leg.agencyName}</span>
+                                                    {/if}
+                                                </div>
+
+                                                {#if stops.length > 0}
+                                                    <div class="space-y-1.5 py-0.5">
+                                                        {#each stops as stop}
+                                                            <div class="relative flex items-start gap-2 text-[11.5px]">
+                                                                <span class="absolute -left-[13px] top-1.5 w-1.5 h-1.5 rounded-full bg-sky-400/75"></span>
+                                                                <span class="font-mono text-[11px] shrink-0 {app.lightMode ? 'text-zinc-500' : 'text-white/50'}">{formatTime(stop.time)}</span>
+                                                                <span class="leading-snug break-words {app.lightMode ? 'text-zinc-700' : 'text-white/80'}">{shortStop(stop.name)}</span>
+                                                            </div>
+                                                        {/each}
+                                                    </div>
+                                                {/if}
+
+                                                <div class="relative flex items-start gap-2">
+                                                    <span class="absolute -left-4 top-1.5 w-2.5 h-2.5 rounded-full border-2 border-sky-500 {app.lightMode ? 'bg-white' : 'bg-[#16161b]'}"></span>
+                                                    <div class="min-w-0 flex-1">
+                                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                                            <span class="text-[12.5px] font-black font-mono">{formatTime(leg.endTime)}</span>
+                                                            {#if leg.toTrack}
+                                                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold {app.lightMode ? 'bg-black/5 text-zinc-600' : 'bg-white/10 text-white/75'}">St. {leg.toTrack}</span>
+                                                            {/if}
+                                                        </div>
+                                                        <p class="text-[12.5px] font-bold leading-snug break-words {app.lightMode ? 'text-zinc-900' : 'text-white'}">{shortStop(leg.to)}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        {/if}
+                                    {/each}
+                                </div>
+                            {/if}
+                        </div>
+                    {/each}
+                {:else}
+                    <div class="p-5 rounded-xl text-center {app.lightMode ? 'bg-white ring-black/[0.07]' : 'bg-black/25 ring-white/[0.07]'} ring-1 ring-inset">
+                        <p class="text-[13px] font-semibold {app.lightMode ? 'text-zinc-500' : 'text-white/60'}">
+                            {app.transitError || 'V zvoleném čase nebyly nalezeny žádné spoje.'}
+                        </p>
+                    </div>
+                {/if}
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t {app.lightMode ? 'border-black/5' : 'border-white/10'} shrink-0">
+                <div class="flex items-center gap-2">
+                    <button
+                        type="button"
+                        onclick={() => { haptic('tick'); expandedConnIndex = null; app.fetchTransitConnections(true); }}
+                        class="btn btn-secondary btn-sm"
+                    >
+                        {app.transitLoading ? 'Hledám...' : 'Aktualizovat'}
+                    </button>
+                    <button
+                        type="button"
+                        onclick={() => { haptic('light'); closeModal(); app.switchTab('menu', 'transit'); }}
+                        class="btn btn-secondary btn-sm"
+                    >
+                        Nastavit zastávky
+                    </button>
+                </div>
+
+                {#if app.transitIdosUrl}
+                    <button
+                        type="button"
+                        aria-label="Zobrazit na webu"
+                        title="Zobrazit na webu"
+                        onclick={() => app.openExternalUrl(app.transitIdosUrl)}
+                        class="btn btn-soft-sky btn-sm px-2.5"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                    </button>
+                {/if}
+            </div>
+        </div>
+    </div>
+{/if}
