@@ -186,7 +186,7 @@
     class="w-full flex items-center justify-between p-3 sm:p-3.5 rounded-xl {app.lightMode ? 'bg-white ring-slate-200/90 text-slate-900 shadow-xs hover:bg-slate-50' : 'bg-black/30 ring-white/10 text-white hover:bg-white/5'} ring-1 ring-inset outline-none text-left transition-[transform,background-color] active:scale-[0.99] disabled:opacity-40"
 >
     <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-lg {app.lightMode ? 'bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-500/20' : 'bg-indigo-500/15 text-indigo-400 ring-1 ring-inset ring-indigo-500/30'} flex items-center justify-center shrink-0">
+        <div class="w-8 h-8 rounded-lg {app.lightMode ? 'bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-500/20' : 'bg-blue-500/15 text-blue-400 ring-1 ring-inset ring-blue-500/30'} flex items-center justify-center shrink-0">
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
                 <line x1="16" x2="16" y1="2" y2="6" />
@@ -277,8 +277,8 @@
                         disabled={cell.isDisabled}
                         onclick={() => selectDate(cell.dateStr)}
                         class="aspect-square rounded-xl text-xs flex items-center justify-center transition-[transform,background-color,color] select-none
-                            {cell.isSelected ? 'bg-indigo-600 text-white font-black shadow-md shadow-indigo-600/30 scale-105' : ''}
-                            {!cell.isSelected && cell.isToday ? (app.lightMode ? 'ring-1 ring-indigo-500 font-bold text-indigo-600 bg-indigo-50/50' : 'ring-1 ring-indigo-500 font-bold text-indigo-400 bg-indigo-500/10') : ''}
+                            {cell.isSelected ? 'bg-blue-600 text-white font-black shadow-md shadow-blue-600/30 scale-105' : ''}
+                            {!cell.isSelected && cell.isToday ? (app.lightMode ? 'ring-1 ring-blue-500 font-bold text-blue-600 bg-blue-50/50' : 'ring-1 ring-blue-500 font-bold text-blue-400 bg-blue-500/10') : ''}
                             {!cell.isSelected && !cell.isToday && cell.isCurrentMonth ? (app.lightMode ? 'text-zinc-900 hover:bg-black/5 active:scale-90 font-medium' : 'text-white hover:bg-white/10 active:scale-90 font-medium') : ''}
                             {!cell.isSelected && !cell.isCurrentMonth ? (app.lightMode ? 'text-zinc-300' : 'text-white/20') : ''}
                             {cell.isDisabled ? 'opacity-25 cursor-not-allowed hover:bg-transparent active:scale-100' : ''}"

@@ -516,8 +516,8 @@
 
 {#if !app.isUnlocked}
 <div class="fixed inset-0 bg-[var(--app-bg)] z-[9999] flex flex-col items-center justify-center">
-    <div class="w-16 h-16 bg-indigo-500/10 rounded-full flex items-center justify-center text-indigo-500 ring-1 ring-inset ring-indigo-500/20 mb-6">
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    <div class="w-16 h-16 bg-blue-500/12 rounded-full flex items-center justify-center text-blue-500 ring-1 ring-inset ring-blue-500/25 mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
     </div>
     <h2 class="text-2xl font-black tracking-tighter">Aplikace uzamčena</h2>
     <p class="text-[clamp(12px,3vw,14px)] font-medium text-white/50 mt-2 mb-8">K pokračování použijte otisk prstu</p>
@@ -534,7 +534,7 @@
 
 {#if app.isResumeRefreshing}
 <div class="fixed left-1/2 md:left-[calc(50%+42px)] xl:left-[calc(50%+108px)] -translate-x-1/2 z-[5600] pointer-events-none flex items-center gap-2 px-3.5 py-1.5 rounded-full {app.lightMode ? 'bg-white/95 text-zinc-800 ring-1 ring-black/10 shadow-md' : (app.amoledMode ? 'bg-[#18181b]/95 text-zinc-100 ring-1 ring-white/15 shadow-md' : 'bg-[#222222]/95 text-zinc-100 ring-1 ring-white/20 shadow-md')} anim-toast select-none" style="top: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 58px);">
-    <svg class="animate-spin w-3.5 h-3.5 text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+    <svg class="animate-spin w-3.5 h-3.5 text-blue-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3.5"></circle>
         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
     </svg>

@@ -186,10 +186,10 @@
 
 <div class="flex items-center gap-3 px-1 mb-5 mt-2">
     <div class="relative flex-1">
-        <svg class="absolute left-4 top-1/2 -translate-y-1/2 {app.lightMode ? 'text-indigo-500/60' : 'text-indigo-400/60'}" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input bind:value={searchQuery} type="text" placeholder="Hledat ve zprávách..." class="w-full pl-11 pr-4 py-3.5 outline-none text-[15px] font-bold transition-colors {app.lightMode ? 'bg-white rounded-xl border border-slate-200/90 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500/40' : 'surface-card text-white placeholder:text-white/40 focus:border-indigo-500/40'}" />
+        <svg class="absolute left-4 top-1/2 -translate-y-1/2 {app.lightMode ? 'text-blue-500/60' : 'text-blue-400/60'}" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input bind:value={searchQuery} type="text" placeholder="Hledat ve zprávách..." class="w-full pl-11 pr-4 py-3.5 outline-none text-[15px] font-bold transition-colors {app.lightMode ? 'bg-white rounded-xl border border-slate-200/90 text-slate-900 placeholder:text-slate-400 focus:border-blue-500/40' : 'surface-card text-white placeholder:text-white/40 focus:border-blue-500/40'}" />
     </div>
-    <button aria-label="Nová zpráva" onclick={() => app.openNewMessage()} class="shrink-0 flex items-center justify-center w-[52px] h-[52px] bg-indigo-600 text-white rounded-xl active:scale-95 transition-transform">
+    <button aria-label="Nová zpráva" onclick={() => app.openNewMessage()} class="shrink-0 flex items-center justify-center w-[52px] h-[52px] bg-blue-600 text-white rounded-xl active:scale-95 transition-transform">
         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
     </button>
 </div>
@@ -237,7 +237,7 @@
                         <h3 class="text-[16px] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'}">Žádné výsledky</h3>
                         <p class="text-[13px] font-medium mt-1.5 {app.lightMode ? 'text-slate-500' : 'text-white/40'}">Pro výraz "{searchQuery}" nebylo nic nalezeno.</p>
                     {:else}
-                        <div class="w-20 h-20 rounded-full bg-indigo-500/10 {app.lightMode ? 'text-indigo-500 border-indigo-500/20' : 'text-indigo-400 border-white/10'} flex items-center justify-center mb-5 border">
+                        <div class="w-20 h-20 rounded-full bg-blue-500/10 {app.lightMode ? 'text-blue-500 border-blue-500/20' : 'text-blue-400 border-white/10'} flex items-center justify-center mb-5 border">
                             <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                         </div>
                         <h3 class="text-[16px] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'}">Žádné přijaté zprávy</h3>
@@ -253,7 +253,7 @@
                 {@const needsConfirm = msg.canConfirm && !msg.confirmed && !app.confirmedMessages.includes(msg.id)}
                 {@const isHighlighted = isUnread || needsConfirm}
 
-                <button use:longPress={() => openKomensContextMenu(msg, false)} onclick={() => app.openMessageDetail(msg)} class="cv-item w-full text-left p-4 flex gap-3.5 items-start {isHighlighted ? (app.lightMode ? 'bg-indigo-50/90 border border-indigo-500/30 rounded-xl' : 'bg-indigo-500/10 border border-indigo-500/30 rounded-xl') : (app.lightMode ? 'bg-white border border-slate-200/80 hover:bg-slate-50 rounded-xl active:scale-[0.98] transition-transform' : 'surface-card surface-card-interactive')}">
+                <button use:longPress={() => openKomensContextMenu(msg, false)} onclick={() => app.openMessageDetail(msg)} class="cv-item w-full text-left p-4 flex gap-3.5 items-start {isHighlighted ? (app.lightMode ? 'bg-blue-50/90 border border-blue-500/30 rounded-xl' : 'bg-blue-500/10 border border-blue-500/30 rounded-xl') : (app.lightMode ? 'bg-white border border-slate-200/80 hover:bg-slate-50 rounded-xl active:scale-[0.98] transition-transform' : 'surface-card surface-card-interactive')}">
 
                     <div class="relative shrink-0 mt-0.5">
                         <div class="w-11 h-11 rounded-lg flex items-center justify-center text-[15px] font-black tracking-tighter {getAvatarColor(msg.sender)}">
@@ -261,7 +261,7 @@
                         </div>
 
                         {#if isUnread}
-                            <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-indigo-500 border-2 {app.lightMode ? 'border-white' : 'border-[#18181b]'}"></span>
+                            <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-blue-500 border-2 {app.lightMode ? 'border-white' : 'border-[#18181b]'}"></span>
                         {:else if needsConfirm}
                             <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-orange-500 border-2 {app.lightMode ? 'border-white' : 'border-[#18181b]'}"></span>
                         {/if}
@@ -274,7 +274,7 @@
                         </div>
 
                         <div class="flex items-start gap-1.5 mb-1">
-                            <p class="text-[14px] font-bold leading-snug line-clamp-2 break-words flex-1 min-w-0 {isHighlighted ? (app.lightMode ? 'text-indigo-600' : 'text-indigo-400') : (app.lightMode ? 'text-slate-700' : 'text-white/80')}">{msg.subject}</p>
+                            <p class="text-[14px] font-bold leading-snug line-clamp-2 break-words flex-1 min-w-0 {isHighlighted ? (app.lightMode ? 'text-blue-600' : 'text-blue-400') : (app.lightMode ? 'text-slate-700' : 'text-white/80')}">{msg.subject}</p>
                             {#if msg.attachments && msg.attachments.length > 0}
                                 <svg class="shrink-0 mt-0.5 {app.lightMode ? 'text-slate-400' : 'text-white/40'}" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
                             {/if}
@@ -294,7 +294,7 @@
             {/each}
 
             {#if filteredReceived.length > visibleCount}
-                <button onclick={() => visibleCount += 25} class="w-full py-3 rounded-xl surface-card surface-card-interactive text-center text-[13px] font-bold {app.lightMode ? 'text-indigo-600' : 'text-indigo-400'}">
+                <button onclick={() => visibleCount += 25} class="w-full py-3 rounded-xl surface-card surface-card-interactive text-center text-[13px] font-bold {app.lightMode ? 'text-blue-600' : 'text-blue-400'}">
                     Zobrazit další ({filteredReceived.length - visibleCount})
                 </button>
             {/if}
@@ -311,7 +311,7 @@
                         <h3 class="text-[16px] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'}">Žádné výsledky</h3>
                         <p class="text-[13px] font-medium mt-1.5 {app.lightMode ? 'text-slate-500' : 'text-white/40'}">Pro výraz "{searchQuery}" nebylo nic nalezeno.</p>
                     {:else}
-                        <div class="w-20 h-20 rounded-full bg-indigo-500/10 {app.lightMode ? 'text-indigo-500 border-indigo-500/20' : 'text-indigo-400 border-white/10'} flex items-center justify-center mb-5 border">
+                        <div class="w-20 h-20 rounded-full bg-blue-500/10 {app.lightMode ? 'text-blue-500 border-blue-500/20' : 'text-blue-400 border-white/10'} flex items-center justify-center mb-5 border">
                             <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
                         </div>
                         <h3 class="text-[16px] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'}">Žádné odeslané zprávy</h3>
@@ -355,7 +355,7 @@
             {/each}
 
             {#if filteredSent.length > visibleCount}
-                <button onclick={() => visibleCount += 25} class="w-full py-3 rounded-xl surface-card surface-card-interactive text-center text-[13px] font-bold {app.lightMode ? 'text-indigo-600' : 'text-indigo-400'}">
+                <button onclick={() => visibleCount += 25} class="w-full py-3 rounded-xl surface-card surface-card-interactive text-center text-[13px] font-bold {app.lightMode ? 'text-blue-600' : 'text-blue-400'}">
                     Zobrazit další ({filteredSent.length - visibleCount})
                 </button>
             {/if}
@@ -372,7 +372,7 @@
                         <h3 class="text-[16px] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'}">Žádné výsledky</h3>
                         <p class="text-[13px] font-medium mt-1.5 {app.lightMode ? 'text-slate-500' : 'text-white/40'}">Pro výraz "{searchQuery}" nebylo nic nalezeno.</p>
                     {:else}
-                        <div class="w-20 h-20 rounded-full bg-indigo-500/10 {app.lightMode ? 'text-indigo-500 border-indigo-500/20' : 'text-indigo-400 border-white/10'} flex items-center justify-center mb-5 border">
+                        <div class="w-20 h-20 rounded-full bg-blue-500/10 {app.lightMode ? 'text-blue-500 border-blue-500/20' : 'text-blue-400 border-white/10'} flex items-center justify-center mb-5 border">
                             <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.5V9a3 3 0 0 1 6 0v1.5a4 4 0 0 0 2.5 3.7A1.5 1.5 0 0 1 17 17H7a1.5 1.5 0 0 1-.5-2.8A4 4 0 0 0 9 10.5z"/></svg>
                         </div>
                         <h3 class="text-[16px] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'}">Žádná oznámení</h3>
@@ -416,7 +416,7 @@
             {/each}
 
             {#if filteredNoticeboard.length > visibleCount}
-                <button onclick={() => visibleCount += 25} class="w-full py-3 rounded-xl surface-card surface-card-interactive text-center text-[13px] font-bold {app.lightMode ? 'text-indigo-600' : 'text-indigo-400'}">
+                <button onclick={() => visibleCount += 25} class="w-full py-3 rounded-xl surface-card surface-card-interactive text-center text-[13px] font-bold {app.lightMode ? 'text-blue-600' : 'text-blue-400'}">
                     Zobrazit další ({filteredNoticeboard.length - visibleCount})
                 </button>
             {/if}

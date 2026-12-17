@@ -111,7 +111,7 @@
     );
 
     const navBtnBase =
-        'relative p-1.5 flex-1 md:flex-none flex flex-col xl:flex-row items-center justify-center xl:justify-start gap-1.5 xl:gap-3 md:min-h-[58px] xl:min-h-[44px] md:px-1.5 xl:px-3.5 md:py-2 md:rounded-2xl xl:rounded-xl transition-[transform,color,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 touch-manipulation [-webkit-tap-highlight-color:transparent]';
+        'relative p-1.5 flex-1 md:flex-none flex flex-col xl:flex-row items-center justify-center xl:justify-start gap-1.5 xl:gap-3 md:min-h-[58px] xl:min-h-[44px] md:px-1.5 xl:px-3.5 md:py-2 md:rounded-2xl xl:rounded-xl transition-[transform,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 touch-manipulation [-webkit-tap-highlight-color:transparent]';
     let navActive = $derived(
         app.lightMode
             ? 'text-zinc-950 scale-105 md:scale-100 md:bg-zinc-900/[0.08] md:ring-1 md:ring-inset md:ring-zinc-900/[0.12]'
@@ -287,12 +287,12 @@
         <div class="relative shrink-0">
             {@render iconRender(isActive)}
             {#if badgeCount > 0}
-                <span class="xl:hidden absolute -top-0.5 -right-0.5 w-2 h-2 {app.lightMode ? 'bg-zinc-900' : 'bg-white'} rounded-full border-2 border-[var(--app-bg)]"></span>
+                <span class="xl:hidden absolute -top-0.5 -right-0.5 w-2 h-2 bg-blue-500 rounded-full border-2 border-[var(--app-bg)]"></span>
             {/if}
         </div>
         <span class="text-[10px] xl:text-[13.5px] font-black xl:font-bold tracking-wider xl:tracking-normal leading-none mt-0.5 xl:mt-0 truncate">{label}</span>
         {#if badgeCount > 0}
-            <span class="hidden xl:inline-flex ml-auto min-w-[20px] h-[20px] px-1.5 rounded-full {app.lightMode ? 'bg-zinc-900/10 text-zinc-800' : 'bg-white/14 text-white/90'} text-[10.5px] font-black items-center justify-center shrink-0">
+            <span class="hidden xl:inline-flex ml-auto min-w-[20px] h-[20px] px-1.5 rounded-full {app.lightMode ? 'bg-blue-500/12 text-blue-600' : 'bg-blue-500/18 text-blue-400'} text-[10.5px] font-black items-center justify-center shrink-0">
                 {badgeCount > 99 ? '99+' : badgeCount}
             </span>
         {/if}

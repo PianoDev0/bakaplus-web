@@ -230,7 +230,7 @@
         {:else}
         <div class="relative flex items-center w-full z-20">
             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 {app.lightMode ? 'text-zinc-400' : 'text-white/45'}"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="text" bind:value={searchQuery} placeholder="Hledat v úkolech..." class="w-full pl-9 pr-3.5 py-2 outline-none text-[13px] font-bold transition-colors shadow-sm {app.lightMode ? 'bg-white rounded-xl ring-1 ring-inset ring-black/5 text-zinc-900 placeholder:text-zinc-400 focus:ring-zinc-900/20' : 'surface-card text-white placeholder:text-white/40 focus:ring-white/25'}" />
+            <input type="text" bind:value={searchQuery} placeholder="Hledat v úkolech..." class="w-full pl-9 pr-3.5 py-2 outline-none text-[13px] font-bold transition-colors shadow-sm {app.lightMode ? 'bg-white rounded-xl ring-1 ring-inset ring-black/5 text-zinc-900 placeholder:text-zinc-400 focus:ring-blue-500/35' : 'surface-card text-white placeholder:text-white/40 focus:ring-blue-500/40'}" />
         </div>
 
         {#if app.loading && (!app.data || !app.data.homeworksList)}
@@ -352,8 +352,8 @@
                             <h3 class="text-[15px] font-bold {app.lightMode ? 'text-black' : 'text-white'}">Nenalezeny žádné úkoly</h3>
                             <p class="text-[12px] font-medium mt-1.5 {app.lightMode ? 'text-black/50' : 'text-white/40'}">Pro výraz "{searchQuery}" jsme nic nenašli.</p>
                         {:else}
-                            <div class="w-16 h-16 rounded-full bw-icon mb-4">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+                            <div class="w-16 h-16 rounded-full {app.lightMode ? 'bg-emerald-100 text-emerald-600' : 'bg-emerald-500/15 text-emerald-400'} flex items-center justify-center mb-4">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.5 3H6c-1.1 0-2 .9-2 2v5.71c0 3.83 2.95 7.18 6.78 7.29 3.96.12 7.22-3.06 7.22-7v-1h.5c1.93 0 3.5-1.57 3.5-3.5S20.43 3 18.5 3zM16 5v3H6V5h10zm2.5 3H18V5h.5c.83 0 1.5.67 1.5 1.5S19.33 8 18.5 8zM4 19h16v2H4v-2z"/></svg>
                             </div>
                             <h3 class="text-[15px] font-bold {app.lightMode ? 'text-black' : 'text-white'}">Máš čistý stůl!</h3>
                             <p class="text-[12px] font-medium mt-1.5 leading-relaxed max-w-[220px] {app.lightMode ? 'text-black/50' : 'text-white/40'}">

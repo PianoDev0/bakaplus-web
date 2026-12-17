@@ -247,7 +247,7 @@
             case 'breakfast': return { bg: 'bg-orange-500/10', text: 'text-orange-500', ring: 'ring-orange-500/20' };
             case 'snack': return { bg: 'bg-rose-500/10', text: 'text-rose-500', ring: 'ring-rose-500/20' };
             case 'dinner': return { bg: 'bg-purple-500/10', text: 'text-purple-500', ring: 'ring-purple-500/20' };
-            default: return { bg: 'bg-indigo-500/10', text: 'text-indigo-500', ring: 'ring-indigo-500/20' };
+            default: return { bg: 'bg-blue-500/10', text: 'text-blue-500', ring: 'ring-blue-500/20' };
         }
     }
 
@@ -449,7 +449,7 @@
                             id="day-btn-{datum}"
                             onclick={() => scrollToDay(datum, true)}
                             class="shrink-0 flex flex-col items-center justify-center w-[3.5rem] h-[4rem] rounded-lg ring-1 ring-inset transition-[transform,background-color,color] active:scale-95 snap-center
-                            {isToday ? 'bg-indigo-500 text-white ring-indigo-500 shadow-md shadow-indigo-500/30' :
+                            {isToday ? 'bg-blue-500 text-white ring-blue-500 shadow-md shadow-blue-500/30' :
                              (isActive ? (app.lightMode ? 'bg-slate-200/80 ring-slate-300 text-slate-900' : 'bg-white/10 ring-white/20 text-white') :
                              (app.lightMode ? 'bg-slate-50 text-slate-500 ring-slate-200/70 hover:bg-slate-100' : 'bg-zinc-900/50 text-white/50 ring-white/5 hover:bg-white/5'))}
                             {isPast && !isActive && !isToday ? 'opacity-40' : ''}"
@@ -473,14 +473,14 @@
                     <button
                         type="button"
                         onclick={() => void app.setStravaSource('edupage')}
-                        class="px-3.5 py-1.5 rounded-lg text-[12px] font-black transition-colors {app.stravaSource === 'edupage' ? 'bg-indigo-600 text-white shadow-xs' : (app.lightMode ? 'text-slate-600 hover:text-slate-900' : 'text-white/60 hover:text-white')}"
+                        class="px-3.5 py-1.5 rounded-lg text-[12px] font-black transition-colors {app.stravaSource === 'edupage' ? 'bg-blue-600 text-white shadow-xs' : (app.lightMode ? 'text-slate-600 hover:text-slate-900' : 'text-white/60 hover:text-white')}"
                     >
                         EduPage
                     </button>
                     <button
                         type="button"
                         onclick={() => void app.setStravaSource('strava')}
-                        class="px-3.5 py-1.5 rounded-lg text-[12px] font-black transition-colors {app.stravaSource === 'strava' ? 'bg-indigo-600 text-white shadow-xs' : (app.lightMode ? 'text-slate-600 hover:text-slate-900' : 'text-white/60 hover:text-white')}"
+                        class="px-3.5 py-1.5 rounded-lg text-[12px] font-black transition-colors {app.stravaSource === 'strava' ? 'bg-blue-600 text-white shadow-xs' : (app.lightMode ? 'text-slate-600 hover:text-slate-900' : 'text-white/60 hover:text-white')}"
                     >
                         Strava.cz
                     </button>
@@ -488,8 +488,8 @@
             {/if}
 
             <div class="{app.lightMode ? 'bg-white rounded-xl shadow-xs ring-1 ring-inset ring-slate-200/80' : 'surface-card'} p-4 flex items-center gap-3 mb-4">
-                <div class="w-12 h-12 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center ring-1 ring-inset ring-indigo-500/20 shadow-inner shrink-0">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" x2="6" y1="1" y2="4"/><line x1="10" x2="10" y1="1" y2="4"/><line x1="14" x2="14" y1="1" y2="4"/></svg>
+                <div class="w-12 h-12 rounded-2xl bg-blue-500/16 {app.lightMode ? 'text-blue-600' : 'text-blue-400'} flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg>
                 </div>
                 <div class="flex-1 min-w-0">
                     <h3 class="text-[clamp(14px,3.5vw,16px)] font-black tracking-tight truncate {app.lightMode ? 'text-slate-900' : 'text-white'}">{app.stravaData?.user?.nazevJidelny || 'Školní jídelna'}</h3>
@@ -536,7 +536,7 @@
             {#if app.stravaData?.user?.hasKonto !== false}
                 <div class="{app.lightMode ? 'bg-white rounded-xl shadow-xs ring-1 ring-inset ring-slate-200/80' : 'surface-card'} p-5 flex justify-between items-center mb-6">
                     <span class="text-[clamp(12px,3vw,14px)] font-bold {app.lightMode ? 'text-slate-500' : 'text-white/50'}">Konto</span>
-                    <span class="text-[clamp(18px,4vw,24px)] font-black {app.lightMode ? 'text-indigo-600' : 'text-indigo-400'} tracking-tighter">{app.realKonto} Kč</span>
+                    <span class="text-[clamp(18px,4vw,24px)] font-black {app.lightMode ? 'text-blue-600' : 'text-blue-400'} tracking-tighter">{app.realKonto} Kč</span>
                 </div>
             {/if}
 
@@ -561,12 +561,12 @@
                                 <div id="strava-day-{datum}" data-datum={datum} class="flex items-stretch gap-4 relative w-full {isPast ? 'opacity-50' : ''}">
 
                                     <div class="w-11 shrink-0 flex flex-col items-center pt-2 relative z-10">
-                                        <div class="relative w-11 h-11 shrink-0 flex flex-col items-center justify-center rounded-full transition-colors {isToday ? (app.lightMode ? 'bg-indigo-50 ring-indigo-500/30 text-indigo-600' : 'bg-indigo-500/20 ring-indigo-500/40 text-indigo-400') : (app.lightMode ? 'bg-white ring-slate-200/90' : 'bg-zinc-900 ring-white/10')} ring-1 ring-inset shadow-xs">
+                                        <div class="relative w-11 h-11 shrink-0 flex flex-col items-center justify-center rounded-full transition-colors {isToday ? (app.lightMode ? 'bg-blue-50 ring-blue-500/30 text-blue-600' : 'bg-blue-500/20 ring-blue-500/40 text-blue-400') : (app.lightMode ? 'bg-white ring-slate-200/90' : 'bg-zinc-900 ring-white/10')} ring-1 ring-inset shadow-xs">
                                              {#if isToday}
-                                                <span class="absolute top-0 right-0 w-2.5 h-2.5 bg-indigo-500 rounded-full animate-pulse border-2 {app.lightMode ? 'border-white' : 'border-zinc-900'}"></span>
+                                                <span class="absolute top-0 right-0 w-2.5 h-2.5 bg-blue-500 rounded-full border-2 {app.lightMode ? 'border-white' : 'border-zinc-900'}"></span>
                                              {/if}
-                                             <h3 class="text-[clamp(11px,2.5vw,12px)] font-bold tracking-tight leading-none {isToday ? 'text-indigo-500' : (app.lightMode ? 'text-slate-500' : 'text-white/50')}">{app.formatDayDate(datum).split(' ')[0].substring(0, 2)}</h3>
-                                             <span class="text-[clamp(11px,3vw,13px)] font-black mt-0.5 leading-none {isToday ? (app.lightMode ? 'text-indigo-600' : 'text-indigo-400') : (app.lightMode ? 'text-slate-800' : 'text-white/80')}">{datum.split('.')[0]}</span>
+                                             <h3 class="text-[clamp(11px,2.5vw,12px)] font-bold tracking-tight leading-none {isToday ? 'text-blue-500' : (app.lightMode ? 'text-slate-500' : 'text-white/50')}">{app.formatDayDate(datum).split(' ')[0].substring(0, 2)}</h3>
+                                             <span class="text-[clamp(11px,3vw,13px)] font-black mt-0.5 leading-none {isToday ? (app.lightMode ? 'text-blue-600' : 'text-blue-400') : (app.lightMode ? 'text-slate-800' : 'text-white/80')}">{datum.split('.')[0]}</span>
                                         </div>
                                     </div>
 
@@ -590,13 +590,13 @@
                                                             app.toggleMealLocal(meal, day);
                                                         }
                                                     }}
-                                                    class="w-full text-left group flex items-start sm:items-center gap-3 p-3.5 rounded-xl transition-[transform,background-color] {status === 'orderable' && !isPast ? 'cursor-pointer active:scale-[0.98]' : ''} {effectivePocet > 0 ? (app.lightMode ? 'bg-indigo-50/90 ring-1 ring-inset ring-indigo-500/40 shadow-sm shadow-indigo-500/10' : 'bg-indigo-500/10 ring-1 ring-inset ring-indigo-500/50 shadow-md shadow-indigo-500/10') : (app.lightMode ? 'bg-white ring-1 ring-inset ring-slate-200/80 hover:bg-slate-50 shadow-2xs' : 'surface-card hover:bg-white/[0.06]')} {status === 'locked' ? 'opacity-50 cursor-not-allowed' : ''}"
+                                                    class="w-full text-left group flex items-start sm:items-center gap-3 p-3.5 rounded-xl transition-[transform,background-color] {status === 'orderable' && !isPast ? 'cursor-pointer active:scale-[0.98]' : ''} {effectivePocet > 0 ? (app.lightMode ? 'bg-blue-50/90 ring-1 ring-inset ring-blue-500/40 shadow-sm shadow-blue-500/10' : 'bg-blue-500/10 ring-1 ring-inset ring-blue-500/50 shadow-md shadow-blue-500/10') : (app.lightMode ? 'bg-white ring-1 ring-inset ring-slate-200/80 hover:bg-slate-50 shadow-2xs' : 'surface-card hover:bg-white/[0.06]')} {status === 'locked' ? 'opacity-50 cursor-not-allowed' : ''}"
                                                 >
                                                     {#if status === 'orderable' || status === 'locked'}
                                                         <div class="shrink-0 flex items-center justify-center w-5 h-5 rounded-full mt-0.5 sm:mt-0 transition-colors
-                                                            {effectivePocet > 0 ? 'bg-indigo-500 text-white' : (app.lightMode ? 'bg-slate-100 ring-1 ring-inset ring-slate-300 text-transparent group-hover:bg-slate-200' : 'bg-white/5 ring-1 ring-inset ring-white/20 text-transparent group-hover:bg-white/10')}">
+                                                            {effectivePocet > 0 ? 'bg-blue-500 text-white' : (app.lightMode ? 'bg-slate-100 ring-1 ring-inset ring-slate-300 text-transparent group-hover:bg-slate-200' : 'bg-white/5 ring-1 ring-inset ring-white/20 text-transparent group-hover:bg-white/10')}">
                                                             {#if app.stagingStravaVeta === String(meal.veta)}
-                                                                <svg class="animate-spin w-3 h-3 {effectivePocet > 0 ? 'text-white' : 'text-indigo-400'}" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+                                                                <svg class="animate-spin w-3 h-3 {effectivePocet > 0 ? 'text-white' : 'text-blue-400'}" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
                                                             {:else}
                                                                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                                                             {/if}
@@ -647,7 +647,7 @@
                                                                  </span>
                                                              {:else if status === 'orderable' || status === 'locked'}
                                                                  {#if meal.cena !== null && meal.cena !== undefined && meal.cena !== ''}
-                                                                     <div class="shrink-0 text-[clamp(11px,2.5vw,12px)] font-black {effectivePocet > 0 ? (app.lightMode ? 'text-indigo-600' : 'text-indigo-400') : (app.lightMode ? 'text-slate-400' : 'text-white/30')}">
+                                                                     <div class="shrink-0 text-[clamp(11px,2.5vw,12px)] font-black {effectivePocet > 0 ? (app.lightMode ? 'text-blue-600' : 'text-blue-400') : (app.lightMode ? 'text-slate-400' : 'text-white/30')}">
                                                                          {meal.cena} Kč
                                                                      </div>
                                                                  {:else if meal.edupageMeta && status === 'locked' && !isPast}
@@ -691,7 +691,7 @@
         <div class="{app.lightMode ? 'bg-white/95 ring-slate-200/90 shadow-slate-900/10' : 'bg-[#121216]/95 ring-white/10 shadow-lg'} ring-1 px-5 py-3 rounded-xl flex-1 flex items-center justify-between shadow-2xl pointer-events-auto">
             <div class="flex flex-col">
                 <span class="text-[clamp(11px,2.5vw,12px)] font-medium {app.lightMode ? 'text-slate-500' : 'text-white/40'}">Nové konto</span>
-                <span class="font-black text-[clamp(14px,3vw,16px)] tracking-tighter {parseFloat(app.realKonto) < 0 ? (app.lightMode ? 'text-rose-600' : 'text-red-400') : (app.lightMode ? 'text-indigo-600' : 'text-indigo-400')}">{app.realKonto} Kč</span>
+                <span class="font-black text-[clamp(14px,3vw,16px)] tracking-tighter {parseFloat(app.realKonto) < 0 ? (app.lightMode ? 'text-rose-600' : 'text-red-400') : (app.lightMode ? 'text-blue-600' : 'text-blue-400')}">{app.realKonto} Kč</span>
             </div>
             <button onclick={handleSaveOptimistic} disabled={app.loadingStrava || buttonState === 'saved'} class="btn {buttonState === 'saved' ? 'bg-emerald-500 text-white' : 'btn-primary'} px-5 disabled:opacity-70">
                 {#if buttonState === 'saved'}

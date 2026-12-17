@@ -221,7 +221,7 @@
                     const url = match.replace(/[.,!?;:]+$/, '');
                     const trail = match.slice(url.length);
                     const safeHref = url.replace(/"/g, '&quot;');
-                    return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="underline text-indigo-400 break-all">${url}</a>${trail}`;
+                    return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="underline text-blue-400 break-all">${url}</a>${trail}`;
                 });
             })
             .join('');
@@ -331,7 +331,7 @@
                     <h2 class="text-xl sm:text-2xl font-black tracking-tight leading-none text-left break-words">{app.getModalTitle(hour)}</h2>
                     <div class="flex items-center gap-3 mt-2 flex-wrap">
                         {#if hour.room && hour.room !== '?' && !isCanceled}
-                            <p class="text-indigo-500 text-[12px] sm:text-[13px] font-bold text-left">Učebna {hour.room}</p>
+                            <p class="text-blue-500 text-[12px] sm:text-[13px] font-bold text-left">Učebna {hour.room}</p>
                         {/if}
                         {#if hour.beginTime && hour.endTime}
                             <p class="{app.lightMode ? 'text-zinc-500' : 'text-white/40'} text-[12px] sm:text-[13px] font-bold text-left flex items-center gap-1.5">
@@ -372,9 +372,9 @@
                 {/if}
 
                 {#if hour.task}
-                    <div class="rounded-xl bg-indigo-500/10 p-4 ring-1 ring-inset ring-indigo-500/20 text-left">
-                        <span class="text-[11px] font-bold text-indigo-500 mb-0.5 block">Úkol</span>
-                        <p class="text-[13px] sm:text-[14px] font-medium {app.lightMode ? 'text-indigo-950' : 'text-indigo-200'}">{@html hour.task.text}</p>
+                    <div class="rounded-xl bg-blue-500/10 p-4 ring-1 ring-inset ring-blue-500/20 text-left">
+                        <span class="text-[11px] font-bold text-blue-500 mb-0.5 block">Úkol</span>
+                        <p class="text-[13px] sm:text-[14px] font-medium {app.lightMode ? 'text-blue-950' : 'text-blue-200'}">{@html hour.task.text}</p>
                     </div>
                 {/if}
 
@@ -453,7 +453,7 @@
             </div>
 
             <div class="overflow-y-auto no-scrollbar space-y-4 text-left pb-10 smooth-scroll overscroll-contain">
-                <p class="text-[12px] sm:text-[13px] font-bold text-indigo-500 selectable-text select-text">
+                <p class="text-[12px] sm:text-[13px] font-bold text-blue-500 selectable-text select-text">
                     {app.komensTab === 'sent' ? 'Komu' : 'Od'}: {app.komensTab === 'sent' ? app.selectedMessage.receiver : app.selectedMessage.sender} • {new Date(app.selectedMessage.date).toLocaleDateString('cs-CZ')}
                 </p>
 
@@ -469,7 +469,7 @@
                         {#each app.selectedMessage.attachments as att}
                             <button onclick={() => app.downloadAttachment(att.id, att.name, att.type)} class="w-full {app.lightMode ? 'bg-white ring-black/[0.08] hover:bg-zinc-50 shadow-xs' : 'bg-white/5 ring-white/10 hover:bg-white/10'} p-3.5 rounded-xl ring-1 ring-inset flex items-center justify-between text-left active:scale-[0.98] transition-transform group">
                                 <div class="flex items-center gap-3 overflow-hidden">
-                                    <div class="w-9 h-9 rounded-lg bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                    <div class="w-9 h-9 rounded-lg bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                                     </div>
                                     <div class="flex-1 min-w-0">
@@ -537,7 +537,7 @@
                 {#if !app.selectedMark.isPoints}
                     <div class="flex items-center gap-2">
                         <span class="text-xs font-bold {app.lightMode ? 'text-zinc-500' : 'text-white/40'}">Vlastní váha:</span>
-                        <input type="number" min="1" max="10" value={app.customWeights[`${app.selectedMark.subjectName}_${app.selectedMark.desc}_${app.selectedMark.date}`] ?? app.selectedMark.weight ?? 1} oninput={(e) => app.setCustomWeight(app.selectedMark, Number(e.currentTarget.value))} class="w-14 {app.lightMode ? 'bg-zinc-100 text-zinc-900 ring-black/15' : 'bg-black/40 text-white ring-white/20'} p-2 rounded-lg text-center font-black ring-1 ring-inset outline-none focus:ring-2 focus:ring-indigo-500 transition-colors text-sm" />
+                        <input type="number" min="1" max="10" value={app.customWeights[`${app.selectedMark.subjectName}_${app.selectedMark.desc}_${app.selectedMark.date}`] ?? app.selectedMark.weight ?? 1} oninput={(e) => app.setCustomWeight(app.selectedMark, Number(e.currentTarget.value))} class="w-14 {app.lightMode ? 'bg-zinc-100 text-zinc-900 ring-black/15' : 'bg-black/40 text-white ring-white/20'} p-2 rounded-lg text-center font-black ring-1 ring-inset outline-none focus:ring-2 focus:ring-blue-500 transition-colors text-sm" />
                     </div>
                 {/if}
             </div>
@@ -567,11 +567,11 @@
                     <div class="flex items-center gap-2 mt-1">
                         <span class="text-xs font-medium {app.lightMode ? 'text-zinc-600' : 'text-white/50'}">{String(app.selectedCertificate.semester).replace(/\./g, '')}. pololetí</span>
                         <span class="w-1 h-1 rounded-full {app.lightMode ? 'bg-black/20' : 'bg-white/20'}"></span>
-                        <span class="text-xs font-bold {app.lightMode ? 'text-zinc-600' : 'text-white/60'}">Průměr: <span class="font-black {isHonors ? 'text-amber-500' : 'text-indigo-400'}">{app.selectedCertificate.average}</span></span>
+                        <span class="text-xs font-bold {app.lightMode ? 'text-zinc-600' : 'text-white/60'}">Průměr: <span class="font-black {isHonors ? 'text-amber-500' : 'text-blue-400'}">{app.selectedCertificate.average}</span></span>
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button onclick={() => app.downloadCertificate()} class="h-9 px-3 rounded-lg {app.lightMode ? 'bg-indigo-500/10 text-indigo-700 hover:bg-indigo-500/20' : 'bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30'} flex items-center gap-1.5 text-xs font-bold transition-transform active:scale-95" aria-label="Uložit výpis na papír" title="Stáhnout výpis">
+                    <button onclick={() => app.downloadCertificate()} class="h-9 px-3 rounded-lg {app.lightMode ? 'bg-blue-500/10 text-blue-700 hover:bg-blue-500/20' : 'bg-blue-500/20 text-blue-300 hover:bg-blue-500/30'} flex items-center gap-1.5 text-xs font-bold transition-transform active:scale-95" aria-label="Uložit výpis na papír" title="Stáhnout výpis">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                         <span class="hidden sm:inline">Stáhnout výpis</span>
                     </button>
@@ -581,7 +581,7 @@
 
             {#if isHonors || app.selectedCertificate.achievement}
             <div class="mb-3 shrink-0">
-                <div class="w-full py-2 px-3 rounded-xl {isHonors ? (app.lightMode ? 'bg-amber-500/15 text-amber-800 ring-amber-500/30' : 'bg-amber-500/15 text-amber-300 ring-amber-500/30') : (app.lightMode ? 'bg-indigo-500/10 text-indigo-800 ring-indigo-500/20' : 'bg-indigo-500/10 text-indigo-300 ring-indigo-500/20')} ring-1 ring-inset flex items-center gap-2">
+                <div class="w-full py-2 px-3 rounded-xl {isHonors ? (app.lightMode ? 'bg-amber-500/15 text-amber-800 ring-amber-500/30' : 'bg-amber-500/15 text-amber-300 ring-amber-500/30') : (app.lightMode ? 'bg-blue-500/10 text-blue-800 ring-blue-500/20' : 'bg-blue-500/10 text-blue-300 ring-blue-500/20')} ring-1 ring-inset flex items-center gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
                     <span class="text-xs font-bold">{app.selectedCertificate.achievement || 'Prospěl s vyznamenáním'}</span>
                 </div>
@@ -619,10 +619,10 @@
                     <div class="max-h-[32vh] overflow-y-auto no-scrollbar overscroll-contain rounded-2xl p-3.5 text-left space-y-1.5 border {app.lightMode ? 'bg-slate-50 border-slate-200/80 text-slate-700' : 'bg-white/[0.04] border-white/10 text-white/80'}">
                         {#each changelogEntries as entry}
                             {#if entry.kind === 'heading'}
-                                <h3 class="text-[11.5px] font-black uppercase tracking-wider text-indigo-400 pt-1.5 first:pt-0">{entry.text}</h3>
+                                <h3 class="text-[11.5px] font-black uppercase tracking-wider text-blue-400 pt-1.5 first:pt-0">{entry.text}</h3>
                             {:else if entry.kind === 'bullet'}
                                 <div class="flex items-start gap-2 text-[12.5px] font-semibold leading-snug">
-                                    <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
+                                    <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0"></span>
                                     <span>{entry.text}</span>
                                 </div>
                             {:else}
@@ -640,11 +640,11 @@
             {:else}
                 <div class="py-5 space-y-4">
                     <div class="flex justify-between items-center px-1">
-                        <span class="text-[13px] font-bold text-indigo-500">{app.updateStatus}</span>
+                        <span class="text-[13px] font-bold text-blue-500">{app.updateStatus}</span>
                         <span class="text-[13px] font-black {app.lightMode ? 'text-zinc-900' : 'text-white'}">{Math.round(app.updateProgress)}%</span>
                     </div>
                     <div class="w-full h-3 {app.lightMode ? 'bg-black/10' : 'bg-white/10'} rounded-full overflow-hidden p-0.5 relative">
-                        <div class="h-full bg-indigo-500 rounded-full transition-[width] duration-300 ease-out relative" style="width: {app.updateProgress}%">
+                        <div class="h-full bg-blue-500 rounded-full transition-[width] duration-300 ease-out relative" style="width: {app.updateProgress}%">
                             <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent w-full skeleton"></div>
                         </div>
                     </div>
@@ -674,7 +674,7 @@
                     <div role="presentation" class="fixed inset-0 z-40" onclick={() => app.isRecipientDropdownOpen = false}></div>
                     <div in:waapiDropdownIn out:waapiDropdownOut class="absolute top-full mt-2 left-0 right-0 solid-no-blur rounded-xl shadow-2xl max-h-[40vh] overflow-y-auto no-scrollbar smooth-scroll flex flex-col z-50 overscroll-contain transform-gpu">
                         {#each app.messageTypes as r}
-                            <button onclick={() => { haptic('tick'); app.messageRecipient = r.Code; app.isRecipientDropdownOpen = false; }} class="p-4 text-left border-b {app.lightMode ? 'border-black/5' : 'border-white/5'} last:border-0 active:bg-white/5 transition-colors {app.messageRecipient === r.Code ? 'bg-indigo-500/10 text-indigo-500' : (app.lightMode ? 'text-zinc-700 hover:text-zinc-950' : 'text-white/80 hover:text-white')}">
+                            <button onclick={() => { haptic('tick'); app.messageRecipient = r.Code; app.isRecipientDropdownOpen = false; }} class="p-4 text-left border-b {app.lightMode ? 'border-black/5' : 'border-white/5'} last:border-0 active:bg-white/5 transition-colors {app.messageRecipient === r.Code ? 'bg-blue-500/10 text-blue-500' : (app.lightMode ? 'text-zinc-700 hover:text-zinc-950' : 'text-white/80 hover:text-white')}">
                                 <span class="text-[14px] font-bold">{r.Name}</span>
                             </button>
                         {/each}
@@ -683,7 +683,7 @@
             </div>
             <input bind:value={app.messageSubject} placeholder="Předmět" class="w-full {app.lightMode ? 'bg-white ring-black/10 text-zinc-900' : 'bg-black/30 ring-white/10 text-white'} p-4 rounded-xl ring-1 ring-inset outline-none text-[14px] font-bold" />
             <textarea bind:value={app.messageText} placeholder="Zpráva..." rows="5" class="w-full {app.lightMode ? 'bg-white ring-black/10 text-zinc-900' : 'bg-black/30 ring-white/10 text-white'} p-4 rounded-xl ring-1 ring-inset outline-none text-[14px] font-medium resize-none"></textarea>
-            <button onclick={() => app.sendMessage()} disabled={app.isSendingMessage} class="w-full py-4 bg-indigo-600 rounded-xl font-bold text-[14px] active:scale-[0.98] disabled:opacity-50 mt-1 transition-transform text-[#fdfdfd] shadow-lg shadow-indigo-600/20">{app.isSendingMessage ? 'Odesílám...' : 'Odeslat'}</button>
+            <button onclick={() => app.sendMessage()} disabled={app.isSendingMessage} class="w-full py-4 bg-blue-600 rounded-xl font-bold text-[14px] active:scale-[0.98] disabled:opacity-50 mt-1 transition-transform text-[#fdfdfd] shadow-lg shadow-blue-600/20">{app.isSendingMessage ? 'Odesílám...' : 'Odeslat'}</button>
         </div>
     </div>
 {/if}
@@ -760,13 +760,13 @@
                     <div
                         role="presentation"
                         onclick={() => { if (!isActive && !isSwitching) handleSwitchCentralAccount(cAcc); }}
-                        class="w-full rounded-xl p-3.5 ring-1 ring-inset transition-[transform,background-color] active:scale-[0.98] cursor-pointer flex flex-col gap-2.5 {isSwitching ? 'ring-indigo-500/60 scale-[0.98] shadow-md' : isActive ? (app.lightMode ? 'bg-white ring-indigo-500/35 shadow-sm' : 'bg-[#1a1a20] ring-white/20 shadow-md') : (app.lightMode ? 'bg-white/75 hover:bg-white ring-black/[0.07]' : 'bg-white/[0.03] hover:bg-white/[0.06] ring-white/[0.08]')}"
+                        class="w-full rounded-xl p-3.5 ring-1 ring-inset transition-[transform,background-color] active:scale-[0.98] cursor-pointer flex flex-col gap-2.5 {isSwitching ? 'ring-blue-500/60 scale-[0.98] shadow-md' : isActive ? (app.lightMode ? 'bg-white ring-blue-500/35 shadow-sm' : 'bg-[#1a1a20] ring-white/20 shadow-md') : (app.lightMode ? 'bg-white/75 hover:bg-white ring-black/[0.07]' : 'bg-white/[0.03] hover:bg-white/[0.06] ring-white/[0.08]')}"
                     >
                         <div class="flex items-center justify-between gap-3">
                             <div class="flex items-center gap-3 min-w-0 flex-1">
-                                <div class="w-10 h-10 rounded-lg flex items-center justify-center font-black text-base shrink-0 ring-1 ring-inset {isActive ? (app.lightMode ? 'bg-indigo-500/10 text-indigo-600 ring-indigo-500/25' : 'bg-white/10 text-white ring-white/20') : (app.lightMode ? 'bg-black/[0.04] text-zinc-500 ring-black/[0.06]' : 'bg-white/5 text-white/40 ring-white/[0.06]')}">
+                                <div class="w-10 h-10 rounded-lg flex items-center justify-center font-black text-base shrink-0 ring-1 ring-inset {isActive ? (app.lightMode ? 'bg-blue-500/10 text-blue-600 ring-blue-500/25' : 'bg-white/10 text-white ring-white/20') : (app.lightMode ? 'bg-black/[0.04] text-zinc-500 ring-black/[0.06]' : 'bg-white/5 text-white/40 ring-white/[0.06]')}">
                                     {#if isSwitching}
-                                        <svg class="animate-spin text-indigo-500" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                                        <svg class="animate-spin text-blue-500" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
                                     {:else}
                                         {(cAcc.displayName || cAcc.username || '?').charAt(0).toUpperCase()}
                                     {/if}
@@ -789,7 +789,7 @@
                             </div>
 
                             {#if isSwitching}
-                                <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-black bg-indigo-500/15 text-indigo-500 ring-1 ring-inset ring-indigo-500/30 shrink-0">
+                                <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-black bg-blue-500/15 text-blue-500 ring-1 ring-inset ring-blue-500/30 shrink-0">
                                     Přepínám...
                                 </span>
                             {:else if isActive}
@@ -979,7 +979,7 @@
                 autocorrect="off"
                 spellcheck="false"
                 placeholder={linkProvider === 'edupage' ? 'Přihlašovací jméno / e-mail' : 'Uživatelské jméno'}
-                class="w-full {app.lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-4 py-3 outline-none font-semibold text-[13px] focus:ring-indigo-500/50"
+                class="w-full {app.lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-4 py-3 outline-none font-semibold text-[13px] focus:ring-blue-500/50"
             />
 
             <div class="relative">
@@ -988,7 +988,7 @@
                     type={showLinkPassword ? 'text' : 'password'}
                     onkeydown={(e) => e.key === 'Enter' && submitLinkSchool()}
                     placeholder="Heslo ke školnímu účtu"
-                    class="w-full {app.lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-4 pr-16 py-3 outline-none font-semibold text-[13px] focus:ring-indigo-500/50"
+                    class="w-full {app.lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-4 pr-16 py-3 outline-none font-semibold text-[13px] focus:ring-blue-500/50"
                 />
                 {#if linkPassword}
                     <button
@@ -1082,8 +1082,8 @@
                               : 'bg-rose-500/12 hover:bg-rose-500/20 text-rose-300'
                             : item.tone === 'primary'
                               ? app.lightMode
-                                ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700'
-                                : 'bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200'
+                                ? 'bg-blue-50 hover:bg-blue-100 text-blue-700'
+                                : 'bg-blue-500/15 hover:bg-blue-500/25 text-blue-200'
                               : item.tone === 'success'
                                 ? app.lightMode
                                   ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'

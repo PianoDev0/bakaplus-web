@@ -730,11 +730,11 @@
         data-no-swipe
         role="region"
         aria-label="Stáhnout Student+ APK"
-        class="fixed left-3 right-3 sm:left-auto sm:right-6 z-[5550] pointer-events-auto max-w-md sm:max-w-none mx-auto sm:mx-0 rounded-[24px] p-3 sm:p-2.5 sm:pl-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3.5 backdrop-blur-xl ring-1 ring-inset transition-[bottom] duration-200 {hasFloatingSubNav
+        class="fixed left-3 right-3 sm:left-auto sm:right-6 z-[5550] pointer-events-auto max-w-md sm:max-w-none mx-auto sm:mx-0 rounded-[24px] p-3 sm:p-2.5 sm:pl-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3.5 ring-1 ring-inset transition-[bottom] duration-200 {hasFloatingSubNav
             ? 'bottom-[calc(var(--sab)+9.75rem)] md:bottom-6'
             : 'bottom-[calc(var(--sab)+5.25rem)] md:bottom-6'} {app.lightMode
-            ? 'bg-white/90 text-slate-900 ring-slate-900/10 shadow-[0_12px_36px_rgba(15,23,42,0.12)]'
-            : 'bg-[#121620]/85 text-white ring-white/15 shadow-[0_16px_42px_rgba(0,0,0,0.65)]'}"
+            ? 'bg-white/96 text-slate-900 ring-slate-900/10 shadow-[0_12px_36px_rgba(15,23,42,0.12)]'
+            : 'bg-[#141419]/96 text-white ring-white/15 shadow-[0_16px_42px_rgba(0,0,0,0.65)]'}"
     >
         <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 ring-1 ring-inset {app.lightMode
@@ -776,7 +776,7 @@
                 data-direct-link
                 data-native-click
                 onclick={() => haptic('tick')}
-                class="w-full sm:w-auto px-3.5 py-2 rounded-2xl text-[12px] font-black inline-flex items-center justify-center gap-1.5 backdrop-blur-md ring-1 ring-inset active:scale-95 transition-all whitespace-nowrap {app.lightMode
+                class="w-full sm:w-auto px-3.5 py-2 rounded-2xl text-[12px] font-black inline-flex items-center justify-center gap-1.5 ring-1 ring-inset active:scale-95 transition-[transform,background-color] whitespace-nowrap {app.lightMode
                     ? 'bg-sky-500/12 hover:bg-sky-500/20 text-sky-700 ring-sky-500/30'
                     : 'bg-sky-500/18 hover:bg-sky-500/28 text-sky-300 ring-sky-400/35'}"
             >

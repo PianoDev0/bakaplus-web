@@ -23,6 +23,8 @@
         badge?: string;
         getSubtitle?: () => string;
         icon: string;
+        tintDark: string;
+        tintLight: string;
         visible?: () => boolean;
         prefetch?: () => void;
     }
@@ -32,14 +34,18 @@
             id: 'komens',
             title: 'Komens',
             subtitle: 'Zprávy a komunikace',
-            icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+            icon: 'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z',
+            tintDark: 'bg-blue-500/18 text-blue-300',
+            tintLight: 'bg-blue-100 text-blue-700',
             visible: () => app.hasLinkedSchoolAccount
         },
         {
             id: 'history',
             title: 'Učivo',
             subtitle: 'Zápisy z hodin',
-            icon: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+            icon: 'M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z',
+            tintDark: 'bg-violet-500/18 text-violet-300',
+            tintLight: 'bg-violet-100 text-violet-700',
             visible: () => app.hasLinkedSchoolAccount,
             prefetch: () => app.fetchHistory()
         },
@@ -47,21 +53,27 @@
             id: 'absence',
             title: 'Absence',
             subtitle: 'Přehled docházky',
-            icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+            icon: 'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z',
+            tintDark: 'bg-amber-500/18 text-amber-300',
+            tintLight: 'bg-amber-100 text-amber-700',
             visible: () => app.hasLinkedSchoolAccount
         },
         {
             id: 'measures',
             title: 'Opatření',
             subtitle: 'Pochvaly a postihy',
-            icon: '<path d="M12 22v-5"/><path d="M9 7V2"/><path d="M15 7V2"/><path d="M12 7v5"/><path d="M5 22V7"/><path d="M19 22V7"/>',
+            icon: 'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
+            tintDark: 'bg-emerald-500/18 text-emerald-300',
+            tintLight: 'bg-emerald-100 text-emerald-700',
             visible: () => app.hasLinkedSchoolAccount
         },
         {
             id: 'omluvenky',
             title: 'Omluvenky',
             subtitle: 'Nová a historie',
-            icon: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+            icon: 'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z',
+            tintDark: 'bg-teal-500/18 text-teal-300',
+            tintLight: 'bg-teal-100 text-teal-700',
             visible: () => app.hasLinkedSchoolAccount && app.canExcuse
         },
         {
@@ -71,7 +83,9 @@
             getSubtitle: () => (app.isStravaLinked
                 ? (app.stravaSource === 'edupage' && app.edupageCanteenAvailable ? 'EduPage / Strava.cz' : 'Strava.cz · připojeno')
                 : (app.edupageCanteenAvailable ? 'EduPage · dostupné' : (app.isActiveAccountEdupage ? 'EduPage / Strava.cz' : 'Připojit Strava.cz'))),
-            icon: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+            icon: 'M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z',
+            tintDark: 'bg-orange-500/18 text-orange-300',
+            tintLight: 'bg-orange-100 text-orange-700',
             visible: () => !app.isGuest,
             prefetch: () => {
                 if (app.isStravaLinked && !app.stravaData) app.fetchStravaMenu();
@@ -85,7 +99,9 @@
             getSubtitle: () => (app.transitConfig.fromStop && app.transitConfig.toStop
                 ? `${app.transitConfig.fromStop.name} ↔ ${app.transitConfig.toStop.name}`
                 : 'Autobusy, vlaky a MHD'),
-            icon: '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
+            icon: 'M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z',
+            tintDark: 'bg-sky-500/18 text-sky-300',
+            tintLight: 'bg-sky-100 text-sky-700',
             visible: () => !app.isGuest,
             prefetch: () => {
                 if (app.transitConfig.fromStop?.id && app.transitConfig.toStop?.id) app.fetchTransitConnections();
@@ -101,7 +117,9 @@
                     ? `${qero.unreadTotal + qero.incomingCount} nepřečtených`
                     : 'Qero · připojeno')
                 : 'Přihlásit se do Qera'),
-            icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+            icon: 'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z',
+            tintDark: 'bg-blue-500/20 text-blue-300',
+            tintLight: 'bg-blue-100 text-blue-700',
             visible: () => app.showChatInMenu
         }
     ];
@@ -193,9 +211,9 @@
                                     onclick={() => selectMenu(item.id, item.prefetch)}
                                     class="surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 flex flex-col justify-center text-left ring-1 ring-inset group min-h-[84px] overflow-hidden touch-manipulation [-webkit-tap-highlight-color:transparent]"
                                 >
-                                    <div class="w-8 h-8 rounded-lg bw-icon mb-2 transition-transform [@media(hover:hover)]:group-hover:scale-110">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-                                            {@html item.icon}
+                                    <div class="w-9 h-9 rounded-2xl flex items-center justify-center mb-2 shrink-0 transition-transform [@media(hover:hover)]:group-hover:scale-105 {app.lightMode ? item.tintLight : item.tintDark}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                            <path d={item.icon}/>
                                         </svg>
                                     </div>
                                     <div class="w-full">
@@ -217,10 +235,9 @@
                                 onclick={() => selectMenu('settings')}
                                 class="w-full surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 text-left ring-1 ring-inset group flex items-center gap-3 overflow-hidden shrink-0 touch-manipulation [-webkit-tap-highlight-color:transparent]"
                             >
-                                <div class="w-8 h-8 rounded-lg bw-icon transition-transform [@media(hover:hover)]:group-hover:scale-110">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-                                        <circle cx="12" cy="12" r="3"/>
-                                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                                <div class="w-9 h-9 rounded-2xl mu-icon transition-transform [@media(hover:hover)]:group-hover:scale-105">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                        <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
                                     </svg>
                                 </div>
                                 <div class="flex-1 min-w-0 shrink-0">
@@ -234,10 +251,10 @@
                             {#if !app.hasLinkedSchoolAccount}
                                 <button
                                     onclick={() => { haptic('light'); app.showLinkBakalariModal = true; }}
-                                    class="mt-2 w-full surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 text-left ring-1 ring-inset {app.lightMode ? 'ring-zinc-900/12' : 'ring-white/15'} group flex items-center gap-3 overflow-hidden shrink-0 touch-manipulation [-webkit-tap-highlight-color:transparent]"
+                                    class="mt-2 w-full surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 text-left ring-1 ring-inset ring-blue-500/25 group flex items-center gap-3 overflow-hidden shrink-0 touch-manipulation [-webkit-tap-highlight-color:transparent]"
                                 >
-                                    <div class="w-8 h-8 rounded-lg bw-icon">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                    <div class="w-9 h-9 rounded-2xl {app.lightMode ? 'bg-blue-100 text-blue-700' : 'bg-blue-500/18 text-blue-300'} flex items-center justify-center shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
                                     </div>
                                     <div class="flex-1 min-w-0 shrink-0">
                                         <h3 class="font-black text-[13.5px] sm:text-[14.5px] leading-tight mb-0.5 truncate text-white/90">Připojit Bakaláři / EduPage</h3>
@@ -250,11 +267,11 @@
                         {#if !app.hideTips && !app.didYouKnowDismissed}
                             {@const tip = DID_YOU_KNOW_TIPS[app.didYouKnowIndex % DID_YOU_KNOW_TIPS.length] ?? DID_YOU_KNOW_TIPS[0]}
                             {#if tip}
-                                <div class="surface-card rounded-xl px-3 py-2.5 ring-1 ring-inset {app.lightMode ? 'ring-zinc-900/10' : 'ring-white/10'} flex flex-col gap-1.5 shrink-0">
+                                <div class="surface-card rounded-xl px-3 py-2.5 ring-1 ring-inset ring-amber-500/20 flex flex-col gap-1.5 shrink-0">
                                     <div class="flex items-center justify-between gap-2">
                                         <div class="flex items-center gap-1.5 min-w-0">
-                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider {app.lightMode ? 'bg-zinc-900/[0.07] text-zinc-800' : 'bg-white/10 text-white/85'} shrink-0">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider {app.lightMode ? 'bg-amber-100 text-amber-800' : 'bg-amber-500/15 text-amber-400'} shrink-0">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
                                                 Víš, že…?
                                             </span>
                                             <span class="text-[10.5px] font-semibold text-white/45 truncate">
@@ -266,7 +283,7 @@
                                                 <button
                                                     type="button"
                                                     onclick={() => tip.action && app.runTipAction(tip.action)}
-                                                    class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[10.5px] font-bold {app.lightMode ? 'bg-zinc-900/[0.08] text-zinc-900 hover:bg-zinc-900/[0.14]' : 'bg-white/12 text-white/90 hover:bg-white/20'} transition-colors"
+                                                    class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[10.5px] font-bold {app.lightMode ? 'bg-amber-100 text-amber-800 hover:bg-amber-200/80' : 'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'} transition-colors"
                                                 >
                                                     <span>{tip.actionLabel}</span>
                                                     <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>

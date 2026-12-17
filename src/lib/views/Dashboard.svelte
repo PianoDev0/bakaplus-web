@@ -237,7 +237,7 @@
                 <div class="surface-card rounded-2xl p-5 sm:p-6 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90' : 'ring-white/10'}">
                     <div class="flex items-start justify-between gap-3">
                         <div>
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold {app.lightMode ? 'bg-zinc-900/[0.06] text-zinc-700 ring-zinc-900/12' : 'bg-white/10 text-white/80 ring-white/15'} ring-1 ring-inset mb-2.5">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold {app.lightMode ? 'bg-blue-50 text-blue-700 ring-blue-500/20' : 'bg-blue-500/15 text-blue-400 ring-blue-500/25'} ring-1 ring-inset mb-2.5">
                                 Centrální účet Student+
                             </span>
                             <h2 class="text-xl sm:text-2xl font-black tracking-tight {app.lightMode ? 'text-slate-900' : 'text-white'}">
@@ -257,8 +257,8 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="surface-card rounded-2xl p-5 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90' : 'ring-white/10'} flex flex-col justify-between gap-4">
                         <div class="space-y-2">
-                            <div class="w-10 h-10 rounded-xl bw-icon">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                            <div class="w-10 h-10 rounded-2xl {app.lightMode ? 'bg-blue-100 text-blue-700' : 'bg-blue-500/18 text-blue-300'} flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/></svg>
                             </div>
                             <h3 class="text-[15px] font-black {app.lightMode ? 'text-slate-900' : 'text-white'}">Bakaláři / EduPage</h3>
                             <p class="text-[12px] font-medium {app.lightMode ? 'text-slate-500' : 'text-white/50'} leading-relaxed">
@@ -277,8 +277,8 @@
                     <div class="surface-card rounded-2xl p-5 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90' : 'ring-white/10'} flex flex-col justify-between gap-4">
                         <div class="space-y-2">
                             <div class="flex items-center justify-between">
-                                <div class="w-10 h-10 rounded-xl bw-icon">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+                                <div class="w-10 h-10 rounded-2xl {app.lightMode ? 'bg-orange-100 text-orange-700' : 'bg-orange-500/18 text-orange-300'} flex items-center justify-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg>
                                 </div>
                                 {#if app.hasAnyCanteen}
                                     <span class="px-2 py-0.5 rounded-md text-[10.5px] font-black bg-emerald-500/15 text-emerald-400 ring-1 ring-inset ring-emerald-500/25">
@@ -317,8 +317,8 @@
                         class="w-full surface-card surface-card-interactive rounded-2xl p-4 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90 hover:bg-slate-50' : 'ring-white/10 hover:bg-white/[0.04]'} flex items-center justify-between gap-3 text-left"
                     >
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-xl bw-icon">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+                            <div class="w-10 h-10 rounded-2xl {app.lightMode ? 'bg-sky-100 text-sky-700' : 'bg-sky-500/18 text-sky-300'} flex items-center justify-center shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z"/></svg>
                             </div>
                             <div class="min-w-0">
                                 <p class="text-[13px] font-black {app.lightMode ? 'text-slate-900' : 'text-white'}">{app.transitMode === 'morning' ? 'Ranní autobus do školy' : 'Další autobus'}</p>
@@ -378,8 +378,8 @@
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                         </button>
                     {:else}
-                        <div class="flex-1 h-[38px] sm:h-[40px] flex justify-center items-center gap-2 rounded-xl {app.lightMode ? 'bg-indigo-50/80 ring-1 ring-inset ring-indigo-500/25 text-indigo-700 shadow-xs' : 'bg-indigo-500/10 border border-indigo-500/30 text-indigo-300'}">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        <div class="flex-1 h-[38px] sm:h-[40px] flex justify-center items-center gap-2 rounded-xl {app.lightMode ? 'bg-blue-50/80 ring-1 ring-inset ring-blue-500/25 text-blue-700 shadow-xs' : 'bg-blue-500/10 border border-blue-500/30 text-blue-300'}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z"/></svg>
                             <h2 class="text-[13px] font-bold">Stálý rozvrh</h2>
                         </div>
                     {/if}
@@ -402,9 +402,9 @@
                         <div class="w-full flex-1 min-h-0 flex flex-col gap-1.5">
                         {#each app.displayDays as day}
                             {@const isToday = app.isSameDay(day.date, now)}
-                            <div class="w-full flex-1 min-h-0 flex flex-col items-center justify-center rounded-xl relative {isToday ? (app.lightMode ? 'bg-indigo-50 text-indigo-600 border-2 border-indigo-500/35' : 'bg-indigo-500/20 text-indigo-400 border-2 border-indigo-500/40') : (app.lightMode ? 'bg-slate-100/90 text-slate-700 border border-slate-200/80' : 'bg-black/20 text-white/60 border border-white/10')}">
+                            <div class="w-full flex-1 min-h-0 flex flex-col items-center justify-center rounded-xl relative {isToday ? (app.lightMode ? 'bg-blue-50 text-blue-600 border-2 border-blue-500/35' : 'bg-blue-500/18 text-blue-400 border-2 border-blue-500/40') : (app.lightMode ? 'bg-slate-100/90 text-slate-700 border border-slate-200/80' : 'bg-black/20 text-white/60 border border-white/10')}">
                                 {#if isToday}
-                                    <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-indigo-500 rounded-full"></span>
+                                    <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
                                 {/if}
                                 <h3 class="text-[clamp(11px,3vw,13px)] font-bold tracking-tight">{day.dayName.substring(0, 2)}</h3>
                                 {#if app.timetableType !== 'permanent' && day.dayNumber}
@@ -596,7 +596,7 @@
                 <div class="grid {visibleStatCount >= 3 ? 'grid-cols-3 gap-1.5' : visibleStatCount === 2 ? 'grid-cols-2 gap-2' : 'grid-cols-1'} md:flex md:flex-col md:gap-2 md:flex-1">
                     {#if showAvgWidget}
                     <button onclick={() => { if(app.isPrivacyBlurred) { haptic('light'); app.isPrivacyBlurred = false; } else app.switchTab('marks'); }} class="surface-card {visibleStatCount >= 3 ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl relative flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95">
-                        {#if app.newMarksCount > 0}<span class="absolute top-1.5 md:top-4 right-1.5 md:right-4 h-1.5 w-1.5 md:h-2 md:w-2 bg-indigo-500 rounded-full"></span>{/if}
+                        {#if app.newMarksCount > 0}<span class="absolute top-1.5 md:top-4 right-1.5 md:right-4 h-1.5 w-1.5 md:h-2 md:w-2 bg-blue-500 rounded-full"></span>{/if}
                         <p class="stat-label {visibleStatCount >= 3 ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Průměr</p>
                         <p class="stat-value {visibleStatCount >= 3 ? 'text-[15px] sm:text-[17px]' : 'text-[19px]'} md:text-[clamp(26px,2.5vw,38px)] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'} tracking-tight shrink-0 {app.isPrivacyBlurred ? 'blur-md opacity-30 select-none' : ''} relative z-10">{app.totalAverage}</p>
                     </button>
@@ -647,10 +647,10 @@
                         class="btn h-[42px] px-3.5 {app.timetableType === 'permanent' ? 'btn-primary' : 'btn-secondary'}"
                     >
                         {#if app.timetableType === 'actual'}
-                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 {app.lightMode ? 'text-slate-500' : 'text-white/60'}"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="shrink-0 {app.lightMode ? 'text-zinc-700' : 'text-white/90'}"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z"/></svg>
                             <span class="text-[12.5px] font-bold truncate">Stálý rozvrh</span>
                         {:else}
-                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="shrink-0 text-white"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
                             <span class="text-[12.5px] font-bold truncate">Aktuální týden</span>
                         {/if}
                     </button>
@@ -663,10 +663,8 @@
                         aria-label="Stáhnout rozvrh jako obrázek"
                         class="btn btn-secondary h-[42px] px-2.5 sm:px-3.5"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 {app.lightMode ? 'text-slate-500' : 'text-white/60'}">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                            <polyline points="7 10 12 15 17 10"/>
-                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="shrink-0 {app.lightMode ? 'text-zinc-700' : 'text-white/90'}">
+                            <path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/>
                         </svg>
                         <span class="text-[12px] sm:text-[12.5px] font-bold whitespace-nowrap truncate">Stáhnout rozvrh</span>
                     </button>

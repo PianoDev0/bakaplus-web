@@ -134,8 +134,8 @@
 {:else if app.omluvenkyTab === 'new'}
     <div in:waapiSlideIn={{ direction: app.subSlideDirection }} class="space-y-4">
         {#if app.excuseTeacher}
-            <div class="flex items-center gap-3 p-3.5 rounded-xl {app.lightMode ? 'bg-indigo-50/70 border border-indigo-100 text-indigo-950' : 'bg-indigo-500/10 border border-indigo-500/20 text-indigo-200'}">
-                <div class="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-500 flex items-center justify-center shrink-0">
+            <div class="flex items-center gap-3 p-3.5 rounded-xl {app.lightMode ? 'bg-blue-50/70 border border-blue-100 text-blue-950' : 'bg-blue-500/10 border border-blue-500/20 text-blue-200'}">
+                <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-500 flex items-center justify-center shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                 </div>
                 <div class="min-w-0">
@@ -219,9 +219,9 @@
                     </label>
                 </div>
 
-                <div class="p-2.5 rounded-xl flex items-center justify-between text-xs font-semibold {app.lightMode ? 'bg-indigo-50/50 text-indigo-900 border border-indigo-100' : 'bg-white/5 text-white/80 border border-white/5'}">
+                <div class="p-2.5 rounded-xl flex items-center justify-between text-xs font-semibold {app.lightMode ? 'bg-blue-50/50 text-blue-900 border border-blue-100' : 'bg-white/5 text-white/80 border border-white/5'}">
                     <span>Časový rozsah:</span>
-                    <span class="font-bold text-indigo-500">{lessonTimePreview}</span>
+                    <span class="font-bold text-blue-500">{lessonTimePreview}</span>
                 </div>
 
                 {#if selectedDayLessons.length > 0}
@@ -277,7 +277,7 @@
             type="button"
             onclick={() => app.sendExcuse()}
             disabled={app.isSendingExcuse}
-            class="w-full py-4 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-bold text-sm active:scale-95 disabled:opacity-50 mt-1 transition-transform text-[#fdfdfd] shadow-md shadow-indigo-500/20"
+            class="w-full py-4 bg-blue-600 hover:bg-blue-500 rounded-xl font-bold text-sm active:scale-95 disabled:opacity-50 mt-1 transition-transform text-[#fdfdfd] shadow-md shadow-blue-500/20"
         >
             {app.isSendingExcuse ? 'Odesílám...' : 'Odeslat omluvenku'}
         </button>
@@ -300,7 +300,7 @@
                 <div class="w-full rounded-xl text-left {app.lightMode ? 'bg-white shadow-xs ring-1 ring-inset ring-slate-200/80 text-slate-900' : 'bg-zinc-900/40 ring-1 ring-inset ring-white/5 text-white'} p-4 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2.5 min-w-0">
-                            <div class="w-7 h-7 rounded-full bg-indigo-500/20 text-indigo-500 flex items-center justify-center shrink-0">
+                            <div class="w-7 h-7 rounded-full bg-blue-500/20 text-blue-500 flex items-center justify-center shrink-0">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                             </div>
                             <h3 class="text-xs font-black truncate">
@@ -311,7 +311,7 @@
                                 {/if}
                             </h3>
                         </div>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 {isSpecificHours ? 'bg-blue-500/15 text-blue-500 ring-1 ring-inset ring-blue-500/20' : 'bg-indigo-500/15 text-indigo-500 ring-1 ring-inset ring-indigo-500/20'}">
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 {isSpecificHours ? 'bg-sky-500/15 text-sky-500 ring-1 ring-inset ring-sky-500/20' : 'bg-blue-500/15 text-blue-500 ring-1 ring-inset ring-blue-500/20'}">
                             {#if isSpecificHours}
                                 {formatHistoryTime(dFrom)} – {formatHistoryTime(dTo)}
                             {:else}

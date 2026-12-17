@@ -206,10 +206,10 @@
     }
 </script>
 
-{#snippet settingIcon(svgPath: string)}
-    <div class="w-8 h-8 rounded-[0.55rem] bw-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            {@html svgPath}
+{#snippet settingIcon(d: string)}
+    <div class="w-9 h-9 rounded-full mu-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path {d} />
         </svg>
     </div>
 {/snippet}
@@ -217,19 +217,19 @@
 <div class="anim-fade space-y-6 mt-2 pb-10">
 
     <div>
-        <h2 class="text-[11px] font-black uppercase tracking-wider text-white/50 px-1 mb-2.5">{app.isGuest ? 'Jednorázový režim (Host)' : 'Centrální účet Student+'}</h2>
+        <h2 class="text-[11px] font-black uppercase tracking-wider {app.lightMode ? 'text-blue-600' : 'text-blue-400'} px-1 mb-2.5">{app.isGuest ? 'Jednorázový režim (Host)' : 'Centrální účet Student+'}</h2>
         {#if app.isGuest}
-            <div class="bg-zinc-900/30 rounded-xl ring-1 ring-inset ring-white/10 p-4 sm:p-5 space-y-3">
+            <div class="bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/10 p-4 sm:p-5 space-y-3">
                 <div class="flex items-start gap-3">
-                    <div class="w-9 h-9 rounded-xl bw-icon mt-0.5">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <div class="w-10 h-10 rounded-full mu-icon mt-0.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
                     </div>
                     <div class="space-y-1 min-w-0 flex-1">
                         <div class="flex items-center gap-2 flex-wrap">
                             <h3 class="text-[clamp(13px,3.2vw,15px)] font-black {app.lightMode ? 'text-zinc-900' : 'text-white'}">
                                 {app.cleanName || app.centralUser?.displayName || 'Host'}
                             </h3>
-                            <span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-500/15 text-amber-400 ring-1 ring-inset ring-amber-500/25">Dočasná relace</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-400 ring-1 ring-inset ring-amber-500/25 whitespace-nowrap">Dočasná relace</span>
                         </div>
                         <p class="text-[11.5px] font-medium leading-relaxed {app.lightMode ? 'text-slate-600' : 'text-white/55'}">
                             Relace se po zavření aplikace nebo záložky automaticky smaže. Integrace Strava.cz, spojů, notifikací, synchronizace nastavení i chatu jsou dostupné až s účtem Student+.
@@ -245,22 +245,22 @@
                 </button>
             </div>
         {:else}
-        <div class="bg-zinc-900/30 rounded-xl ring-1 ring-inset ring-white/5 p-4 sm:p-5 space-y-4">
-            <div class="flex items-start justify-between gap-2.5 flex-wrap">
+        <div class="bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/5 p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1">
-                    <div class="w-9 h-9 rounded-xl bw-icon">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <div class="w-10 h-10 rounded-full mu-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
                     </div>
                     <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <h3 class="text-[clamp(13px,3.2vw,15px)] font-black {app.lightMode ? 'text-zinc-900' : 'text-white'} truncate">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <h3 class="text-[clamp(14px,3.4vw,15.5px)] font-black {app.lightMode ? 'text-zinc-900' : 'text-white'} truncate">
                                 {app.centralUser?.displayName || app.centralUser?.username || 'Student+ účet'}
                             </h3>
                             {#if app.centralUser}
                                 {#if app.centralUser.emailVerified}
-                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-500/15 text-emerald-400 ring-1 ring-inset ring-emerald-500/25">✓ Ověřený e-mail</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 {app.lightMode ? 'text-emerald-700' : 'text-emerald-400'} ring-1 ring-inset ring-emerald-500/25 whitespace-nowrap shrink-0">✓ Ověřený e-mail</span>
                                 {:else}
-                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-500/15 text-amber-400 ring-1 ring-inset ring-amber-500/25">Neověřený e-mail</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 {app.lightMode ? 'text-amber-700' : 'text-amber-400'} ring-1 ring-inset ring-amber-500/25 whitespace-nowrap shrink-0">Neověřený e-mail</span>
                                 {/if}
                             {/if}
                         </div>
@@ -271,12 +271,12 @@
                         {/if}
                     </div>
                 </div>
-                <div class="shrink-0 flex items-center gap-1.5">
+                <div class="flex items-center gap-2 sm:shrink-0">
                     {#if app.centralUser}
                         <button
                             type="button"
                             onclick={openEditProfile}
-                            class="btn btn-sm {showEditProfile ? 'btn-soft' : 'btn-secondary'}"
+                            class="btn btn-sm flex-1 sm:flex-initial {showEditProfile ? 'btn-soft' : 'btn-secondary'}"
                         >
                             {showEditProfile ? 'Zavřít' : 'Upravit'}
                         </button>
@@ -284,7 +284,7 @@
                     <button
                         type="button"
                         onclick={() => app.logoutCentralAccount('Odhlášeno ze Student+')}
-                        class="btn btn-sm btn-danger"
+                        class="btn btn-sm btn-danger flex-1 sm:flex-initial"
                     >
                         Odhlásit se
                     </button>
@@ -303,7 +303,7 @@
                             bind:value={editDisplayName}
                             onkeydown={(e) => e.key === 'Enter' && handleSaveProfile()}
                             placeholder="Jméno (např. Pepa Novák)"
-                            class="w-full {app.lightMode ? 'bg-white border-slate-200 text-zinc-900' : 'bg-black/35 border-white/10 text-white'} border rounded-lg px-3 py-2 text-xs font-bold outline-none focus:border-indigo-500"
+                            class="w-full {app.lightMode ? 'bg-white border-slate-200 text-zinc-900' : 'bg-black/35 border-white/10 text-white'} border rounded-lg px-3 py-2 text-xs font-bold outline-none focus:border-blue-500"
                         />
                     </div>
                     <div class="space-y-1">
@@ -319,7 +319,7 @@
                             bind:value={editUsername}
                             onkeydown={(e) => e.key === 'Enter' && handleSaveProfile()}
                             placeholder="Uživatelské jméno (3–32 znaků)"
-                            class="w-full {app.lightMode ? 'bg-white border-slate-200 text-zinc-900' : 'bg-black/35 border-white/10 text-white'} border rounded-lg px-3 py-2 text-xs font-bold outline-none focus:border-indigo-500"
+                            class="w-full {app.lightMode ? 'bg-white border-slate-200 text-zinc-900' : 'bg-black/35 border-white/10 text-white'} border rounded-lg px-3 py-2 text-xs font-bold outline-none focus:border-blue-500"
                         />
                         <p class="text-[10.5px] font-medium {app.lightMode ? 'text-zinc-500' : 'text-white/40'}">
                             Písmena, čísla a znaky . _ - (pouze pokud není obsazené).
@@ -336,7 +336,7 @@
                             bind:value={editEmail}
                             onkeydown={(e) => e.key === 'Enter' && handleSaveProfile()}
                             placeholder="tvuj@email.cz"
-                            class="w-full {app.lightMode ? 'bg-white border-slate-200 text-zinc-900' : 'bg-black/35 border-white/10 text-white'} border rounded-lg px-3 py-2 text-xs font-bold outline-none focus:border-indigo-500"
+                            class="w-full {app.lightMode ? 'bg-white border-slate-200 text-zinc-900' : 'bg-black/35 border-white/10 text-white'} border rounded-lg px-3 py-2 text-xs font-bold outline-none focus:border-blue-500"
                         />
                     </div>
                     {#if profileEmailChanged}
@@ -424,7 +424,7 @@
             {/if}
             <div class="pt-3 border-t {app.lightMode ? 'border-black/5' : 'border-white/5'} flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
-                    {@render settingIcon('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>')}
+                    {@render settingIcon('M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z')}
                     <div class="min-w-0">
                         <p class="text-[12px] font-bold {app.lightMode ? 'text-zinc-700' : 'text-white/80'}">Účty na tomto zařízení ({app.centralAccounts.length || 1})</p>
                         <p class="text-[11px] font-medium {app.lightMode ? 'text-zinc-500' : 'text-white/40'}">Přepínání mezi centrálními účty Student+</p>
@@ -442,11 +442,11 @@
     </div>
 
     <div>
-        <h2 class="text-[11px] font-black uppercase tracking-wider text-white/50 px-1 mb-2.5">Vzhled a chování</h2>
-        <div data-settings-section="appearance" class="bg-zinc-900/30 rounded-xl ring-1 ring-inset ring-white/5 divide-y divide-white/5 {highlightedSection === 'appearance' ? 'settings-section-highlight' : ''}">
+        <h2 class="text-[11px] font-black uppercase tracking-wider {app.lightMode ? 'text-blue-600' : 'text-blue-400'} px-1 mb-2.5">Vzhled a chování</h2>
+        <div data-settings-section="appearance" class="bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/5 divide-y divide-white/5 {highlightedSection === 'appearance' ? 'settings-section-highlight' : ''}">
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>')}
+                    {@render settingIcon('M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0a.996.996 0 0 0 0-1.41l-1.06-1.06zm1.06-10.96a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Světlý režim</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Světlé barvy aplikace</p>
@@ -457,7 +457,7 @@
             {#if !app.lightMode}
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>')}
+                    {@render settingIcon('M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">AMOLED režim</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Čistě černý režim</p>
@@ -468,7 +468,7 @@
             {/if}
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>')}
+                    {@render settingIcon('M12 2C6.49 2 2 6.49 2 12s4.49 10 10 10c1.38 0 2.5-1.12 2.5-2.5 0-.61-.23-1.2-.64-1.67a.528.528 0 0 1-.13-.33c0-.28.22-.5.5-.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 8 6.5 8 8 8.67 8 9.5 7.33 11 6.5 11zm3-4C8.67 7 8 6.33 8 5.5S8.67 4 9.5 4s1.5.67 1.5 1.5S10.33 7 9.5 7zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 4 14.5 4s1.5.67 1.5 1.5S15.33 7 14.5 7zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 8 17.5 8s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Barevné známky</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Zvýrazní známky barvou podle hodnoty</p>
@@ -478,7 +478,7 @@
             </div>
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<path d="m2 8 2 2-2 2 2 2-2 2"/><path d="m22 8-2 2 2 2-2 2 2 2"/><rect width="8" height="14" x="8" y="5" rx="1"/>')}
+                    {@render settingIcon('M0 15h2V9H0v6zm3 2h2V7H3v10zm19-8v6h2V9h-2zm-3 8h2V7h-2v10zM16.5 3h-9C6.67 3 6 3.67 6 4.5v15c0 .83.67 1.5 1.5 1.5h9c.83 0 1.5-.67 1.5-1.5v-15c0-.83-.67-1.5-1.5-1.5zM16 19H8V5h8v14z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Haptická odezva (vibrace)</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Jemné vibrace při podržení, splnění úkolu a důležitých akcích</p>
@@ -488,7 +488,7 @@
             </div>
             <div class="p-4 sm:p-5 flex flex-col gap-3">
                 <div class="flex items-center gap-3">
-                    {@render settingIcon('<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>')}
+                    {@render settingIcon('M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Výchozí obrazovka</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Co se otevře po spuštění</p>
@@ -502,7 +502,7 @@
             </div>
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>')}
+                    {@render settingIcon('M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Nejnovější známky první</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Výchozí rozložení pro známky</p>
@@ -514,11 +514,11 @@
     </div>
 
     <div>
-        <h2 class="text-[11px] font-black uppercase tracking-wider text-white/50 px-1 mb-2.5">Widgety a prvky na stránce</h2>
-        <div data-settings-section="widgets" class="bg-zinc-900/30 rounded-xl ring-1 ring-inset ring-white/5 divide-y divide-white/5 {highlightedSection === 'widgets' ? 'settings-section-highlight' : ''}">
+        <h2 class="text-[11px] font-black uppercase tracking-wider {app.lightMode ? 'text-blue-600' : 'text-blue-400'} px-1 mb-2.5">Widgety a prvky na stránce</h2>
+        <div data-settings-section="widgets" class="bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/5 divide-y divide-white/5 {highlightedSection === 'widgets' ? 'settings-section-highlight' : ''}">
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>')}
+                    {@render settingIcon('M4 9h4v11H4V9zm12 4h4v7h-4v-7zm-6-9h4v16h-4V4z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Průměr na Přehledu</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Dlaždice celkového průměru známek</p>
@@ -534,7 +534,7 @@
 
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>')}
+                    {@render settingIcon('M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-2 14-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Úkoly na Přehledu</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Dlaždice s počtem nesplněných úkolů</p>
@@ -551,7 +551,7 @@
             {#if !app.isGuest}
             <div data-settings-section="transit" class="p-3.5 sm:p-4 flex justify-between items-center gap-3 {highlightedSection === 'transit' ? 'settings-section-highlight' : ''}">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>')}
+                    {@render settingIcon('M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z')}
                     <div class="text-left min-w-0 flex-1">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Spoje na Přehledu</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5 truncate">
@@ -594,7 +594,7 @@
 
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>')}
+                    {@render settingIcon('M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Tlačítko „Stálý rozvrh“</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Přepínání mezi aktuálním týdnem a stálým rozvrhem</p>
@@ -610,7 +610,7 @@
 
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>')}
+                    {@render settingIcon('M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Tlačítko „Stáhnout rozvrh“</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Export rozvrhu jako obrázek přímo z Přehledu</p>
@@ -626,7 +626,7 @@
 
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>')}
+                    {@render settingIcon('M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Karta tipů „Víš, že…?“</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Zobrazovat tipy a průvodce v Menu</p>
@@ -643,11 +643,11 @@
     </div>
 
     <div>
-        <h2 class="text-[11px] font-black uppercase tracking-wider text-white/50 px-1 mb-2.5">Výpočty a Simulátor</h2>
-        <div data-settings-section="calculations" class="bg-zinc-900/30 rounded-xl ring-1 ring-inset ring-white/5 divide-y divide-white/5 {highlightedSection === 'calculations' ? 'settings-section-highlight' : ''}">
+        <h2 class="text-[11px] font-black uppercase tracking-wider {app.lightMode ? 'text-blue-600' : 'text-blue-400'} px-1 mb-2.5">Výpočty a Simulátor</h2>
+        <div data-settings-section="calculations" class="bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/5 divide-y divide-white/5 {highlightedSection === 'calculations' ? 'settings-section-highlight' : ''}">
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<line x1="19" x2="5" y1="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>')}
+                    {@render settingIcon('M7.5 4C5.57 4 4 5.57 4 7.5S5.57 11 7.5 11 11 9.43 11 7.5 9.43 4 7.5 4zm0 5C6.67 9 6 8.33 6 7.5S6.67 6 7.5 6 9 6.67 9 7.5 8.33 9 7.5 9zm9 4c-1.93 0-3.5 1.57-3.5 3.5s1.57 3.5 3.5 3.5 3.5-1.57 3.5-3.5-1.57-3.5-3.5-3.5zm0 5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm2.79-13.29L4.71 19.29l1.41 1.41L20.71 6.12l-1.42-1.41z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Bodové známky v průměru</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Zahrnout testy v % do celkového průměru</p>
@@ -657,7 +657,7 @@
             </div>
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/>')}
+                    {@render settingIcon('M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Výchozí váha simulátoru</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Váha nově přidané simulované známky</p>
@@ -669,11 +669,11 @@
     </div>
 
     <div>
-        <h2 class="text-[11px] font-black uppercase tracking-wider text-white/50 px-1 mb-2.5">Soukromí a zabezpečení</h2>
-        <div data-settings-section="privacy" class="bg-zinc-900/30 rounded-xl ring-1 ring-inset ring-white/5 divide-y divide-white/5 {highlightedSection === 'privacy' ? 'settings-section-highlight' : ''}">
+        <h2 class="text-[11px] font-black uppercase tracking-wider {app.lightMode ? 'text-blue-600' : 'text-blue-400'} px-1 mb-2.5">Soukromí a zabezpečení</h2>
+        <div data-settings-section="privacy" class="bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/5 divide-y divide-white/5 {highlightedSection === 'privacy' ? 'settings-section-highlight' : ''}">
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>')}
+                    {@render settingIcon('M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.804 11.804 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Skrýt jméno uživatele</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Rozmaže jméno v hlavičce proti nechtěným pohledům</p>
@@ -683,7 +683,7 @@
             </div>
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/>')}
+                    {@render settingIcon('M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Rozostření známek</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Skryje hodnotu známek dokud na ni nekliknete</p>
@@ -694,7 +694,7 @@
             {#if app.isBiometricSupported}
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>')}
+                    {@render settingIcon('M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Zamykání aplikace</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Vyžadovat biometriku při startu</p>
@@ -709,17 +709,17 @@
     {#if !app.isGuest}
     <div>
         <div class="flex items-center justify-between gap-2 px-1 mb-2.5">
-            <h2 class="text-[11px] font-black uppercase tracking-wider text-white/50">Notifikace účtu na tomto zařízení</h2>
+            <h2 class="text-[11px] font-black uppercase tracking-wider {app.lightMode ? 'text-blue-600' : 'text-blue-400'}">Notifikace účtu na tomto zařízení</h2>
             {#if app.centralUser?.username || app.linkedSchool?.name}
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-black {app.lightMode ? 'bg-zinc-900/[0.06] text-zinc-700 ring-zinc-900/12' : 'bg-white/10 text-white/75 ring-white/15'} ring-1 ring-inset truncate max-w-[160px]">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black {app.lightMode ? 'bg-blue-50 text-blue-700 ring-blue-500/20' : 'bg-blue-500/15 text-blue-400 ring-blue-500/25'} ring-1 ring-inset truncate max-w-[160px]">
                     @{app.centralUser?.username || app.linkedSchool?.name}
                 </span>
             {/if}
         </div>
-        <div data-settings-section="notifications" class="bg-zinc-900/30 rounded-xl ring-1 ring-inset ring-white/5 divide-y divide-white/5 {highlightedSection === 'notifications' ? 'settings-section-highlight' : ''}">
+        <div data-settings-section="notifications" class="bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/5 divide-y divide-white/5 {highlightedSection === 'notifications' ? 'settings-section-highlight' : ''}">
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>')}
+                    {@render settingIcon('M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Povolit notifikace pro tento účet</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Ztlumí nebo povolí všechna oznámení tohoto účtu jen na tomto zařízení</p>
@@ -738,21 +738,21 @@
             <div class="divide-y divide-white/5 transition-opacity {app.notifEnabled ? '' : 'opacity-45 pointer-events-none'}">
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/>')}
+                    {@render settingIcon('M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z')}
                     <div class="text-left min-w-0"><h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Nové známky</h3></div>
                 </div>
                 <button aria-label="Toggle" onclick={() => { app.notifMarks = !app.notifMarks; app.saveCurrentAccountNotificationPrefs(); }} class="toggle-switch {app.notifMarks ? 'is-on' : ''}"><div class="toggle-thumb"></div></button>
             </div>
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/>')}
+                    {@render settingIcon('M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z')}
                     <div class="text-left min-w-0"><h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Domácí úkoly</h3></div>
                 </div>
                 <button aria-label="Toggle" onclick={() => { app.notifTasks = !app.notifTasks; app.saveCurrentAccountNotificationPrefs(); }} class="toggle-switch {app.notifTasks ? 'is-on' : ''}"><div class="toggle-thumb"></div></button>
             </div>
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')}
+                    {@render settingIcon('M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z')}
                     <div class="text-left min-w-0"><h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Zprávy v Komens</h3></div>
                 </div>
                 <button aria-label="Toggle" onclick={() => { app.notifMessages = !app.notifMessages; app.saveCurrentAccountNotificationPrefs(); }} class="toggle-switch {app.notifMessages ? 'is-on' : ''}"><div class="toggle-thumb"></div></button>
@@ -760,7 +760,7 @@
             <div class="p-3.5 sm:p-4 space-y-3">
                 <div class="flex justify-between items-center gap-3">
                     <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                        {@render settingIcon('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/>')}
+                        {@render settingIcon('M22 5.72l-4.6-3.86-1.29 1.53 4.6 3.86L22 5.72zM7.88 3.39L6.6 1.86 2 5.71l1.29 1.53 4.59-3.85zM12.5 8H11v6l4.75 2.85.75-1.23-4-2.37V8zM12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a9 9 0 0 0 0-18zm0 16c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z')}
                         <div class="text-left min-w-0">
                             <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Oznámení o další hodině</h3>
                             <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">
@@ -814,7 +814,7 @@
             </div>
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>')}
+                    {@render settingIcon('M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Minimální váha</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Upozornit pouze na známky s touto nebo vyšší váhou</p>
@@ -824,7 +824,7 @@
             </div>
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                    {@render settingIcon('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4"/><path d="M21 5h-4"/>')}
+                    {@render settingIcon('M12.34 2.02C6.59 1.82 2 6.42 2 12c0 5.52 4.48 10 10 10 3.71 0 6.93-2.02 8.66-5.02-7.51-.25-12.09-8.43-8.32-14.96z')}
                     <div class="text-left min-w-0">
                         <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Noční klid</h3>
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Ztišit upozornění mezi 22:00 a 06:00</p>
@@ -837,13 +837,13 @@
     </div>
 
     <div>
-        <h2 class="text-[11px] font-black uppercase tracking-wider text-white/50 px-1 mb-2.5">Integrace</h2>
+        <h2 class="text-[11px] font-black uppercase tracking-wider {app.lightMode ? 'text-blue-600' : 'text-blue-400'} px-1 mb-2.5">Integrace</h2>
         <div class="space-y-3">
-            <div class="bg-zinc-900/30 rounded-xl ring-1 ring-inset ring-white/5 p-5">
+            <div class="bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/5 p-5">
                 <div class="flex items-center justify-between gap-3 mb-4">
                     <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-10 h-10 rounded-xl bw-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                        <div class="w-10 h-10 rounded-2xl {app.lightMode ? 'bg-blue-100 text-blue-700' : 'bg-blue-500/18 text-blue-300'} flex items-center justify-center shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/></svg>
                         </div>
                         <div class="min-w-0">
                             <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Škola (Bakaláři / EduPage)</h3>
@@ -851,7 +851,7 @@
                         </div>
                     </div>
                     {#if app.linkedSchool}
-                        <span class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase {app.lightMode ? 'bg-zinc-900/[0.06] text-zinc-700 ring-zinc-900/12' : 'bg-white/10 text-white/75 ring-white/15'} ring-1 ring-inset shrink-0">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase {app.lightMode ? 'bg-blue-50 text-blue-700 ring-blue-500/20' : 'bg-blue-500/15 text-blue-400 ring-blue-500/25'} ring-1 ring-inset shrink-0 whitespace-nowrap">
                             {app.linkedSchool.provider === 'edupage' ? 'EduPage' : 'Bakaláři'}
                         </span>
                     {/if}
@@ -860,9 +860,9 @@
                 {#if app.linkedSchool}
                     {@const schoolAcc = app.linkedSchool}
                     <div class="space-y-3">
-                        <div class="{app.lightMode ? 'bg-zinc-900/[0.04] ring-zinc-900/10' : 'bg-white/[0.04] ring-white/10'} ring-1 ring-inset rounded-xl p-3.5 flex items-center justify-between gap-3">
+                        <div class="{app.lightMode ? 'bg-blue-50/70 ring-blue-500/20' : 'bg-blue-500/10 ring-blue-500/20'} ring-1 ring-inset rounded-xl p-3.5 flex items-center justify-between gap-3">
                             <div class="min-w-0">
-                                <div class="font-bold text-[clamp(12px,3vw,13.5px)] {app.lightMode ? 'text-zinc-900' : 'text-white/95'} truncate {app.isNameBlurred ? 'blur-sm select-none' : ''}">
+                                <div class="font-bold text-[clamp(12px,3vw,13.5px)] {app.lightMode ? 'text-blue-800' : 'text-white/95'} truncate {app.isNameBlurred ? 'blur-sm select-none' : ''}">
                                     {schoolAcc.name || schoolAcc.username}
                                 </div>
                                 <div class="text-[11px] font-semibold {app.lightMode ? 'text-zinc-500' : 'text-white/45'} truncate">
@@ -886,21 +886,21 @@
                         </div>
                     </div>
                 {:else}
-                    <button onclick={() => app.showLinkBakalariModal = true} class="btn btn-secondary w-full">
+                    <button onclick={() => app.showLinkBakalariModal = true} class="btn btn-soft w-full">
                         Připojit Bakaláři / EduPage
                     </button>
                 {/if}
             </div>
 
-            <div class="bg-zinc-900/30 rounded-xl ring-1 ring-inset ring-white/5 p-4 sm:p-5 flex items-center justify-between gap-3">
+            <div class="bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/5 p-4 sm:p-5 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 rounded-xl bw-icon">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+                    <div class="w-10 h-10 rounded-2xl {app.lightMode ? 'bg-orange-100 text-orange-700' : 'bg-orange-500/18 text-orange-300'} flex items-center justify-center shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg>
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
                             <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Strava.cz</h3>
-                            <span class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase {app.isStravaLinked ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-inset ring-emerald-500/25' : (app.lightMode ? 'bg-slate-200 text-slate-600' : 'bg-white/10 text-white/50')}">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase {app.isStravaLinked ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-inset ring-emerald-500/25' : (app.lightMode ? 'bg-slate-200 text-slate-600' : 'bg-white/10 text-white/50')} whitespace-nowrap">
                                 {app.isStravaLinked ? 'Připojeno' : 'Nepřipojeno'}
                             </span>
                         </div>
@@ -921,21 +921,21 @@
             </div>
 
             {#if app.chatEnabled}
-                <div class="bg-zinc-900/30 rounded-xl ring-1 ring-inset ring-white/5 p-4 sm:p-5 space-y-3">
+                <div class="bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/5 p-4 sm:p-5 space-y-3">
                     <div class="flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-xl bw-icon">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            <div class="w-10 h-10 rounded-2xl {app.lightMode ? 'bg-sky-100 text-sky-700' : 'bg-sky-500/18 text-sky-300'} flex items-center justify-center shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
                             </div>
                             <div class="min-w-0">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Chat (Qero)</h3>
-                                    <span class="px-1.5 py-0.5 rounded-md text-[9.5px] font-black uppercase tracking-wider {app.lightMode ? 'bg-zinc-900/[0.07] text-zinc-600 ring-zinc-900/12' : 'bg-white/10 text-white/60 ring-white/15'} ring-1 ring-inset">BETA</span>
-                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase {app.chatPlacement === 'hidden'
+                                    <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider {app.lightMode ? 'bg-zinc-900/[0.07] text-zinc-600 ring-zinc-900/12' : 'bg-white/10 text-white/60 ring-white/15'} ring-1 ring-inset">BETA</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase {app.chatPlacement === 'hidden'
                                         ? (app.lightMode ? 'bg-slate-200 text-slate-600' : 'bg-white/10 text-white/50')
                                         : qero.isAuthenticated
                                           ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-inset ring-emerald-500/25'
-                                          : (app.lightMode ? 'bg-zinc-900/[0.06] text-zinc-700 ring-zinc-900/12' : 'bg-white/10 text-white/75 ring-white/15')} ring-1 ring-inset">
+                                          : (app.lightMode ? 'bg-blue-50 text-blue-700 ring-blue-500/20' : 'bg-blue-500/15 text-blue-400 ring-blue-500/25')} ring-1 ring-inset whitespace-nowrap">
                                         {app.chatPlacement === 'hidden' ? 'Skryto' : (qero.isAuthenticated ? 'Připojeno' : 'Nepřihlášeno')}
                                     </span>
                                 </div>
@@ -980,22 +980,22 @@
     </div>
 
     <div data-settings-section="backup" class="rounded-xl {highlightedSection === 'backup' ? 'settings-section-highlight p-2 -m-2' : ''}">
-        <h2 class="text-[11px] font-black uppercase tracking-wider text-white/50 px-1 mb-2.5">Data a Záloha</h2>
+        <h2 class="text-[11px] font-black uppercase tracking-wider {app.lightMode ? 'text-blue-600' : 'text-blue-400'} px-1 mb-2.5">Data a Záloha</h2>
         <div class="grid {app.isImportSupported ? 'grid-cols-2' : 'grid-cols-1'} gap-3 mb-3">
             <button onclick={() => app.exportSettings()} class="btn btn-secondary flex-col py-4 gap-2 h-auto">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
                 <span class="text-[clamp(12px,3vw,13px)] font-bold">Exportovat</span>
             </button>
             {#if app.isImportSupported}
             <button onclick={() => { if(typeof window !== 'undefined' && (window as any).AndroidApp?.importBackup) (window as any).AndroidApp.importBackup(); else fileInput.click(); }} class="btn btn-secondary flex-col py-4 gap-2 h-auto">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z"/></svg>
                 <span class="text-[clamp(12px,3vw,13px)] font-bold">Importovat</span>
             </button>
             <input type="file" accept=".json" bind:this={fileInput} onchange={(e) => app.importSettings(e)} class="hidden" />
             {/if}
         </div>
         <button onclick={() => app.clearCache()} class="btn btn-danger w-full py-4">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
             <span class="text-[clamp(12px,3vw,14px)] font-bold">Vymazat mezipaměť</span>
         </button>
     </div>
@@ -1064,23 +1064,23 @@
 <style>
     @keyframes settings-highlight-pulse {
         0% {
-            box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), inset 0 0 0 0 rgba(255, 255, 255, 0);
-            background-color: rgba(255, 255, 255, 0);
+            box-shadow: 0 0 0 0 rgba(59, 130, 246, 0), inset 0 0 0 0 rgba(59, 130, 246, 0);
+            background-color: rgba(59, 130, 246, 0);
         }
         20% {
-            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7), 0 0 22px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
-            background-color: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.85), 0 0 22px 0 rgba(59, 130, 246, 0.25), inset 0 0 0 1px rgba(59, 130, 246, 0.4);
+            background-color: rgba(59, 130, 246, 0.1);
         }
         42% {
-            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-            background-color: rgba(255, 255, 255, 0.02);
+            box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.28), inset 0 0 0 1px rgba(59, 130, 246, 0.14);
+            background-color: rgba(59, 130, 246, 0.03);
         }
         64% {
-            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.65), 0 0 20px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
-            background-color: rgba(255, 255, 255, 0.07);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.8), 0 0 20px 0 rgba(59, 130, 246, 0.22), inset 0 0 0 1px rgba(59, 130, 246, 0.35);
+            background-color: rgba(59, 130, 246, 0.09);
         }
         100% {
-            box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), inset 0 0 0 0 rgba(255, 255, 255, 0);
+            box-shadow: 0 0 0 0 rgba(59, 130, 246, 0), inset 0 0 0 0 rgba(59, 130, 246, 0);
             background-color: transparent;
         }
     }

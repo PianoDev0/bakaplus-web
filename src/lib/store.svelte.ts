@@ -1965,11 +1965,11 @@ export class AppStore {
             return {
                 short: 'D',
                 label: 'Distanční výuka',
-                barClass: 'bg-indigo-400',
-                chipClass: 'bg-indigo-500 text-white ring-indigo-400/40',
-                cardClass: this.lightMode ? 'bg-indigo-50 ring-indigo-500/25' : 'bg-indigo-500/10 ring-indigo-500/25',
-                titleClass: 'text-indigo-400',
-                tintClass: this.lightMode ? 'bg-indigo-500/10 ring-indigo-500/30 text-indigo-900' : 'bg-indigo-500/12 ring-indigo-500/30 text-indigo-200'
+                barClass: 'bg-blue-400',
+                chipClass: 'bg-blue-500 text-white ring-blue-400/40',
+                cardClass: this.lightMode ? 'bg-blue-50 ring-blue-500/25' : 'bg-blue-500/10 ring-blue-500/25',
+                titleClass: 'text-blue-400',
+                tintClass: this.lightMode ? 'bg-blue-500/10 ring-blue-500/30 text-blue-900' : 'bg-blue-500/12 ring-blue-500/30 text-blue-200'
             };
         }
 
@@ -2021,7 +2021,7 @@ export class AppStore {
             if (isDone) return { text, classes: "text-[10.5px] font-bold opacity-45 ml-auto" };
             if (diffDays < 0) return { text, classes: `text-[10.5px] font-bold ${this.lightMode ? 'text-rose-600 bg-rose-500/10' : 'text-red-500 bg-red-500/10'} px-2 py-0.5 rounded-md ml-auto` };
             if (diffDays === 0) return { text, classes: `text-[10.5px] font-black ${this.lightMode ? 'text-rose-600 bg-rose-500/15 ring-rose-500/30' : 'text-red-500 bg-red-500/15 ring-red-500/30'} px-2 py-0.5 rounded-md ring-1 ring-inset ml-auto` };
-            if (diffDays === 1) return { text, classes: `text-[10.5px] font-bold ${this.lightMode ? 'text-indigo-600 bg-indigo-500/10 ring-indigo-500/20' : 'text-indigo-400 bg-indigo-500/10 ring-indigo-500/20'} px-2 py-0.5 rounded-md ring-1 ring-inset ml-auto` };
+            if (diffDays === 1) return { text, classes: `text-[10.5px] font-bold ${this.lightMode ? 'text-blue-600 bg-blue-500/10 ring-blue-500/20' : 'text-blue-400 bg-blue-500/10 ring-blue-500/20'} px-2 py-0.5 rounded-md ring-1 ring-inset ml-auto` };
             if (diffDays <= 3) return { text, classes: `text-[10.5px] font-bold ${this.lightMode ? 'text-amber-600 bg-amber-500/12' : 'text-amber-500 bg-amber-500/10'} px-2 py-0.5 rounded-md ml-auto` };
             return { text, classes: `text-[10.5px] font-bold ${this.lightMode ? 'text-slate-600 bg-slate-100 ring-1 ring-inset ring-slate-200/80' : (this.amoledMode ? 'text-white/60 bg-white/5' : 'text-slate-200 bg-white/10 ring-1 ring-inset ring-white/10')} px-2 py-0.5 rounded-md ml-auto` };
         }

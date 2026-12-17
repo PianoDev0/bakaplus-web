@@ -274,10 +274,10 @@
                 label: 'Distanční výuka',
                 short: 'Dist.',
                 tileClass: app.lightMode
-                    ? 'bg-indigo-50 border-indigo-300 text-indigo-900'
-                    : 'bg-indigo-500/15 border-indigo-500/40 text-indigo-200',
-                badgeClass: 'bg-indigo-500/20 text-indigo-400',
-                textClass: 'text-indigo-400'
+                    ? 'bg-blue-50 border-blue-300 text-blue-900'
+                    : 'bg-blue-500/15 border-blue-500/40 text-blue-200',
+                badgeClass: 'bg-blue-500/20 text-blue-400',
+                textClass: 'text-blue-400'
             };
         }
         return {
@@ -355,7 +355,7 @@
 
 {#if !app.data?.absence || (rawSubjects.length === 0 && rawAbsences.length === 0)}
     <div class="text-center py-16 opacity-70 mt-2 flex flex-col items-center" in:waapiFade>
-        <div class="w-16 h-16 rounded-full {app.lightMode ? 'bg-indigo-500/10 text-indigo-500 ring-indigo-500/20' : 'bg-indigo-500/10 text-indigo-400 ring-indigo-500/20'} flex items-center justify-center mb-4 ring-1 ring-inset shadow-inner">
+        <div class="w-16 h-16 rounded-full {app.lightMode ? 'bg-blue-500/10 text-blue-500 ring-blue-500/20' : 'bg-blue-500/10 text-blue-400 ring-blue-500/20'} flex items-center justify-center mb-4 ring-1 ring-inset shadow-inner">
             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         </div>
         <h3 class="text-[clamp(14px,4vw,16px)] font-bold {app.lightMode ? 'text-black' : 'text-white'}">Zatím žádná absence</h3>
@@ -383,7 +383,7 @@
                 </div>
             </div>
             <div class="{app.lightMode ? 'bg-white rounded-xl shadow-sm ring-1 ring-inset ring-black/5' : 'surface-card'} p-3.5 flex items-center gap-3 {absenceTotals.unsolved > 0 ? (app.lightMode ? 'ring-rose-500/30 bg-rose-50/30' : 'ring-rose-500/30') : ''}">
-                <div class="w-10 h-10 rounded-lg {absenceTotals.unsolved > 0 ? 'bg-rose-500/15 text-rose-500 ring-rose-500/30' : 'bg-indigo-500/10 text-indigo-500 ring-indigo-500/20'} flex items-center justify-center ring-1 ring-inset shadow-inner shrink-0">
+                <div class="w-10 h-10 rounded-lg {absenceTotals.unsolved > 0 ? 'bg-rose-500/15 text-rose-500 ring-rose-500/30' : 'bg-blue-500/10 text-blue-500 ring-blue-500/20'} flex items-center justify-center ring-1 ring-inset shadow-inner shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
                 </div>
                 <div class="flex-1 min-w-0">
@@ -525,7 +525,7 @@
                                         <button
                                             type="button"
                                             onclick={() => toggleTile(tileKey)}
-                                            class="w-[4.4rem] h-[4.5rem] shrink-0 rounded-xl border p-1.5 flex flex-col justify-between items-center transition-transform active:scale-95 {meta.tileClass} {isSelected ? 'ring-2 ring-indigo-500 shadow-sm' : ''}"
+                                            class="w-[4.4rem] h-[4.5rem] shrink-0 rounded-xl border p-1.5 flex flex-col justify-between items-center transition-transform active:scale-95 {meta.tileClass} {isSelected ? 'ring-2 ring-blue-500 shadow-sm' : ''}"
                                         >
                                             <div class="w-full flex items-center justify-between gap-1 text-[9px] font-bold leading-none opacity-75 px-0.5">
                                                 <span>{lesson.hourCaption ? `${lesson.hourCaption}.` : '•'}</span>
@@ -593,7 +593,7 @@
                         (n.includes('inf') || n.includes('výp') || n.includes('it')) ? { bg: 'bg-purple-500/10', text: 'text-purple-500', ring: 'ring-purple-500/20', icon: 'code' } :
                         (n.includes('tě') || n.includes('tv') || n.includes('spor')) ? { bg: 'bg-orange-500/10', text: 'text-orange-500', ring: 'ring-orange-500/20', icon: 'activity' } :
                         (n.includes('zem')) ? { bg: 'bg-cyan-500/10', text: 'text-cyan-500', ring: 'ring-cyan-500/20', icon: 'map' } :
-                        { bg: 'bg-indigo-500/10', text: 'text-indigo-500', ring: 'ring-indigo-500/20', icon: 'book' }
+                        { bg: 'bg-blue-500/10', text: 'text-blue-500', ring: 'ring-blue-500/20', icon: 'book' }
                     }
                     {@const percentage = abs.LessonsCount > 0 ? ((abs.Base / abs.LessonsCount) * 100) : 0}
                     {@const percentageStr = percentage.toFixed(1)}
