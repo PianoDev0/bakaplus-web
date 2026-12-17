@@ -2,7 +2,7 @@
     import { app, type ContextMenuItem } from '$lib/store.svelte';
     import { waapiFade, waapiSlideIn } from '$lib/animationEngine';
     import { longPress } from '$lib/longPress';
-    import { untrack } from 'svelte';
+    import { untrack, tick } from 'svelte';
 
     let searchQuery = $state('');
     let isTakingLong = $state(false);
@@ -182,6 +182,78 @@
             return matchesSearch(m, normalizedQuery);
         })
     );
+
+    const activeListLength = $derived(
+        app.komensTab === 'received'
+            ? filteredReceived.length
+            : app.komensTab === 'sent'
+              ? filteredSent.length
+              : filteredNoticeboard.length
+    );
+
+    const hasMore = $derived(activeListLength > visibleCount);
+
+    function loadMore() {
+        if (visibleCount < activeListLength) {
+            visibleCount = Math.min(visibleCount + 25, activeListLength);
+        }
+    }
+
+    function autoLoadSentinel(node: HTMLElement) {
+        const scrollRoot = node.closest('.menu-layer') as HTMLElement | null;
+        let rafId = 0;
+
+        const checkAndLoad = () => {
+            if (app.activeTab !== 'menu' || app.menuView !== 'komens') return;
+            if (visibleCount >= activeListLength) return;
+            if (scrollRoot) {
+                const remaining = scrollRoot.scrollHeight - scrollRoot.scrollTop - scrollRoot.clientHeight;
+                if (remaining < 700) {
+                    loadMore();
+                }
+                return;
+            }
+            const rect = node.getBoundingClientRect();
+            if (rect.top <= window.innerHeight + 700) {
+                loadMore();
+            }
+        };
+
+        const scheduleCheck = () => {
+            if (rafId) return;
+            rafId = requestAnimationFrame(() => {
+                rafId = 0;
+                checkAndLoad();
+            });
+        };
+
+        const observer = typeof IntersectionObserver !== 'undefined'
+            ? new IntersectionObserver(
+                  (entries) => {
+                      if (entries.some((e) => e.isIntersecting)) {
+                          scheduleCheck();
+                      }
+                  },
+                  {
+                      root: scrollRoot,
+                      rootMargin: '0px 0px 700px 0px',
+                      threshold: 0
+                  }
+              )
+            : null;
+
+        observer?.observe(node);
+        scrollRoot?.addEventListener('scroll', scheduleCheck, { passive: true });
+        void tick().then(scheduleCheck);
+
+        return {
+            destroy() {
+                if (rafId) cancelAnimationFrame(rafId);
+                observer?.disconnect();
+                scrollRoot?.removeEventListener('scroll', scheduleCheck);
+            }
+        };
+    }
 </script>
 
 <div class="flex items-center gap-3 px-1 mb-5 mt-2">
@@ -293,12 +365,6 @@
                 </button>
             {/each}
 
-            {#if filteredReceived.length > visibleCount}
-                <button onclick={() => visibleCount += 25} class="w-full py-3 rounded-xl surface-card surface-card-interactive text-center text-[13px] font-bold {app.lightMode ? 'text-blue-600' : 'text-blue-400'}">
-                    Zobrazit další ({filteredReceived.length - visibleCount})
-                </button>
-            {/if}
-
         
         {:else if app.komensTab === 'sent'}
 
@@ -354,12 +420,6 @@
                 </button>
             {/each}
 
-            {#if filteredSent.length > visibleCount}
-                <button onclick={() => visibleCount += 25} class="w-full py-3 rounded-xl surface-card surface-card-interactive text-center text-[13px] font-bold {app.lightMode ? 'text-blue-600' : 'text-blue-400'}">
-                    Zobrazit další ({filteredSent.length - visibleCount})
-                </button>
-            {/if}
-
         
         {:else if app.komensTab === 'noticeboard'}
 
@@ -414,12 +474,18 @@
                     </div>
                 </button>
             {/each}
+        {/if}
 
-            {#if filteredNoticeboard.length > visibleCount}
-                <button onclick={() => visibleCount += 25} class="w-full py-3 rounded-xl surface-card surface-card-interactive text-center text-[13px] font-bold {app.lightMode ? 'text-blue-600' : 'text-blue-400'}">
-                    Zobrazit další ({filteredNoticeboard.length - visibleCount})
+        {#if hasMore}
+            <div use:autoLoadSentinel class="pt-1">
+                <button
+                    type="button"
+                    onclick={() => loadMore()}
+                    class="w-full py-3 rounded-xl surface-card surface-card-interactive text-center text-[13px] font-bold {app.lightMode ? 'text-blue-600' : 'text-blue-400'}"
+                >
+                    Zobrazit další ({activeListLength - visibleCount})
                 </button>
-            {/if}
+            </div>
         {/if}
     {/if}
 </div>
