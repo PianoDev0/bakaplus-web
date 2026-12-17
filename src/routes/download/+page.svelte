@@ -411,22 +411,8 @@
                 </a>
             </div>
 
-            <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13px] font-semibold text-[var(--app-text-subtle)] pt-1">
-                <a href={isLoggedIn ? '/dashboard' : '/'} class="hover:text-[var(--app-text)] transition-colors">
-                    Otevřít webovou verzi →
-                </a>
-                {#if deferredInstallPrompt && !pwaInstalled}
-                    <span>·</span>
-                    <button
-                        type="button"
-                        onclick={installPwa}
-                        class="text-sky-400 hover:text-sky-300 transition-colors"
-                    >
-                        Nainstalovat jako PWA
-                    </button>
-                {/if}
-                {#if platform === 'desktop'}
-                    <span>·</span>
+            {#if platform === 'desktop'}
+                <div class="flex items-center justify-center text-[13px] font-semibold pt-1">
                     <button
                         type="button"
                         onclick={copyPageUrl}
@@ -434,12 +420,12 @@
                     >
                         {linkCopied ? 'Odkaz zkopírován' : 'Kopírovat odkaz pro mobil'}
                     </button>
-                {/if}
-            </div>
+                </div>
+            {/if}
 
             {#if platform === 'ios'}
                 <p class="text-[12.5px] text-[var(--app-text-subtle)]">
-                    Máš iPhone nebo iPad? APK funguje jen na Androidu — přes <a href="/" class="underline font-bold">webovou verzi</a> a Sdílet → Přidat na plochu máš ale všechny funkce.
+                    Máš iPhone nebo iPad? APK funguje jen na Androidu — přes <a href="/" class="underline font-bold">webovou verzi</a> a Sdílet → Přidat na plochu máš ale rychlý přístup k rozvrhu i známkám.
                 </p>
             {/if}
 
@@ -845,19 +831,24 @@
                 </div>
             </div>
 
-            <p class="text-[12px] leading-relaxed {isLight ? 'text-zinc-500' : 'text-white/50'}">
-                Nechcete instalaci APK povolovat? Student+ funguje i bez instalace přes <a href="/" class="underline font-bold {isLight ? 'text-zinc-800' : 'text-white/85'}">webovou verzi</a> (v prohlížeči stačí zvolit <em>Přidat na plochu</em>).
-            </p>
-
-            {#if deferredInstallPrompt && !pwaInstalled}
-                <button
-                    type="button"
-                    onclick={installPwa}
-                    class="btn btn-secondary btn-lg w-full"
-                >
-                    Nainstalovat webovou aplikaci (PWA)
-                </button>
-            {/if}
+            <div class="p-3.5 rounded-2xl ring-1 ring-inset space-y-2.5 text-[12px] leading-relaxed {isLight ? 'bg-amber-50/90 text-amber-900 ring-amber-500/25' : 'bg-amber-500/10 text-amber-200/90 ring-amber-500/25'}">
+                <div class="flex items-start gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="shrink-0 mt-0.5 {isLight ? 'text-amber-600' : 'text-amber-400'}"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+                    <p>
+                        <strong class="{isLight ? 'text-amber-950' : 'text-amber-200'}">Nechcete instalaci APK povolovat?</strong>
+                        Nouzově lze použít <a href="/" class="underline font-bold">webovou verzi (PWA)</a>, ale počítejte s omezeními: <strong>nechodí notifikace</strong> na nové známky a zprávy, chybí <strong>widget rozvrhu na plochu</strong> a offline režim je omezený. Pro plný zážitek jednoznačně doporučujeme klasickou aplikaci (APK).
+                    </p>
+                </div>
+                {#if deferredInstallPrompt && !pwaInstalled}
+                    <button
+                        type="button"
+                        onclick={installPwa}
+                        class="btn btn-secondary btn-sm w-full"
+                    >
+                        Přesto nainstalovat jen jako PWA
+                    </button>
+                {/if}
+            </div>
 
             <button
                 type="button"
