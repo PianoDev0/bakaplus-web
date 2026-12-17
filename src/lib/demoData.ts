@@ -31,8 +31,141 @@ function toCzechDotDate(d: Date): string {
     return `${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}.${d.getFullYear()}`;
 }
 
-function buildWeekTimetable(monday: Date, variant: 'current' | 'next' | 'prev' | 'permanent') {
+function seededInt(seed: number, mod: number): number {
+    let x = (seed ^ 0x9e3779b9) >>> 0;
+    x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0;
+    x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
+    x = (x ^ (x >>> 16)) >>> 0;
+    return mod > 0 ? x % mod : 0;
+}
+
+const SUBJECT_THEMES: Record<string, string[]> = {
+    MA: [
+        'Kvadratické rovnice s parametrem',
+        'Goniometrické funkce a jejich grafy',
+        'Logaritmické rovnice — procvičování',
+        'Analytická geometrie v rovině',
+        'Kombinatorika a pravděpodobnost',
+        'Posloupnosti a řady — úvod'
+    ],
+    FY: [
+        'Elektromagnetická indukce — laboratorní měření',
+        'Střídavý proud — výpočetní úlohy',
+        'Optika — lom a odraz světla',
+        'Termodynamika a tepelné stroje',
+        'Kmitání a mechanické vlnění',
+        'Atomová a jaderná fyzika'
+    ],
+    CJ: [
+        'Karel Čapek — Bílá nemoc',
+        'Stylistika — úvaha a fejeton',
+        'Česká poezie 20. století',
+        'Rozbor uměleckého textu',
+        'Meziválečná světová próza',
+        'Syntax a větné členy — opakování'
+    ],
+    AJ: [
+        'Conditionals & Reading comprehension',
+        'Speaking — Modern technologies',
+        'Essay writing workshop',
+        'Reported speech & Listening',
+        'Phrasal verbs in context',
+        'Culture & Media discussion'
+    ],
+    IVT: [
+        'Relační databáze a SQL',
+        'Počítačové sítě a protokol HTTP',
+        'Seminář — webové API',
+        'Základy kybernetické bezpečnosti',
+        'Algoritmizace a datové struktury',
+        'Verzování kódu v Gitu'
+    ],
+    DE: [
+        'Meziválečné Československo',
+        'Druhá světová válka — klíčové bitvy',
+        'Studená válka a rozdělení Evropy',
+        'Průmyslová revoluce v českých zemích',
+        'Evropa po roce 1989'
+    ],
+    CH: [
+        'Karboxylové kyseliny a deriváty',
+        'Alkoholy, fenoly a ethery',
+        'Chemická kinetika a rovnováha',
+        'Biochemie — sacharidy a lipidy',
+        'Redoxní reakce a elektrochemie'
+    ],
+    BI: [
+        'Genetika člověka a dědičnost',
+        'Nervová a smyslová soustava',
+        'Ekologie a ochrana přírody',
+        'Imunitní systém člověka',
+        'Buněčný cyklus a dělení buněk'
+    ],
+    ZE: [
+        'Regionální geografie Evropy',
+        'Světové hospodářství a globalizace',
+        'Demografie a urbanizace',
+        'Geografie Asie — vybrané státy'
+    ],
+    ZSV: [
+        'Ústava ČR a dělba moci',
+        'Základy makroekonomie a inflace',
+        'Evropská unie a její instituce',
+        'Lidská práva a právní stát'
+    ],
+    TV: [
+        'Volejbal — herní kombinace',
+        'Basketbal — obrana a střelba',
+        'Kondiční kruhový trénink',
+        'Badminton — turnaj dvojic'
+    ],
+    TH: [
+        'Organizační záležitosti třídy',
+        'Plánování školního výletu',
+        'Hodnocení prospěchu a absence',
+        'Příprava na maturitní semináře'
+    ]
+};
+
+const SUBSTITUTE_TEACHERS = [
+    'Mgr. Jakub Nový',
+    'Mgr. Klára Dvořáková',
+    'Ing. Marek Šťastný',
+    'PhDr. Martin Černý',
+    'Mgr. Petra Veselá'
+];
+
+function teacherAbbrev(fullName: string): string {
+    const clean = String(fullName || '').replace(/^(Mgr\.|Ing\.|RNDr\.|PhDr\.|Bc\.|PaedDr\.)\s+/i, '').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    const surname = parts.length > 0 ? parts[parts.length - 1] : clean;
+    return surname.slice(0, 2);
+}
+
+const ALT_ROOMS = ['U108', 'U215', 'U304', 'Lab 1', 'PC2', 'J04', 'Aula'];
+
+const DEMO_NOTICES = [
+    'Písemná práce z aktuální kapitoly.',
+    'Přines si laboratorní protokol a plášť.',
+    'Odevzdání domácího projektu do začátku hodiny.',
+    'Přinést rýsovací potřeby a kalkulačku.',
+    'Skupinová prezentace — příprava 10 min.'
+];
+
+function buildWeekTimetable(
+    monday: Date,
+    variant: 'current' | 'next' | 'prev' | 'permanent',
+    weekIndex = 0,
+    now = new Date()
+) {
     const dayNames = ['Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek'];
+    const todayIso = toIsoDate(now);
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+    const toMinutes = (hhmm: string) => {
+        const [h, m] = String(hhmm || '0:0').split(':').map(Number);
+        return (h || 0) * 60 + (m || 0);
+    };
 
     const baseSchedules: Array<Array<any>> = [
         [
@@ -133,17 +266,136 @@ function buildWeekTimetable(monday: Date, variant: 'current' | 'next' | 'prev' |
         ]
     ];
 
+    const isDynamicWeek = variant !== 'permanent' && weekIndex !== 0;
+    const weekSeed = weekIndex * 37 + 101;
+    const subDay = seededInt(weekSeed + 3, 5);
+    const roomDay = (subDay + 1 + seededInt(weekSeed + 7, 3)) % 5;
+    const cancelDay = (roomDay + 1 + seededInt(weekSeed + 11, 2)) % 5;
+    const noticeDay = seededInt(weekSeed + 19, 5);
+    const hasSpecialHoliday = isDynamicWeek && Math.abs(weekIndex) % 4 === 3;
+    const holidayDay = seededInt(weekSeed + 23, 5);
+
     return dayNames.map((dayName, idx) => {
         const d = addDays(monday, idx);
+        const iso = toIsoDate(d);
+        const isPastDay = variant !== 'permanent' && iso < todayIso;
+        const isToday = variant !== 'permanent' && iso === todayIso;
+
+        if (hasSpecialHoliday && idx === holidayDay) {
+            return {
+                date: `${iso}T00:00:00`,
+                dayName,
+                dayNumber: String(d.getDate()),
+                isHoliday: true,
+                description: weekIndex > 0 ? 'Ředitelské volno' : 'Projektový den',
+                hours: []
+            };
+        }
+
+        const dayHours = baseSchedules[idx].map((h, hIdx) => {
+            const copy = { ...h };
+            if (copy.teacher && !copy.teacherName) {
+                copy.teacherName = copy.teacher;
+                copy.teacher = teacherAbbrev(copy.teacherName);
+            }
+            if (variant === 'permanent') {
+                delete copy.change;
+                delete copy.notice;
+                copy.recorded = false;
+                copy.theme = '';
+                return copy;
+            }
+
+            if (copy.isEmpty) {
+                copy.recorded = false;
+                copy.theme = '';
+                return copy;
+            }
+
+            if (isDynamicWeek) {
+                delete copy.change;
+                delete copy.notice;
+
+                const themes = SUBJECT_THEMES[copy.subject];
+                if (themes && themes.length > 0) {
+                    const themeIdx = seededInt(weekSeed + idx * 13 + hIdx * 7, themes.length);
+                    copy.theme = themes[themeIdx];
+                }
+
+                if (idx === subDay && hIdx === seededInt(weekSeed + 31, Math.max(1, baseSchedules[idx].length - 1))) {
+                    const subTeacher = SUBSTITUTE_TEACHERS[seededInt(weekSeed + 41, SUBSTITUTE_TEACHERS.length)];
+                    copy.teacherName = subTeacher;
+                    copy.teacher = teacherAbbrev(subTeacher);
+                    copy.change = {
+                        ChangeType: 'Substitution',
+                        TypeName: 'Suplování',
+                        Description: `Supluje ${subTeacher}`
+                    };
+                } else if (idx === roomDay && hIdx === seededInt(weekSeed + 47, Math.max(1, baseSchedules[idx].length - 1))) {
+                    const newRoom = ALT_ROOMS[seededInt(weekSeed + 53, ALT_ROOMS.length)];
+                    const oldRoom = copy.room;
+                    copy.room = newRoom;
+                    copy.change = {
+                        ChangeType: 'RoomChange',
+                        TypeName: 'Změna učebny',
+                        Description: `Přesun z ${oldRoom} do ${newRoom}`
+                    };
+                } else if (idx === cancelDay && hIdx === baseSchedules[idx].length - 1) {
+                    copy.change = {
+                        ChangeType: 'Canceled',
+                        TypeName: 'Odpadá',
+                        Description: 'Odpadá — změna v rozvrhu'
+                    };
+                }
+
+                if (idx === noticeDay && hIdx === 1 && !copy.change) {
+                    copy.notice = DEMO_NOTICES[seededInt(weekSeed + 61, DEMO_NOTICES.length)];
+                }
+            }
+
+            const isCanceled = copy.change?.ChangeType === 'Canceled';
+            const isRecorded = !isCanceled && (isPastDay || (isToday && nowMinutes >= toMinutes(copy.beginTime)));
+            copy.recorded = isRecorded;
+            if (!isRecorded) {
+                copy.theme = '';
+            } else if (!copy.theme) {
+                const themes = SUBJECT_THEMES[copy.subject];
+                if (themes && themes.length > 0) {
+                    copy.theme = themes[seededInt(weekSeed + idx * 13 + hIdx * 7, themes.length)];
+                }
+            }
+
+            return copy;
+        });
+
         return {
-            date: variant === 'permanent' ? null : `${toIsoDate(d)}T00:00:00`,
+            date: variant === 'permanent' ? null : `${iso}T00:00:00`,
             dayName,
             dayNumber: variant === 'permanent' ? null : String(d.getDate()),
             isHoliday: false,
             description: '',
-            hours: baseSchedules[idx].map((h) => ({ ...h }))
+            hours: dayHours
         };
     });
+}
+
+export function buildDemoWeekTimetable(
+    weekOffsetDays: number,
+    type: 'actual' | 'permanent' = 'actual',
+    now = new Date()
+) {
+    const baseMonday = getMondayOfWeek(now);
+    const targetMonday = type === 'permanent' ? baseMonday : addDays(baseMonday, weekOffsetDays);
+    const weekIndex = Math.round(weekOffsetDays / 7);
+    const variant =
+        type === 'permanent'
+            ? 'permanent'
+            : weekOffsetDays === 0
+              ? 'current'
+              : weekOffsetDays > 0
+                ? 'next'
+                : 'prev';
+    return buildWeekTimetable(targetMonday, variant, weekIndex, now);
 }
 
 export function buildDemoTransitConnections(
@@ -267,10 +519,8 @@ export function buildDemoDataset(now = new Date()) {
     const dayIdx = today.getDay() === 0 || today.getDay() === 6 ? 1 : today.getDay() - 1;
     const weekDates = [0, 1, 2, 3, 4].map((i) => addDays(monday, i));
 
-    const timetables = {
+    const timetables: Record<string, any> = {
         actual_0: buildWeekTimetable(monday, 'current'),
-        'actual_7': buildWeekTimetable(addDays(monday, 7), 'next'),
-        'actual_-7': buildWeekTimetable(addDays(monday, -7), 'prev'),
         permanent: buildWeekTimetable(monday, 'permanent')
     };
 
@@ -382,8 +632,8 @@ export function buildDemoDataset(now = new Date()) {
         },
         data: {
             user: {
-                displayName: 'Tereza Novotná',
-                FullName: 'Tereza Novotná',
+                displayName: '3.B Tereza Novotná',
+                FullName: '3.B Tereza Novotná',
                 Class: { Abbrev: '3.B' },
                 UserType: 'student'
             },

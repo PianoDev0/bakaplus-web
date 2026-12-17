@@ -2,7 +2,7 @@
     import { onDestroy, onMount } from 'svelte';
     import { app } from '$lib/store.svelte';
     import { haptic } from '$lib/animationEngine';
-    import { buildDemoDataset, buildDemoTransitConnections } from '$lib/demoData';
+    import { buildDemoDataset, buildDemoTransitConnections, buildDemoWeekTimetable } from '$lib/demoData';
 
     import TabPager from '$lib/navigation/TabPager.svelte';
     import Toasts from '$lib/components/Toasts.svelte';
@@ -54,6 +54,8 @@
     );
 
     const savedMethods = new Map<string, (...args: any[]) => any>();
+    let demoTimetableReqId = 0;
+    let demoTimetableTimer: ReturnType<typeof setTimeout> | null = null;
 
     function overrideAppMethod(name: string, fn: (...args: any[]) => any) {
         const target = app as any;
@@ -252,13 +254,46 @@
         });
 
         overrideAppMethod('fetchTimetable', async () => {
-            const cacheKey = app.timetableType === 'permanent' ? 'permanent' : `actual_${app.weekOffset}`;
-            const weekData = (app.timetablesCache as any)[cacheKey] || (app.timetablesCache as any).actual_0;
-            app.timetableError = false;
-            app.loadingTimetable = false;
-            if (app.data && weekData) {
-                app.data = { ...app.data, timetable: weekData };
+            const typeSnapshot = app.timetableType === 'permanent' ? 'permanent' : 'actual';
+            const offsetSnapshot = app.weekOffset;
+            const cacheKey = typeSnapshot === 'permanent' ? 'permanent' : `actual_${offsetSnapshot}`;
+            const cachedWeek = (app.timetablesCache as any)[cacheKey];
+
+            if (demoTimetableTimer) {
+                clearTimeout(demoTimetableTimer);
+                demoTimetableTimer = null;
             }
+            const reqId = ++demoTimetableReqId;
+            app.timetableError = false;
+
+            if (cachedWeek) {
+                app.loadingTimetable = false;
+                if (app.data) {
+                    app.data = { ...app.data, timetable: cachedWeek };
+                }
+                return;
+            }
+
+            app.loadingTimetable = true;
+            await new Promise<void>((resolve) => {
+                demoTimetableTimer = setTimeout(() => {
+                    demoTimetableTimer = null;
+                    if (reqId !== demoTimetableReqId) {
+                        resolve();
+                        return;
+                    }
+                    const generatedWeek = buildDemoWeekTimetable(offsetSnapshot, typeSnapshot);
+                    app.timetablesCache = {
+                        ...app.timetablesCache,
+                        [cacheKey]: generatedWeek
+                    };
+                    if (app.data) {
+                        app.data = { ...app.data, timetable: generatedWeek };
+                    }
+                    app.loadingTimetable = false;
+                    resolve();
+                }, 280);
+            });
         });
 
         overrideAppMethod('fetchTransitConnections', async () => {
@@ -414,6 +449,11 @@
     });
 
     onDestroy(() => {
+        if (demoTimetableTimer) {
+            clearTimeout(demoTimetableTimer);
+            demoTimetableTimer = null;
+        }
+        demoTimetableReqId++;
         restoreAppMethods();
         app.selectedHourIndex = null;
         app.selectedMessage = null;
