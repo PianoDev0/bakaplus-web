@@ -75,6 +75,11 @@
                 title: 'Vestavěný Chat',
                 desc: 'Piš si se spolužáky a přáteli přímo v Student+ bez přepínání jinam — pod stejným centrálním účtem.',
                 icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'
+            },
+            {
+                title: 'Offline režim',
+                desc: 'Rozvrh, známky i domácí úkoly máš uložené přímo v telefonu — fungují okamžitě i bez signálu ve škole nebo v autobuse.',
+                icon: '<line x1="2" x2="22" y1="2" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/><path d="M5 13a10 10 0 0 1 5.24-2.76"/><line x1="12" x2="12.01" y1="20" y2="20"/>'
             }
         ],
         school: [
@@ -315,7 +320,7 @@
             </h1>
 
             <p class="text-base sm:text-lg lg:text-[19px] font-medium text-[var(--app-text-muted)] leading-relaxed max-w-2xl mx-auto">
-                Rozvrh, známky, jídelna, spoje, chytré notifikace i Chat v čistém AMOLED režimu. Až 5× rychlejší než oficiální aplikace, kompletně zdarma a open-source.
+                Rozvrh, známky, jídelna, spoje, chytré notifikace, offline režim i Chat v čistém AMOLED režimu. Až 5× rychlejší než oficiální aplikace, kompletně zdarma a open-source.
             </p>
 
             <div class="flex flex-col sm:flex-row justify-center items-stretch sm:items-center gap-3.5 pt-2">
@@ -439,7 +444,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 {featureGroups[activeFeatureTab].length === 4 ? 'sm:grid-cols-2' : 'md:grid-cols-3'} gap-4">
                 {#each featureGroups[activeFeatureTab] as feat (feat.title)}
                     <div class="surface-card rounded-2xl p-6 space-y-3.5">
                         <div class="w-13 h-13 rounded-2xl flex items-center justify-center ring-1 ring-inset {isLight ? 'bg-sky-500/10 text-sky-600 ring-sky-500/20' : 'bg-sky-500/12 text-sky-400 ring-sky-400/25'}">
@@ -570,18 +575,44 @@
                                 <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
                                 <path d="M12 17h.01" />
                             </svg>
-                            <span>Nejde nainstalovat? Časté řešení</span>
+                            <span>Nejde nainstalovat? Časté řešení a rodičovská kontrola</span>
                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" class="transition-transform duration-150 {showTroubleshoot ? 'rotate-180' : ''}">
                                 <polyline points="6 9 12 15 18 9" />
                             </svg>
                         </button>
 
                         {#if showTroubleshoot}
-                            <ul transition:slide={{ duration: 150 }} class="mt-2.5 space-y-1.5 text-[13px] leading-relaxed text-[var(--app-text-muted)] list-disc pl-5">
-                                <li><strong class="{isLight ? 'text-slate-900' : 'text-white'}">Samsung:</strong> v <em>Nastavení → Zabezpečení a soukromí</em> dočasně vypni <em>Automatické blokování (Auto Blocker)</em>.</li>
-                                <li><strong class="{isLight ? 'text-slate-900' : 'text-white'}">Odkaz z Messengeru / Instagramu / Discordu:</strong> klepni na tři tečky v rohu a zvol <em>Otevřít v prohlížeči</em> (Chrome).</li>
-                                <li><strong class="{isLight ? 'text-slate-900' : 'text-white'}">„Aplikace nebyla nainstalována“:</strong> zkontroluj volné místo v telefonu nebo odinstaluj velmi starou testovací verzi.</li>
-                            </ul>
+                            <div transition:slide={{ duration: 150 }} class="mt-3 space-y-3">
+                                <ul class="space-y-1.5 text-[13px] leading-relaxed text-[var(--app-text-muted)] list-disc pl-5">
+                                    <li><strong class="{isLight ? 'text-slate-900' : 'text-white'}">Samsung:</strong> v <em>Nastavení → Zabezpečení a soukromí</em> dočasně vypni <em>Automatické blokování (Auto Blocker)</em>.</li>
+                                    <li><strong class="{isLight ? 'text-slate-900' : 'text-white'}">Odkaz z Messengeru / Instagramu / Discordu:</strong> klepni na tři tečky v rohu a zvol <em>Otevřít v prohlížeči</em> (Chrome).</li>
+                                    <li><strong class="{isLight ? 'text-slate-900' : 'text-white'}">„Aplikace nebyla nainstalována“:</strong> zkontroluj volné místo v telefonu nebo odinstaluj velmi starou testovací verzi.</li>
+                                </ul>
+
+                                <div class="rounded-xl border p-3.5 sm:p-4 space-y-2.5 text-[12.5px] leading-relaxed {isLight ? 'bg-slate-50/90 border-slate-200/90 text-slate-600' : 'bg-white/[0.03] border-white/10 text-[var(--app-text-muted)]'}">
+                                    <div class="flex items-center gap-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 {isLight ? 'text-sky-600' : 'text-sky-400'}">
+                                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                            <path d="m9 12 2 2 4-4" />
+                                        </svg>
+                                        <p class="text-[13px] font-black {isLight ? 'text-slate-900' : 'text-white'}">
+                                            Rodičovská kontrola (Google Family Link) — návod pro rodiče
+                                        </p>
+                                    </div>
+                                    <p>
+                                        Pokud má telefon zapnutou rodičovskou kontrolu, Android zablokuje instalaci mimo Google Play (zobrazí se <em>„Tato akce není povolena“</em> nebo je zašedlá volba <em>Povolit z tohoto zdroje</em>).
+                                    </p>
+                                    <ol class="list-decimal pl-5 space-y-1">
+                                        <li>Na <strong class="{isLight ? 'text-slate-900' : 'text-white'}">telefonu rodiče</strong> otevřete aplikaci <strong class="{isLight ? 'text-slate-900' : 'text-white'}">Family Link</strong> a vyberte účet dítěte.</li>
+                                        <li>Klepněte na <strong class="{isLight ? 'text-slate-900' : 'text-white'}">Ovládací prvky → Zařízení</strong> a vyberte tento telefon.</li>
+                                        <li>Zapněte volbu <strong class="{isLight ? 'text-slate-900' : 'text-white'}">Aplikace z neznámých zdrojů</strong> (<em>Apps from unknown sources</em>).</li>
+                                        <li>Na telefonu dítěte otevřete stažený soubor APK a dokončete instalaci. Přepínač pak můžete klidně zase vypnout (aplikace bude dál fungovat; jen pro ruční aktualizaci by bylo potřeba ho na chvíli znovu povolit).</li>
+                                    </ol>
+                                    <p>
+                                        Nechcete instalaci APK povolovat? Student+ lze bez instalace používat i přes <a href="/" class="underline font-bold hover:text-[var(--app-text)]">webovou verzi</a> (v prohlížeči stačí zvolit <em>Přidat na plochu</em>).
+                                    </p>
+                                </div>
+                            </div>
                         {/if}
                     </div>
                 </div>
