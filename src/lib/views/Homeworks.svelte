@@ -212,7 +212,7 @@
     </button>
 {/snippet}
 
-<div bind:this={scrollContainer} class="col-start-1 row-start-1 w-full h-full flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)] z-10" onscroll={handleScroll}>
+<div bind:this={scrollContainer} class="col-start-1 row-start-1 w-full h-full flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)] md:pb-24 z-10" onscroll={handleScroll}>
     <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.75rem);"></div>
 
     <div class="px-3 w-full max-w-4xl mx-auto space-y-2.5">

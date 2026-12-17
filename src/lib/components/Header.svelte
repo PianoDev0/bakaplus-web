@@ -8,7 +8,7 @@
 </script>
 
 <header class="{hideInChatThread ? (app.isKeyboardOpen ? 'hidden' : 'hidden md:block') : ''} fixed top-0 left-0 right-0 z-[5500] pointer-events-auto bg-[var(--app-bar-bg)]/97 border-b border-[var(--app-border)] shadow-[var(--app-bar-shadow-top)]" style="padding-top: max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem));">
-    <div class="w-full h-[52px] px-3 sm:px-4 flex items-center justify-between gap-2 {app.isChatViewOpen ? 'max-w-4xl md:max-w-none' : 'max-w-4xl'} mx-auto relative">
+    <div class="header-inner w-full h-[52px] px-3 sm:px-4 md:px-5 flex items-center justify-between gap-2 max-w-4xl md:max-w-none mx-auto relative">
         <div class="relative flex items-center min-w-0 z-10 flex-1 sm:flex-initial">
             <button
                 aria-label="Zpět"
@@ -75,3 +75,12 @@
         </div>
     </div>
 </header>
+
+<style>
+    @media (max-height: 520px) {
+        .header-inner {
+            padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+            padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+        }
+    }
+</style>

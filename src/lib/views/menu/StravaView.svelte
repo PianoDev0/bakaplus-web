@@ -266,7 +266,7 @@
 
 <div class="absolute inset-0 flex flex-col overflow-hidden" in:waapiFade>
     {#if app.showStravaConnectForm || (!app.isStravaLinked && !(app.isActiveAccountEdupage && app.edupageCanteenAvailable !== false))}
-        <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3 pb-[calc(var(--sab)+6.5rem)]">
+        <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3 pb-[calc(var(--sab)+6.5rem)] md:pb-6">
             <div style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.75rem);" class="shrink-0 w-full"></div>
             {#if app.showStravaConnectForm && app.edupageCanteenAvailable}
                 <div class="max-w-md mx-auto w-full mb-3">
@@ -371,7 +371,7 @@
                 </div>
             </div>
 
-            <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar overscroll-y-contain px-3 pt-2 pb-[calc(var(--sab)+6.5rem)]">
+            <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar overscroll-y-contain px-3 pt-2 pb-[calc(var(--sab)+6.5rem)] md:pb-6">
                 <div class="max-w-4xl mx-auto w-full">
 
                 <div class="surface-card rounded-xl p-4 flex items-center gap-3 mb-4 ring-1 ring-inset ring-white/5 skeleton">
@@ -464,7 +464,7 @@
 
         <div
             bind:this={daysContainer}
-            class="flex-1 min-h-0 overflow-y-auto no-scrollbar overscroll-y-contain px-3 pt-2 pb-[calc(var(--sab)+6.5rem)] relative"
+            class="flex-1 min-h-0 overflow-y-auto no-scrollbar overscroll-y-contain px-3 pt-2 pb-[calc(var(--sab)+6.5rem)] md:pb-6 relative"
         >
             <div class="max-w-4xl mx-auto w-full">
 
@@ -687,7 +687,7 @@
 </div>
 
 {#if app.stravaChangesCount > 0}
-    <div in:waapiDropdownIn out:waapiScaleOut class="absolute bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] left-0 right-0 px-3 flex gap-3 z-[100] max-w-4xl mx-auto pointer-events-none">
+    <div in:waapiDropdownIn out:waapiScaleOut class="absolute bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] md:bottom-4 left-0 right-0 px-3 flex gap-3 z-[100] max-w-4xl mx-auto pointer-events-none">
         <div class="{app.lightMode ? 'bg-white/95 ring-slate-200/90 shadow-slate-900/10' : 'bg-[#121216]/95 ring-white/10 shadow-lg'} ring-1 px-5 py-3 rounded-xl flex-1 flex items-center justify-between shadow-2xl pointer-events-auto">
             <div class="flex flex-col">
                 <span class="text-[clamp(11px,2.5vw,12px)] font-medium {app.lightMode ? 'text-slate-500' : 'text-white/40'}">Nové konto</span>

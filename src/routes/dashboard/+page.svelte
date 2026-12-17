@@ -528,7 +528,7 @@
 <Header />
 
 {#if app.isResumeRefreshing}
-<div class="fixed left-1/2 -translate-x-1/2 z-[5600] pointer-events-none flex items-center gap-2 px-3.5 py-1.5 rounded-full {app.lightMode ? 'bg-white/95 text-zinc-800 ring-1 ring-black/10 shadow-md' : (app.amoledMode ? 'bg-[#18181b]/95 text-zinc-100 ring-1 ring-white/15 shadow-md' : 'bg-[#222222]/95 text-zinc-100 ring-1 ring-white/20 shadow-md')} anim-toast select-none" style="top: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 58px);">
+<div class="fixed left-1/2 md:left-[calc(50%+42px)] xl:left-[calc(50%+108px)] -translate-x-1/2 z-[5600] pointer-events-none flex items-center gap-2 px-3.5 py-1.5 rounded-full {app.lightMode ? 'bg-white/95 text-zinc-800 ring-1 ring-black/10 shadow-md' : (app.amoledMode ? 'bg-[#18181b]/95 text-zinc-100 ring-1 ring-white/15 shadow-md' : 'bg-[#222222]/95 text-zinc-100 ring-1 ring-white/20 shadow-md')} anim-toast select-none" style="top: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 58px);">
     <svg class="animate-spin w-3.5 h-3.5 text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3.5"></circle>
         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
@@ -538,7 +538,7 @@
 {/if}
 
 <main
-    class="w-full h-full flex flex-col relative overflow-hidden bg-[var(--app-bg)]"
+    class="w-full h-full flex flex-col relative overflow-hidden bg-[var(--app-bg)] {app.isKeyboardOpen ? '' : 'md:pl-[84px] xl:pl-[216px]'}"
 >
     <TabPager {views} {isSwipeBlocked}>
         {#if app.serverError}

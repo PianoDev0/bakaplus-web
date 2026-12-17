@@ -500,10 +500,10 @@
     class="col-start-1 row-start-1 w-full h-full flex flex-col {isThreadFullscreen || app.isKeyboardOpen
         ? 'overflow-hidden pb-0'
         : qero.isAuthenticated && isTabletUp
-          ? 'overflow-hidden pb-[calc(var(--sab)+4.5rem)]'
+          ? 'overflow-hidden pb-[calc(var(--sab)+4.5rem)] md:pb-0'
           : qero.isAuthenticated
-            ? 'overflow-hidden pb-[calc(var(--sab)+5rem)]'
-            : 'overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+5rem)]'} z-10"
+            ? 'overflow-hidden pb-[calc(var(--sab)+5rem)] md:pb-0'
+            : 'overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+5rem)] md:pb-6'} z-10"
     in:fly={{ x: 30 * app.slideDirection, duration: 350, opacity: 0 }}
     out:fly={{ x: -30 * app.slideDirection, duration: 350, opacity: 0 }}
 >

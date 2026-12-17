@@ -111,12 +111,16 @@
     );
 
     const navBtnBase =
-        'relative p-1.5 flex-1 flex flex-col items-center justify-center gap-1.5 transition-[transform,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 touch-manipulation [-webkit-tap-highlight-color:transparent]';
-    const navActive = 'text-indigo-500 scale-105';
+        'relative p-1.5 flex-1 md:flex-none flex flex-col xl:flex-row items-center justify-center xl:justify-start gap-1.5 xl:gap-3 md:min-h-[58px] xl:min-h-[44px] md:px-1.5 xl:px-3.5 md:py-2 md:rounded-2xl xl:rounded-xl transition-[transform,color,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 touch-manipulation [-webkit-tap-highlight-color:transparent]';
+    let navActive = $derived(
+        app.lightMode
+            ? 'text-indigo-600 scale-105 md:scale-100 md:bg-indigo-500/12 md:ring-1 md:ring-inset md:ring-indigo-500/20'
+            : 'text-indigo-400 scale-105 md:scale-100 md:bg-indigo-500/16 md:text-indigo-300 md:ring-1 md:ring-inset md:ring-indigo-400/25'
+    );
     let navIdle = $derived(
         app.lightMode
-            ? 'text-slate-400 [@media(hover:hover)]:hover:text-slate-600'
-            : 'text-zinc-500 [@media(hover:hover)]:hover:text-zinc-300'
+            ? 'text-slate-400 [@media(hover:hover)]:hover:text-slate-700 md:[@media(hover:hover)]:hover:bg-slate-900/[0.05]'
+            : 'text-zinc-500 [@media(hover:hover)]:hover:text-zinc-200 md:[@media(hover:hover)]:hover:bg-white/[0.06]'
     );
 
     type ActivePress = {
@@ -202,7 +206,7 @@
 
                 if (mode === 'instant' || e.pointerType === 'mouse') {
                     if (mode === 'instant' && e.pointerType !== 'mouse' && typeof window !== 'undefined') {
-                        if (e.clientX < 14 || e.clientX > window.innerWidth - 14) return;
+                        if (e.clientX < 8 || e.clientX > window.innerWidth - 8) return;
                     }
                     action();
                     return;
@@ -280,13 +284,18 @@
         aria-current={isActive ? 'page' : undefined}
         class="{navBtnBase} {isActive ? navActive : navIdle}"
     >
-        <div class="relative">
+        <div class="relative shrink-0">
             {@render iconRender(isActive)}
             {#if badgeCount > 0}
-                <span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-indigo-500 rounded-full border-2 border-[var(--app-bg)]"></span>
+                <span class="xl:hidden absolute -top-0.5 -right-0.5 w-2 h-2 bg-indigo-500 rounded-full border-2 border-[var(--app-bg)]"></span>
             {/if}
         </div>
-        <span class="text-[10px] font-black tracking-wider leading-none mt-0.5">{label}</span>
+        <span class="text-[10px] xl:text-[13.5px] font-black xl:font-bold tracking-wider xl:tracking-normal leading-none mt-0.5 xl:mt-0 truncate">{label}</span>
+        {#if badgeCount > 0}
+            <span class="hidden xl:inline-flex ml-auto min-w-[20px] h-[20px] px-1.5 rounded-full bg-indigo-500/20 text-indigo-400 text-[10.5px] font-black items-center justify-center shrink-0">
+                {badgeCount > 99 ? '99+' : badgeCount}
+            </span>
+        {/if}
     </button>
 {/snippet}
 
@@ -345,9 +354,8 @@
 
 <div
     aria-hidden={!isSubNavVisible}
-    class="subnav-shell fixed left-0 right-0 z-[4500] flex justify-center pointer-events-none"
+    class="subnav-shell fixed left-0 md:left-[84px] xl:left-[216px] right-0 z-[4500] flex justify-center pointer-events-none"
     class:is-visible={isSubNavVisible}
-    style="bottom: calc(var(--sab) + 5.5rem);"
 >
     <div class="{isSubNavVisible ? 'pointer-events-auto' : 'pointer-events-none'} w-[95vw] max-w-[28rem] rounded-[1.5rem] border {app.lightMode ? 'bg-[#e5e9f2] border-slate-300/80' : (app.amoledMode ? 'bg-[#121216] border-white/12' : 'bg-[var(--app-surface-sub)] border-white/15')}">
         <div class="p-1.5">
@@ -368,8 +376,7 @@
 </div>
 
 <nav
-    class="fixed bottom-0 left-0 right-0 pointer-events-auto {app.isKeyboardOpen ? 'hidden' : hideInChatThread ? 'hidden md:flex' : 'flex'} items-center justify-around z-[5000] min-h-[4.5rem] bg-[var(--app-bar-bg)] border-t border-[var(--app-border)]"
-    style="padding-bottom: calc(max(var(--sab), 0.35rem) + 0.35rem); padding-top: 0.25rem;"
+    class="nav-shell fixed bottom-0 left-0 right-0 md:right-auto md:w-[84px] xl:w-[216px] pointer-events-auto {app.isKeyboardOpen ? 'hidden' : hideInChatThread ? 'hidden md:flex' : 'flex'} items-center justify-around md:flex-col md:justify-center xl:justify-start md:items-stretch md:gap-2 xl:gap-1.5 md:px-2 xl:px-3 md:overflow-y-auto md:no-scrollbar z-[5000] min-h-[4.5rem] md:min-h-0 bg-[var(--app-bar-bg)] border-t md:border-t-0 md:border-r border-[var(--app-border)]"
 >
     {@render navBtn('dashboard', 'Přehled', 0, dashboardSvg)}
     {@render navBtn('marks', 'Známky', app.newMarksCount, marksSvg)}
@@ -381,25 +388,32 @@
         {...press(() => selectMainTab('chat'), 'instant')}
         aria-current={isChatActive ? 'page' : undefined}
         aria-label="Chat"
-        class="relative flex-1 flex flex-col items-center justify-center -mt-3 transition-transform duration-150 active:scale-95 touch-manipulation [-webkit-tap-highlight-color:transparent]"
+        class="relative flex-1 md:flex-none flex flex-col xl:flex-row items-center justify-center xl:justify-start gap-1 md:gap-1.5 xl:gap-3 -mt-3 md:mt-0 md:min-h-[58px] xl:min-h-[44px] md:px-1.5 xl:px-3.5 md:py-2 md:rounded-2xl xl:rounded-xl transition-[transform,color,background-color] duration-150 active:scale-95 touch-manipulation [-webkit-tap-highlight-color:transparent] {isChatActive ? 'md:bg-indigo-500/15 md:text-indigo-400 md:ring-1 md:ring-inset md:ring-indigo-400/25' : navIdle}"
     >
         <div
-            class="relative w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-[transform,background-color,color] duration-150 {isChatActive
-                ? 'bg-indigo-600 text-white shadow-indigo-600/35 ring-2 ring-indigo-400/50 scale-105'
+            class="relative shrink-0 flex items-center justify-center transition-[transform,background-color,color] duration-150 max-md:w-12 max-md:h-12 max-md:rounded-2xl max-md:shadow-lg {isChatActive
+                ? 'max-md:bg-indigo-600 max-md:text-white max-md:shadow-indigo-600/35 max-md:ring-2 max-md:ring-indigo-400/50 max-md:scale-105'
                 : app.lightMode
-                  ? 'bg-white text-indigo-600 ring-1 ring-inset ring-slate-200 shadow-slate-900/10 hover:bg-indigo-50'
-                  : 'bg-[#1c1c24] text-indigo-400 ring-1 ring-inset ring-white/15 shadow-black/50 hover:bg-[#242430]'}"
+                  ? 'max-md:bg-white max-md:text-indigo-600 max-md:ring-1 max-md:ring-inset max-md:ring-slate-200 max-md:shadow-slate-900/10 max-md:hover:bg-indigo-50'
+                  : 'max-md:bg-[#1c1c24] max-md:text-indigo-400 max-md:ring-1 max-md:ring-inset max-md:ring-white/15 max-md:shadow-black/50 max-md:hover:bg-[#242430]'}"
         >
-            <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill={isChatActive ? 'currentColor' : 'none'} stroke="currentColor" stroke-width={isChatActive ? '1.8' : '2.2'} stroke-linecap="round" stroke-linejoin="round">
+            <svg class="w-[21px] h-[21px] md:w-5 md:h-5" viewBox="0 0 24 24" fill={isChatActive ? 'currentColor' : 'none'} stroke="currentColor" stroke-width={isChatActive ? '1.8' : '2.2'} stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             </svg>
             {#if chatBadge > 0}
-                <span class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center border-2 border-[var(--app-bg)] shadow-xs">
+                <span class="xl:hidden absolute -top-1.5 -right-1.5 md:-top-1 md:-right-1.5 min-w-[18px] h-[18px] md:min-w-[16px] md:h-[16px] px-1 rounded-full bg-red-500 text-white text-[10px] md:text-[9px] font-black flex items-center justify-center border-2 border-[var(--app-bg)] shadow-xs">
                     {chatBadge > 99 ? '99+' : chatBadge}
                 </span>
             {/if}
         </div>
-        <span class="text-[10px] font-black tracking-wider leading-none mt-1 {isChatActive ? 'text-indigo-500' : navIdle}">Chat</span>
+        <span class="text-[10px] xl:text-[13.5px] font-black xl:font-bold tracking-wider xl:tracking-normal leading-none mt-0.5 xl:mt-0 {isChatActive ? 'text-indigo-500 md:text-current' : 'md:text-current'}">Chat</span>
+        {#if chatBadge > 0}
+            <span class="hidden xl:inline-flex ml-auto min-w-[20px] h-[20px] px-1.5 rounded-full bg-red-500 text-white text-[10.5px] font-black items-center justify-center shrink-0">
+                {chatBadge > 99 ? '99+' : chatBadge}
+            </span>
+        {:else}
+            <span class="hidden xl:inline-flex ml-auto px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-400 ring-1 ring-inset ring-amber-500/30 shrink-0">BETA</span>
+        {/if}
     </button>
     {/if}
 
@@ -408,7 +422,12 @@
 </nav>
 
 <style>
+    .nav-shell {
+        padding-bottom: calc(max(var(--sab), 0.35rem) + 0.35rem);
+        padding-top: 0.25rem;
+    }
     .subnav-shell {
+        bottom: calc(var(--sab) + 5.5rem);
         will-change: transform, opacity;
         backface-visibility: hidden;
         visibility: hidden;
@@ -424,5 +443,33 @@
         opacity: 1;
         transform: translate3d(0, 0, 0);
         transition-delay: 0s;
+    }
+    @media (min-width: 768px) {
+        .nav-shell {
+            top: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 1px);
+            padding-top: 1rem;
+            padding-bottom: max(var(--sab), 1rem);
+            padding-left: max(0.5rem, env(safe-area-inset-left, 0px));
+        }
+        .subnav-shell {
+            bottom: calc(max(var(--sab), 0px) + 1rem);
+        }
+    }
+    @media (min-width: 768px) and (max-height: 520px) {
+        .nav-shell {
+            justify-content: flex-start;
+            gap: 0.25rem;
+            padding-top: 0.35rem;
+            padding-bottom: max(var(--sab), 0.35rem);
+        }
+        .nav-shell :global([data-subnav-btn]) {
+            min-height: 42px;
+            padding-top: 0.25rem;
+            padding-bottom: 0.25rem;
+            gap: 0.15rem;
+        }
+        .subnav-shell {
+            bottom: calc(max(var(--sab), 0px) + 0.5rem);
+        }
     }
 </style>

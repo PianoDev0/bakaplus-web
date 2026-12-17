@@ -181,7 +181,7 @@
 </style>
 
 <div class="w-full h-full relative overflow-hidden">
-    <div class="menu-layer menu-layer-main {layerClass('main')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+4.85rem)]">
+    <div class="menu-layer menu-layer-main {layerClass('main')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+4.85rem)] md:pb-6">
         <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
         <div class="px-3 w-full max-w-4xl mx-auto flex-1">
             <div class="flex flex-col w-full pb-1 space-y-3">
@@ -322,7 +322,7 @@
         </div>
     </div>
 
-    <div class="menu-layer {layerClass('settings')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)]">
+    <div class="menu-layer {layerClass('settings')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)] md:pb-6">
         <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
         <div class="px-3 w-full max-w-4xl mx-auto flex-1">
             {#if lazy.has('settings')}
@@ -332,7 +332,7 @@
     </div>
 
     {#if app.hasLinkedSchoolAccount}
-        <div class="menu-layer {layerClass('komens')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)]">
+        <div class="menu-layer {layerClass('komens')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)] md:pb-24">
             <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
             <div class="px-3 w-full max-w-4xl mx-auto flex-1">
                 {#if lazy.has('komens')}
@@ -341,7 +341,7 @@
             </div>
         </div>
 
-        <div class="menu-layer {layerClass('history')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)]">
+        <div class="menu-layer {layerClass('history')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)] md:pb-6">
             <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
             <div class="px-3 w-full max-w-4xl mx-auto flex-1">
                 {#if lazy.has('history')}
@@ -350,7 +350,7 @@
             </div>
         </div>
 
-        <div class="menu-layer {layerClass('absence')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)]">
+        <div class="menu-layer {layerClass('absence')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)] md:pb-24">
             <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
             <div class="px-3 w-full max-w-4xl mx-auto flex-1">
                 {#if lazy.has('absence')}
@@ -359,7 +359,7 @@
             </div>
         </div>
 
-        <div class="menu-layer {layerClass('measures')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)]">
+        <div class="menu-layer {layerClass('measures')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)] md:pb-6">
             <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
             <div class="px-3 w-full max-w-4xl mx-auto flex-1">
                 {#if lazy.has('measures')}
@@ -369,7 +369,7 @@
         </div>
 
         {#if app.canExcuse}
-            <div class="menu-layer {layerClass('omluvenky')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)]">
+            <div class="menu-layer {layerClass('omluvenky')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)] md:pb-24">
                 <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
                 <div class="px-3 w-full max-w-4xl mx-auto flex-1">
                     {#if lazy.has('omluvenky')}
@@ -381,7 +381,7 @@
     {/if}
 
     {#if !app.isGuest}
-        <div class="menu-layer {layerClass('transit')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)]">
+        <div class="menu-layer {layerClass('transit')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)] md:pb-6">
             <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
             <div class="px-3 w-full max-w-4xl mx-auto flex-1">
                 {#if lazy.has('transit')}

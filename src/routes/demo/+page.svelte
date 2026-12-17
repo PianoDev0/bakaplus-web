@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onDestroy, onMount } from 'svelte';
+    import { goto } from '$app/navigation';
     import { app } from '$lib/store.svelte';
     import { qero } from '$lib/qero/qero.svelte';
     import { haptic } from '$lib/animationEngine';
@@ -402,8 +403,9 @@
         });
 
         overrideAppMethod('logoutCentralAccount', async () => {
+            haptic('light');
             app.showAccountSwitcher = false;
-            app.addToast('Jsi v ukázkovém režimu (demo)', 'info');
+            await goto('/download');
         });
 
         overrideAppMethod('addAnotherCentralAccount', () => {
@@ -799,7 +801,7 @@
 {/if}
 
 <main
-    class="fixed inset-0 w-full h-[100dvh] flex flex-col overflow-hidden overscroll-none bg-[var(--app-bg)]"
+    class="fixed inset-0 w-full h-[100dvh] flex flex-col overflow-hidden overscroll-none bg-[var(--app-bg)] {app.isKeyboardOpen ? '' : 'md:pl-[84px] xl:pl-[216px]'}"
 >
     <TabPager {views} {isSwipeBlocked} />
 </main>

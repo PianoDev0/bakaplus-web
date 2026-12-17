@@ -197,7 +197,7 @@
     }
 </script>
 
-<div class="col-start-1 row-start-1 w-full h-full flex flex-col max-w-4xl mx-auto overflow-hidden z-10">
+<div class="dashboard-shell col-start-1 row-start-1 w-full h-full flex flex-col max-w-4xl mx-auto overflow-hidden z-10">
     <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.75rem);"></div>
 
     {#if !app.loading && app.centralUser && !app.centralUser.emailVerified && !dismissVerifyBanner}
@@ -225,7 +225,7 @@
     {/if}
 
     {#if !app.loading && !app.hasLinkedSchoolAccount}
-        <div class="px-3 flex-1 overflow-y-auto no-scrollbar pb-[calc(max(4.5rem,var(--sab)+3.65rem)+1rem)]">
+        <div class="px-3 flex-1 overflow-y-auto no-scrollbar pb-[calc(max(4.5rem,var(--sab)+3.65rem)+1rem)] md:pb-6">
             <div class="max-w-xl mx-auto py-3 space-y-4">
                 <div class="surface-card rounded-2xl p-5 sm:p-6 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90' : 'ring-white/10'}">
                     <div class="flex items-start justify-between gap-3">
@@ -328,7 +328,7 @@
             </div>
         </div>
     {:else}
-    <div class="px-3 flex flex-col md:flex-row flex-1 min-h-0 gap-2.5 md:gap-4 w-full" style="padding-bottom: calc(max(4.5rem, var(--sab) + 3.65rem) + 0.5rem);">
+    <div class="px-3 flex flex-col md:flex-row flex-1 min-h-0 gap-2.5 md:gap-4 w-full pb-[calc(max(4.5rem,var(--sab)+3.65rem)+0.5rem)] md:pb-4">
         <div class="flex-1 flex flex-col min-w-0 min-h-0 gap-2">
 
             {#if app.loading && (!app.data || !app.displayDays || app.displayDays.length === 0)}
@@ -379,9 +379,9 @@
                 </div>
             {/if}
 
-            <div class="flex-1 min-w-0 min-h-0 overflow-hidden {app.lightMode ? 'bg-white ring-slate-200/90 shadow-[0_4px_16px_rgba(15,23,42,0.04)]' : 'bg-zinc-900/40 ring-white/20 shadow-sm'} rounded-xl ring-1 ring-inset flex relative p-1.5 gap-1.5">
+            <div class="timetable-card flex-1 min-w-0 min-h-0 overflow-hidden {app.lightMode ? 'bg-white ring-slate-200/90 shadow-[0_4px_16px_rgba(15,23,42,0.04)]' : 'bg-zinc-900/40 ring-white/20 shadow-sm'} rounded-xl ring-1 ring-inset flex relative p-1.5 gap-1.5">
 
-                <div class="w-10 shrink-0 flex flex-col gap-1.5 h-full z-10">
+                <div class="timetable-days-col w-10 shrink-0 flex flex-col gap-1.5 h-full z-10">
                     {#if showTimetableSkeleton}
                         {#each ['Po', 'Út', 'St', 'Čt', 'Pá'] as dayName}
                             <div class="w-full flex-1 min-h-0 flex flex-col items-center justify-center rounded-xl {app.lightMode ? 'bg-slate-100/90 text-slate-600 border border-slate-200/80' : 'bg-black/20 text-white/60 border border-white/10'}">
@@ -415,12 +415,14 @@
                     id="timetable-wrapper"
                     onwheel={(e) => {
                         const el = e.currentTarget;
-                        if (el.scrollWidth > el.clientWidth && e.deltaX === 0 && e.deltaY !== 0) {
+                        const card = el.parentElement;
+                        const cardScrollsY = Boolean(card && card.scrollHeight > card.clientHeight + 2);
+                        if (!cardScrollsY && el.scrollWidth > el.clientWidth && e.deltaX === 0 && e.deltaY !== 0) {
                             el.scrollLeft += e.deltaY;
                             e.preventDefault();
                         }
                     }}
-                    class="flex-1 h-full overflow-x-auto overflow-y-hidden no-scrollbar relative rounded-xl -mr-1.5 pr-1.5"
+                    class="timetable-scroll-wrap flex-1 h-full overflow-x-auto overflow-y-hidden no-scrollbar relative rounded-xl -mr-1.5 pr-1.5"
                 >
                     <div id="timetable-capture-area" class="flex flex-col gap-1.5 h-full w-max min-w-full {showTimetableSkeleton ? 'skeleton-group' : ''}">
                         {#if showTimetableSkeleton}
@@ -536,16 +538,16 @@
         <div
             role="region"
             aria-label="Přehled průměru a úkolů"
-            class="flex flex-col gap-2 shrink-0 w-full md:w-44 lg:w-52"
+            class="dashboard-stats-col flex flex-col gap-2 shrink-0 w-full md:w-44 lg:w-52 md:overflow-y-auto md:no-scrollbar md:min-h-0"
         >
             {#if (app.loading && (!app.data || !app.data.marks || !app.data.homeworksList)) || !app.data || !app.data.marks}
                 <div class="grid {isTransitActive ? 'grid-cols-3 gap-1.5' : 'grid-cols-2 gap-2'} md:flex md:flex-col md:gap-2 md:flex-1">
                     <div class="surface-card {isTransitActive ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0">
-                        <p class="{isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Průměr</p>
+                        <p class="stat-label {isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Průměr</p>
                         <div class="h-4 md:h-[42px] w-10 md:w-24 rounded-md md:rounded-lg skeleton border-0 md:mt-2 relative z-10 shrink-0"></div>
                     </div>
                     <div class="surface-card {isTransitActive ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0">
-                        <p class="{isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Úkoly</p>
+                        <p class="stat-label {isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Úkoly</p>
                         <div class="h-4 md:h-[42px] w-8 md:w-16 rounded-md md:rounded-lg skeleton border-0 md:mt-2 relative z-10 shrink-0"></div>
                     </div>
                     {#if isTransitActive}
@@ -555,11 +557,11 @@
                             onclick={() => { haptic('light'); app.showTransitModal = true; app.fetchTransitConnections(); }}
                             class="surface-card px-2.5 h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95"
                         >
-                            <p class="text-[11.5px] sm:text-[12.5px] md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 truncate">
+                            <p class="stat-label text-[11.5px] sm:text-[12.5px] md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 truncate">
                                 <span class="md:hidden">{app.transitMode === 'morning' ? 'Ráno' : 'Domů'}</span>
                                 <span class="hidden md:inline">{app.transitMode === 'morning' ? 'Do školy' : 'Domů'}</span>
                             </p>
-                            <p class="text-[15px] sm:text-[17px] md:text-[clamp(24px,2.2vw,34px)] font-bold text-sky-400 tracking-tight shrink-0">
+                            <p class="stat-value text-[15px] sm:text-[17px] md:text-[clamp(24px,2.2vw,34px)] font-bold text-sky-400 tracking-tight shrink-0">
                                 {nextBus ? formatBusTime(nextBus.firstBoardTime || nextBus.startTime) : '--:--'}
                             </p>
                         </button>
@@ -573,13 +575,13 @@
                 <div class="grid {isTransitActive ? 'grid-cols-3 gap-1.5' : 'grid-cols-2 gap-2'} md:flex md:flex-col md:gap-2 md:flex-1">
                     <button onclick={() => { if(app.isPrivacyBlurred) { haptic('light'); app.isPrivacyBlurred = false; } else app.switchTab('marks'); }} class="surface-card {isTransitActive ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl relative flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95">
                         {#if app.newMarksCount > 0}<span class="absolute top-1.5 md:top-4 right-1.5 md:right-4 h-1.5 w-1.5 md:h-2 md:w-2 bg-indigo-500 rounded-full"></span>{/if}
-                        <p class="{isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Průměr</p>
-                        <p class="{isTransitActive ? 'text-[15px] sm:text-[17px]' : 'text-[19px]'} md:text-[clamp(26px,2.5vw,38px)] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'} tracking-tight shrink-0 {app.isPrivacyBlurred ? 'blur-md opacity-30 select-none' : ''} relative z-10">{app.totalAverage}</p>
+                        <p class="stat-label {isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Průměr</p>
+                        <p class="stat-value {isTransitActive ? 'text-[15px] sm:text-[17px]' : 'text-[19px]'} md:text-[clamp(26px,2.5vw,38px)] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'} tracking-tight shrink-0 {app.isPrivacyBlurred ? 'blur-md opacity-30 select-none' : ''} relative z-10">{app.totalAverage}</p>
                     </button>
 
                     <button class="surface-card {isTransitActive ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95" onclick={() => { app.homeworksTab = 'pending'; app.switchTab('homeworks'); }}>
-                        <p class="{isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Úkoly</p>
-                        <p class="{isTransitActive ? 'text-[15px] sm:text-[17px]' : 'text-[19px]'} md:text-[clamp(26px,2.5vw,38px)] font-bold {app.uncompletedHomeworks.length > 0 ? 'text-red-500' : (app.lightMode ? 'text-slate-900' : 'text-white')} tracking-tight shrink-0 relative z-10">{app.uncompletedHomeworks.length}</p>
+                        <p class="stat-label {isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Úkoly</p>
+                        <p class="stat-value {isTransitActive ? 'text-[15px] sm:text-[17px]' : 'text-[19px]'} md:text-[clamp(26px,2.5vw,38px)] font-bold {app.uncompletedHomeworks.length > 0 ? 'text-red-500' : (app.lightMode ? 'text-slate-900' : 'text-white')} tracking-tight shrink-0 relative z-10">{app.uncompletedHomeworks.length}</p>
                     </button>
 
                     {#if isTransitActive}
@@ -589,21 +591,21 @@
                             onclick={() => { haptic('light'); app.showTransitModal = true; app.fetchTransitConnections(); }}
                             class="surface-card px-2.5 h-[44px] md:h-auto md:p-5 rounded-xl relative flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95"
                         >
-                            <span class="hidden md:inline-flex absolute top-3.5 right-3.5 text-sky-400 opacity-85">
+                            <span class="stat-bus-extra hidden md:inline-flex absolute top-3.5 right-3.5 text-sky-400 opacity-85">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
                             </span>
-                            <p class="text-[11.5px] sm:text-[12.5px] md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1 relative z-10 truncate">
+                            <p class="stat-label text-[11.5px] sm:text-[12.5px] md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1 relative z-10 truncate">
                                 <span class="md:hidden">{app.transitMode === 'morning' ? 'Ráno' : 'Domů'}</span>
                                 <span class="hidden md:inline">{app.transitMode === 'morning' ? 'Do školy' : 'Domů'}</span>
                             </p>
                             {#if app.transitLoading && !nextBus}
                                 <div class="h-4 md:h-8 w-10 md:w-14 rounded-md md:rounded-lg skeleton border-0 md:my-0.5 relative z-10 shrink-0"></div>
                             {:else}
-                                <p class="text-[15px] sm:text-[17px] md:text-[clamp(24px,2.3vw,34px)] font-bold text-sky-400 tracking-tight relative z-10 shrink-0">
+                                <p class="stat-value text-[15px] sm:text-[17px] md:text-[clamp(24px,2.3vw,34px)] font-bold text-sky-400 tracking-tight relative z-10 shrink-0">
                                     {nextBus ? formatBusTime(nextBus.firstBoardTime || nextBus.startTime) : '--:--'}
                                 </p>
                                 {#if nextBus?.summaryLines?.[0]}
-                                    <span class="hidden md:inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-black {app.lightMode ? 'bg-sky-500/12 text-sky-700' : 'bg-sky-500/15 text-sky-300'}">{nextBus.summaryLines[0]}</span>
+                                    <span class="stat-bus-extra hidden md:inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-black {app.lightMode ? 'bg-sky-500/12 text-sky-700' : 'bg-sky-500/15 text-sky-300'}">{nextBus.summaryLines[0]}</span>
                                 {/if}
                             {/if}
                         </button>
@@ -645,3 +647,50 @@
     </div>
     {/if}
 </div>
+
+<style>
+    @media (max-height: 540px) {
+        .timetable-card {
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+            align-items: flex-start;
+            scrollbar-width: none;
+        }
+        .timetable-card::-webkit-scrollbar {
+            display: none;
+        }
+        .timetable-days-col,
+        .timetable-scroll-wrap {
+            height: 370px;
+            flex-shrink: 0;
+        }
+    }
+    @media (min-width: 768px) and (max-height: 540px) {
+        .dashboard-stats-col {
+            gap: 0.35rem;
+        }
+        .dashboard-stats-col .surface-card {
+            padding: 0.45rem 0.7rem;
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 38px;
+            height: 38px;
+        }
+        .dashboard-stats-col .stat-label {
+            margin-bottom: 0;
+            font-size: 0.75rem;
+        }
+        .dashboard-stats-col .stat-value {
+            font-size: 1.05rem;
+            line-height: 1.1;
+        }
+        .dashboard-stats-col .stat-bus-extra {
+            display: none;
+        }
+        .dashboard-stats-col .btn {
+            height: 34px;
+            min-height: 34px;
+        }
+    }
+</style>

@@ -5111,25 +5111,25 @@ export class AppStore {
             if (hour.change) {
                 if (this.lightMode) {
                     return hour.recorded
-                        ? 'bg-rose-500/12 ring-2 ring-inset ring-indigo-500/50 text-rose-700 shadow-xs'
+                        ? 'bg-rose-500/12 ring-2 ring-inset ring-sky-500/55 text-rose-700 shadow-xs'
                         : 'bg-rose-500/12 ring-1 ring-inset ring-rose-500/30 text-rose-700 shadow-xs';
                 }
                 return hour.recorded
-                    ? 'bg-red-500/20 ring-2 ring-inset ring-indigo-500/60 text-red-400 shadow-sm'
+                    ? 'bg-red-500/20 ring-2 ring-inset ring-sky-400/60 text-red-400 shadow-sm'
                     : 'bg-red-500/20 ring-1 ring-inset ring-red-500/40 text-red-400 shadow-sm';
             }
             if (this.lightMode) {
                 return hour.recorded
-                    ? 'bg-indigo-500/10 ring-1 ring-inset ring-indigo-500/25 text-indigo-700 shadow-xs'
+                    ? 'bg-sky-500/12 ring-1 ring-inset ring-sky-500/30 text-sky-800 shadow-xs'
                     : 'bg-slate-100/90 ring-1 ring-inset ring-slate-200/90 text-slate-800 shadow-xs';
             }
             if (this.amoledMode) {
                 return hour.recorded
-                    ? 'bg-indigo-500/20 ring-1 ring-inset ring-indigo-500/40 text-indigo-400 shadow-sm'
+                    ? 'bg-sky-400/14 ring-1 ring-inset ring-sky-400/35 text-sky-300 shadow-sm'
                     : 'bg-white/5 ring-1 ring-inset ring-white/10 shadow-sm';
             }
             return hour.recorded
-                ? 'bg-indigo-500/25 ring-1 ring-inset ring-indigo-400/50 text-indigo-300 shadow-sm'
+                ? 'bg-sky-400/18 ring-1 ring-inset ring-sky-300/40 text-sky-200 shadow-sm'
                 : 'bg-[#242424] ring-1 ring-inset ring-white/15 text-white/95 shadow-sm';
         }
 
