@@ -3,18 +3,8 @@
     import { qero } from '$lib/qero/qero.svelte';
     import { DID_YOU_KNOW_TIPS } from '$lib/data/tips';
 
-    import MenuSettings from './menu/MenuSettings.svelte';
-    import MenuKomens from './menu/MenuKomens.svelte';
-    import MenuHistory from './menu/MenuHistory.svelte';
-    import MenuAbsence from './menu/MenuAbsence.svelte';
-    import MenuMeasures from './menu/MenuMeasures.svelte';
-    import MenuOmluvenky from './menu/MenuOmluvenky.svelte';
-    import MenuTransit from './menu/MenuTransit.svelte';
-    import StravaView from './menu/StravaView.svelte';
-    import ChatView from './Chat.svelte';
-
     import { haptic } from '$lib/animationEngine';
-    import { LazyViews } from '$lib/navigation/lazyViews.svelte';
+    import { LazyViews, type ViewSource } from '$lib/navigation/lazyViews.svelte';
 
     interface MenuItem {
         id: string;
@@ -126,7 +116,20 @@
 
     let items = $derived(menuItems.filter((item) => !item.visible || item.visible()));
 
+    const menuSubViews: Record<string, ViewSource> = {
+        settings: { loader: () => import('./menu/MenuSettings.svelte') },
+        komens: { loader: () => import('./menu/MenuKomens.svelte') },
+        history: { loader: () => import('./menu/MenuHistory.svelte') },
+        absence: { loader: () => import('./menu/MenuAbsence.svelte') },
+        measures: { loader: () => import('./menu/MenuMeasures.svelte') },
+        omluvenky: { loader: () => import('./menu/MenuOmluvenky.svelte') },
+        transit: { loader: () => import('./menu/MenuTransit.svelte') },
+        strava: { loader: () => import('./menu/StravaView.svelte') },
+        chat: { loader: () => import('./Chat.svelte') }
+    };
+
     const lazy = new LazyViews({
+        views: menuSubViews,
         active: () => app.menuView,
         warm: () => {
             const list = ['settings', 'komens', 'absence', 'history', 'measures', 'transit', 'strava'];
@@ -135,7 +138,6 @@
             return list;
         },
         initial: 'main',
-        persistent: ['settings', 'transit', 'strava', 'chat'],
         enabled: () => app.activeTab === 'menu'
     });
 
@@ -208,6 +210,7 @@
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full">
                             {#each items as item (item.id)}
                                 <button
+                                    onpointerdown={() => { lazy.mount(item.id); }}
                                     onclick={() => selectMenu(item.id, item.prefetch)}
                                     class="surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 flex flex-col justify-center text-left ring-1 ring-inset group min-h-[84px] overflow-hidden touch-manipulation [-webkit-tap-highlight-color:transparent]"
                                 >
@@ -232,6 +235,7 @@
                         <div class="shrink-0 flex flex-col">
                             <h2 class="text-[11.5px] font-semibold text-white/40 px-1 mb-1.5 shrink-0">Aplikace</h2>
                             <button
+                                onpointerdown={() => { lazy.mount('settings'); }}
                                 onclick={() => selectMenu('settings')}
                                 class="w-full surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 text-left ring-1 ring-inset group flex items-center gap-3 overflow-hidden shrink-0 touch-manipulation [-webkit-tap-highlight-color:transparent]"
                             >
@@ -324,8 +328,9 @@
     <div class="menu-layer {layerClass('settings')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)] md:pb-6">
         <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
         <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-            {#if lazy.has('settings')}
-                <MenuSettings />
+            {#if lazy.has('settings') && lazy.component('settings')}
+                {@const SettingsComp = lazy.component('settings')!}
+                <SettingsComp />
             {/if}
         </div>
     </div>
@@ -334,8 +339,9 @@
         <div class="menu-layer {layerClass('komens')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)] md:pb-24">
             <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
             <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                {#if lazy.has('komens')}
-                    <MenuKomens />
+                {#if lazy.has('komens') && lazy.component('komens')}
+                    {@const KomensComp = lazy.component('komens')!}
+                    <KomensComp />
                 {/if}
             </div>
         </div>
@@ -343,8 +349,9 @@
         <div class="menu-layer {layerClass('history')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)] md:pb-6">
             <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
             <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                {#if lazy.has('history')}
-                    <MenuHistory />
+                {#if lazy.has('history') && lazy.component('history')}
+                    {@const HistoryComp = lazy.component('history')!}
+                    <HistoryComp />
                 {/if}
             </div>
         </div>
@@ -352,8 +359,9 @@
         <div class="menu-layer {layerClass('absence')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)] md:pb-24">
             <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
             <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                {#if lazy.has('absence')}
-                    <MenuAbsence />
+                {#if lazy.has('absence') && lazy.component('absence')}
+                    {@const AbsenceComp = lazy.component('absence')!}
+                    <AbsenceComp />
                 {/if}
             </div>
         </div>
@@ -361,8 +369,9 @@
         <div class="menu-layer {layerClass('measures')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)] md:pb-6">
             <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
             <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                {#if lazy.has('measures')}
-                    <MenuMeasures />
+                {#if lazy.has('measures') && lazy.component('measures')}
+                    {@const MeasuresComp = lazy.component('measures')!}
+                    <MeasuresComp />
                 {/if}
             </div>
         </div>
@@ -371,8 +380,9 @@
             <div class="menu-layer {layerClass('omluvenky')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)] md:pb-24">
                 <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
                 <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                    {#if lazy.has('omluvenky')}
-                        <MenuOmluvenky />
+                    {#if lazy.has('omluvenky') && lazy.component('omluvenky')}
+                        {@const OmluvenkyComp = lazy.component('omluvenky')!}
+                        <OmluvenkyComp />
                     {/if}
                 </div>
             </div>
@@ -383,23 +393,26 @@
         <div class="menu-layer {layerClass('transit')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)] md:pb-6">
             <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
             <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                {#if lazy.has('transit')}
-                    <MenuTransit />
+                {#if lazy.has('transit') && lazy.component('transit')}
+                    {@const TransitComp = lazy.component('transit')!}
+                    <TransitComp />
                 {/if}
             </div>
         </div>
 
         <div class="menu-layer {layerClass('strava')}">
-            {#if lazy.has('strava')}
-                <StravaView />
+            {#if lazy.has('strava') && lazy.component('strava')}
+                {@const StravaComp = lazy.component('strava')!}
+                <StravaComp />
             {/if}
         </div>
     {/if}
 
     {#if app.showChatInMenu}
         <div class="menu-layer {layerClass('chat')}">
-            {#if lazy.has('chat')}
-                <ChatView />
+            {#if lazy.has('chat') && lazy.component('chat')}
+                {@const ChatComp = lazy.component('chat')!}
+                <ChatComp />
             {/if}
         </div>
     {/if}

@@ -3,6 +3,8 @@
     import { goto } from '$app/navigation';
     import { app, API_BASE } from '$lib/store.svelte';
     import { qero } from '$lib/qero/qero.svelte';
+    import { scheduleAfterAnimation } from '$lib/animationEngine';
+    import type { ViewSource } from '$lib/navigation/lazyViews.svelte';
 
     import TabPager from '$lib/navigation/TabPager.svelte';
     import Toasts from '$lib/components/Toasts.svelte';
@@ -11,17 +13,13 @@
     import Modals from '$lib/components/modals/Modals.svelte';
 
     import DashboardView from '$lib/views/Dashboard.svelte';
-    import MarksView from '$lib/views/Marks.svelte';
-    import ChatView from '$lib/views/Chat.svelte';
-    import HomeworksView from '$lib/views/Homeworks.svelte';
-    import MenuView from '$lib/views/Menu.svelte';
 
-    const views = {
+    const views: Record<string, ViewSource> = {
         dashboard: DashboardView,
-        marks: MarksView,
-        chat: ChatView,
-        homeworks: HomeworksView,
-        menu: MenuView
+        marks: { loader: () => import('$lib/views/Marks.svelte') },
+        chat: { loader: () => import('$lib/views/Chat.svelte') },
+        homeworks: { loader: () => import('$lib/views/Homeworks.svelte') },
+        menu: { loader: () => import('$lib/views/Menu.svelte') }
     };
 
     const isSwipeBlocked = () =>
@@ -60,8 +58,15 @@
     $effect(() => {
         if (!app.isChatAccessible || app.isGuest) return;
         const uid = app.centralUser?.id;
-        if (uid) {
+        if (!uid) return;
+        if (app.isChatViewOpen) {
             void qero.syncStudentUser(uid);
+        } else {
+            scheduleAfterAnimation(() => {
+                if (app.isChatAccessible && !app.isGuest && app.centralUser?.id === uid) {
+                    void qero.syncStudentUser(uid);
+                }
+            }, 450);
         }
     });
 
@@ -100,10 +105,18 @@
         });
         if (app.refreshChatAvailability()) {
             qero.setToastHandler((msg, type) => app.addToast(msg, type));
-            qero.init();
+            if (app.isChatViewOpen) {
+                qero.init();
+            } else {
+                scheduleAfterAnimation(() => {
+                    if (app.isChatAccessible) qero.init();
+                }, 350);
+            }
         }
 
-        app.checkForUpdates();
+        scheduleAfterAnimation(() => {
+            app.checkForUpdates();
+        }, 1600);
         (window as any).onUpdateProgress = (percent: number, status: string) => {
             app.updateProgress = percent;
             if (status) app.updateStatus = status;

@@ -2,14 +2,42 @@
     import { app, type ContextMenuItem } from '$lib/store.svelte';
     import { qero } from '$lib/qero/qero.svelte';
     import type { QeroChat, QeroContact } from '$lib/qero/types';
+    import { untrack, type Component } from 'svelte';
     import { fly } from 'svelte/transition';
     import { haptic, waapiFade } from '$lib/animationEngine';
     import { longPress } from '$lib/longPress';
-    import QeroAuthCard from '$lib/components/chat/QeroAuthCard.svelte';
-    import QeroChatThread from '$lib/components/chat/QeroChatThread.svelte';
-    import QeroFriendsPanel from '$lib/components/chat/QeroFriendsPanel.svelte';
     import QeroPoweredBadge from '$lib/components/chat/QeroPoweredBadge.svelte';
     import { initials, isHttpUrl, statusColorClass, statusLabel } from '$lib/components/chat/qeroUtils';
+
+    type ChatSubKey = 'auth' | 'thread' | 'friends';
+    const chatSubLoaders: Record<ChatSubKey, () => Promise<{ default: Component<any> }>> = {
+        auth: () => import('$lib/components/chat/QeroAuthCard.svelte'),
+        thread: () => import('$lib/components/chat/QeroChatThread.svelte'),
+        friends: () => import('$lib/components/chat/QeroFriendsPanel.svelte')
+    };
+    let chatSubs = $state.raw<Partial<Record<ChatSubKey, Component<any>>>>({});
+    const chatSubPending = new Set<ChatSubKey>();
+
+    function ensureChatSub(key: ChatSubKey) {
+        if (untrack(() => chatSubs[key]) || chatSubPending.has(key)) return;
+        chatSubPending.add(key);
+        chatSubLoaders[key]()
+            .then((mod) => {
+                if (mod?.default) chatSubs = { ...chatSubs, [key]: mod.default };
+            })
+            .catch(() => {})
+            .finally(() => {
+                chatSubPending.delete(key);
+            });
+    }
+
+    $effect(() => {
+        if (!qero.initializing) {
+            if (!qero.isAuthenticated) ensureChatSub('auth');
+            else if (qero.showFriendsPanel) ensureChatSub('friends');
+            else if (qero.activeChat) ensureChatSub('thread');
+        }
+    });
 
     const chatsByContact = $derived.by(() => {
         const map = new Map<string, QeroChat[]>();
@@ -570,7 +598,12 @@
             </div>
         {:else if !qero.isAuthenticated}
             <div class="my-auto py-1 sm:py-5">
-                <QeroAuthCard />
+                {#if chatSubs.auth}
+                    {@const AuthCard = chatSubs.auth}
+                    <AuthCard />
+                {:else}
+                    <div class="h-64 rounded-3xl skeleton bg-[var(--app-surface)] max-w-md mx-auto"></div>
+                {/if}
             </div>
         {:else}
             <div class="flex-1 min-h-0 flex flex-col">
@@ -623,11 +656,17 @@
                                 </div>
                                 <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar p-4">
                                     <div class="max-w-2xl mx-auto">
-                                        <QeroFriendsPanel />
+                                        {#if chatSubs.friends}
+                                            {@const FriendsPanel = chatSubs.friends}
+                                            <FriendsPanel />
+                                        {/if}
                                     </div>
                                 </div>
                             {:else if qero.activeChat}
-                                <QeroChatThread />
+                                {#if chatSubs.thread}
+                                    {@const Thread = chatSubs.thread}
+                                    <Thread />
+                                {/if}
                             {:else}
                                 <div class="flex-1 min-h-0 flex flex-col items-center justify-center p-6 text-center gap-3">
                                     {#if selectedContact && selectedContactDefaultChat}
@@ -688,10 +727,16 @@
                             </button>
                         </div>
                         <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar pb-2">
-                            <QeroFriendsPanel />
+                            {#if chatSubs.friends}
+                                {@const FriendsPanel = chatSubs.friends}
+                                <FriendsPanel />
+                            {/if}
                         </div>
                     {:else if qero.activeChat}
-                        <QeroChatThread />
+                        {#if chatSubs.thread}
+                            {@const Thread = chatSubs.thread}
+                            <Thread />
+                        {/if}
                     {:else}
                         <div class="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden" in:waapiFade>
                             {@render ownProfileHeader(false)}

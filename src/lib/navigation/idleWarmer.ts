@@ -1,6 +1,9 @@
-const INPUT_QUIET_MS = 280;
-const STEP_GAP_MS = 32;
-const INITIAL_DELAY_MS = 16;
+interface IdleWarmOptions {
+    initialDelayMs?: number;
+    stepGapMs?: number;
+    inputQuietMs?: number;
+    minIdleRemainingMs?: number;
+}
 
 let lastInputAt = -Infinity;
 let listening = false;
@@ -16,9 +19,14 @@ function trackInput() {
     }
 }
 
-export function warmWhenIdle(steps: Array<() => void>): () => void {
+export function warmWhenIdle(steps: Array<() => void>, opts?: IdleWarmOptions): () => void {
     if (typeof window === 'undefined' || steps.length === 0) return () => {};
     trackInput();
+
+    const initialDelayMs = opts?.initialDelayMs ?? 900;
+    const stepGapMs = opts?.stepGapMs ?? 240;
+    const inputQuietMs = opts?.inputQuietMs ?? 700;
+    const minIdleRemainingMs = opts?.minIdleRemainingMs ?? 0;
 
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -26,71 +34,46 @@ export function warmWhenIdle(steps: Array<() => void>): () => void {
     let index = 0;
     const hasIdle = typeof window.requestIdleCallback === 'function';
 
+    const scheduleIdle = () => {
+        if (cancelled) return;
+        if (hasIdle) {
+            idleId = window.requestIdleCallback((deadline) => {
+                idleId = null;
+                run(deadline);
+            });
+        } else {
+            run();
+        }
+    };
+
     const wait = (ms: number) => {
+        if (timer) clearTimeout(timer);
         timer = setTimeout(() => {
             timer = null;
-            if (cancelled) return;
-            if (hasIdle) {
-                idleId = window.requestIdleCallback(() => {
-                    idleId = null;
-                    run();
-                }, { timeout: 1500 });
-            } else {
-                run();
-            }
+            scheduleIdle();
         }, ms);
     };
 
-    const run = () => {
+    const run = (deadline?: { timeRemaining: () => number; didTimeout?: boolean }) => {
         if (cancelled || index >= steps.length) return;
         const quietFor = performance.now() - lastInputAt;
-        if (quietFor < INPUT_QUIET_MS) {
-            wait(INPUT_QUIET_MS - quietFor);
+        if (quietFor < inputQuietMs) {
+            wait(inputQuietMs - quietFor);
+            return;
+        }
+        if (minIdleRemainingMs > 0 && deadline && !deadline.didTimeout && deadline.timeRemaining() < minIdleRemainingMs) {
+            wait(120);
             return;
         }
         steps[index++]();
-        if (index < steps.length) wait(STEP_GAP_MS);
+        if (index < steps.length) wait(stepGapMs);
     };
 
-    wait(INITIAL_DELAY_MS);
+    wait(initialDelayMs);
 
     return () => {
         cancelled = true;
         if (timer) clearTimeout(timer);
         if (idleId !== null) window.cancelIdleCallback(idleId);
-    };
-}
-
-export function afterNextPaint(cb: () => void): () => void {
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let channel: MessageChannel | null = null;
-
-    const raf = requestAnimationFrame(() => {
-        if (cancelled) return;
-        if (typeof MessageChannel !== 'undefined') {
-            channel = new MessageChannel();
-            channel.port1.onmessage = () => {
-                channel = null;
-                if (!cancelled) cb();
-            };
-            channel.port2.postMessage(null);
-        } else {
-            timer = setTimeout(() => {
-                if (!cancelled) cb();
-            }, 0);
-        }
-    });
-
-    return () => {
-        cancelled = true;
-        cancelAnimationFrame(raf);
-        if (timer) clearTimeout(timer);
-        if (channel) {
-            channel.port1.onmessage = null;
-            channel.port1.close();
-            channel.port2.close();
-            channel = null;
-        }
     };
 }

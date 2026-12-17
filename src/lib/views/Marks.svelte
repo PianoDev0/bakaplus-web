@@ -121,7 +121,8 @@
             </div>
         {:else}
             <div class="w-full">
-                <div class="w-full {app.marksTab === 'subjects' ? (app.subSlideDirection === 1 ? 'anim-enter-right' : 'anim-enter-left') : ''}" class:hidden={app.marksTab !== 'subjects'}>
+                {#if app.marksTab === 'subjects'}
+                <div class="w-full {app.subSlideDirection === 1 ? 'anim-enter-right' : 'anim-enter-left'}">
                     <div class="relative z-40 mb-3">
                         <button onclick={() => { haptic('tick'); app.isSubjectDropdownOpen = !app.isSubjectDropdownOpen; }} class="w-full {app.lightMode ? 'bg-white rounded-xl border border-black/5' : 'surface-card surface-card-interactive'} p-2.5 sm:p-3 flex justify-between items-center">
                             <div class="flex items-center gap-2.5">
@@ -343,8 +344,8 @@
                         {/if}
                     </div>
                 </div>
-
-                <div class="w-full {app.marksTab === 'recent' ? (app.subSlideDirection === 1 ? 'anim-enter-right' : 'anim-enter-left') : ''}" class:hidden={app.marksTab !== 'recent'}>
+                {:else if app.marksTab === 'recent'}
+                <div class="w-full {app.subSlideDirection === 1 ? 'anim-enter-right' : 'anim-enter-left'}">
                     <div class="space-y-1.5 pt-1">
                         {#if app.isNotificationLoading}
                         <div class="w-full rounded-xl skeleton {app.lightMode ? 'bg-black/5' : 'bg-white/[0.04]'} py-2 px-3 flex items-center gap-3 mb-1.5">
@@ -410,8 +411,8 @@
                         {/if}
                     </div>
                 </div>
-
-                <div class="w-full {app.marksTab === 'certificates' ? (app.subSlideDirection === 1 ? 'anim-enter-right' : 'anim-enter-left') : ''}" class:hidden={app.marksTab !== 'certificates'}>
+                {:else}
+                <div class="w-full {app.subSlideDirection === 1 ? 'anim-enter-right' : 'anim-enter-left'}">
                     <div class="space-y-4 pt-1">
                         {#if !app.data?.certificates || app.data.certificates.length === 0}
                         <div class="anim-fade text-center py-16 opacity-70 mt-4 flex flex-col items-center">
@@ -500,6 +501,7 @@
                         {/if}
                     </div>
                 </div>
+                {/if}
             </div>
         {/if}
     </div>

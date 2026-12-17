@@ -3480,7 +3480,21 @@ export class AppStore {
                 }
                 this.messageIndex = { ...this.messageIndex, ...indexed };
             };
-            schedule(step);
+            setTimeout(() => schedule(step), 450);
+        }
+
+        private scheduleTimetableCacheSave(accountId: string) {
+            if (this.isGuest || !accountId) return;
+            const run = () => {
+                try {
+                    localStorage.setItem(`cachedTimetables_${accountId}`, JSON.stringify(this.timetablesCache));
+                } catch {}
+            };
+            if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+                (window as any).requestIdleCallback(run, { timeout: 1200 });
+            } else {
+                setTimeout(run, 120);
+            }
         }
 
         scheduleCacheSave(accountId: string) {
@@ -3568,7 +3582,11 @@ export class AppStore {
             }
 
             this.fetchTimetable();
-            this.prefetchNextWeek();
+            scheduleAfterAnimation(() => {
+                if (fetchId === this.currentFetchId && accountId === this.getCurrentAccountId()) {
+                    void this.prefetchNextWeek();
+                }
+            }, 900);
 
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 10000);
@@ -3707,7 +3725,7 @@ export class AppStore {
                     if (res.ok) {
                         const newTimetable = await res.json();
                         this.timetablesCache = { ...this.timetablesCache, [cacheKey]: newTimetable };
-                        localStorage.setItem(`cachedTimetables_${accountId}`, JSON.stringify(this.timetablesCache));
+                        this.scheduleTimetableCacheSave(accountId);
 
                         const currentCacheKey = this.timetableType === 'permanent' ? 'permanent' : `actual_${this.weekOffset}`;
                         if (cacheKey === currentCacheKey && accountId === this.getCurrentAccountId()) {
@@ -5436,7 +5454,7 @@ export class AppStore {
                 if (res.ok) {
                     const nextTimetable = await res.json();
                     this.timetablesCache = { ...this.timetablesCache, [cacheKey]: nextTimetable };
-                    localStorage.setItem(`cachedTimetables_${accountId}`, JSON.stringify(this.timetablesCache));
+                    this.scheduleTimetableCacheSave(accountId);
                     this.syncTimetableWidget();
                 }
             } catch (e) {} finally {

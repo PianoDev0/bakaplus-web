@@ -94,9 +94,15 @@ button, [role="button"] {
 }
 
 button:not(:disabled):not([data-subnav-btn]):active,
-[role="button"]:not([data-subnav-btn]):active {
+[role="button"]:not([data-subnav-btn]):active,
+[data-pressed="true"] {
     transform: scale3d(0.97, 0.97, 1) !important;
     opacity: 0.88;
+}
+
+.cv-item {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 72px;
 }
 
 .will-change-transform {

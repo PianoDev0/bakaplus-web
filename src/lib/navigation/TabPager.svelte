@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { onMount, type Component, type Snippet } from 'svelte';
+    import { onMount, type Snippet } from 'svelte';
     import { app } from '$lib/store.svelte';
-    import { LazyViews } from './lazyViews.svelte';
+    import { LazyViews, registerMainViewPreloader, type ViewSource } from './lazyViews.svelte';
     import { attachTabSwipe, type SwipeTarget } from './tabSwipe';
 
     interface Props {
-        views: Record<string, Component>;
+        views: Record<string, ViewSource>;
         isSwipeBlocked?: () => boolean;
         children?: Snippet;
     }
@@ -20,6 +20,7 @@
     const activeIndex = $derived(tabs.indexOf(app.activeTab));
 
     const lazy = new LazyViews({
+        views: (() => views)(),
         active: () => app.activeTab,
         warm: () => {
             const list = tabs;
@@ -31,8 +32,9 @@
                 .map((item) => item.tab);
         },
         initial: app.activeTab || 'dashboard',
-        persistent: ['menu', 'chat'],
-        pinned: () => peekedTab
+        pinned: () => peekedTab,
+        enabled: () => !app.loading,
+        mountIdle: true
     });
 
     function resolveTarget(goNext: boolean): SwipeTarget {
@@ -65,8 +67,11 @@
         app.switchSubTab(section, next);
     }
 
-    onMount(() =>
-        attachTabSwipe(root, {
+    onMount(() => {
+        const unregisterPreloader = registerMainViewPreloader((tab) => {
+            if (views[tab]) lazy.mount(tab);
+        });
+        const detachSwipe = attachTabSwipe(root, {
             canStart: () =>
                 !app.contextMenu &&
                 !(app.activeTab === 'menu' && app.menuView !== 'main' && !app.subSection) &&
@@ -76,29 +81,40 @@
             resolveTarget,
             onPeek: (tab) => {
                 peekedTab = tab;
-                if (!lazy.has(tab)) lazy.mount(tab);
+                lazy.mount(tab);
             },
             onCommitMain: commitMain,
             onCommitSub: commitSub,
             onIdle: () => {
                 peekedTab = '';
             }
-        })
-    );
+        });
+        return () => {
+            unregisterPreloader();
+            detachSwipe();
+        };
+    });
 </script>
 
 <div bind:this={root} class="relative w-full h-full overflow-hidden">
     {@render children?.()}
     {#each tabs as tab, index (tab)}
-        {@const View = views[tab]}
+        {@const shouldShow = lazy.has(tab)}
+        {@const View = shouldShow ? lazy.component(tab) : null}
         <div
             bind:this={elements[tab]}
             class="tab-view absolute inset-0 w-full h-full"
             class:is-active={index === activeIndex}
             class:is-before={index < activeIndex}
         >
-            {#if lazy.has(tab)}
+            {#if View}
                 <View />
+            {:else if shouldShow}
+                <div class="w-full h-full px-3 max-w-4xl mx-auto pt-[calc(max(0.5rem,calc(env(safe-area-inset-top)+0.25rem))+52px+0.75rem)] space-y-2.5 skeleton-group">
+                    <div class="h-12 w-full rounded-xl skeleton border-0"></div>
+                    <div class="h-20 w-full rounded-xl skeleton border-0 opacity-80"></div>
+                    <div class="h-20 w-full rounded-xl skeleton border-0 opacity-60"></div>
+                </div>
             {/if}
         </div>
     {/each}
@@ -122,7 +138,6 @@
         transform: translate3d(-18px, 0, 0);
     }
     .tab-view.is-active {
-        will-change: transform, opacity;
         visibility: visible;
         opacity: 1;
         transform: translate3d(0, 0, 0);
