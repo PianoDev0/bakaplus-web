@@ -39,13 +39,15 @@
             const isLight = app.lightMode;
             const isAmoled = !isLight && app.amoledMode;
             const isIps = !isLight && !app.amoledMode;
+            const bg = isLight ? '#f4f4f5' : (isAmoled ? '#000000' : '#141414');
             document.documentElement.classList.toggle('light-mode', isLight);
             document.documentElement.classList.toggle('amoled-mode', isAmoled);
             document.documentElement.classList.toggle('ips-mode', isIps);
-            document.documentElement.style.backgroundColor = isLight ? '#f4f4f5' : (isAmoled ? '#000000' : '#141414');
+            document.documentElement.style.backgroundColor = bg;
             document.body.classList.toggle('light-mode', isLight);
             document.body.classList.toggle('amoled-mode', isAmoled);
             document.body.classList.toggle('ips-mode', isIps);
+            document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
         }
     });
 

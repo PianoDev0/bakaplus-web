@@ -5,6 +5,13 @@
 		<title>Student+</title>
 		<meta name="application-name" content="Student+" />
 		<meta name="apple-mobile-web-app-title" content="Student+" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="icon" type="image/png" href="/favicon.png" />
+		<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png" />
+		<meta name="theme-color" content="#000000" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 		<meta property="og:title" content="Student+" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
 		<style>html[data-boot-redirect="1"] body{display:none!important;}</style>
@@ -16,10 +23,13 @@
 					var savedAmoled = localStorage.getItem('amoledMode');
 					var isAmoled = savedAmoled !== null ? savedAmoled === 'true' : true;
 					var root = document.documentElement;
+					var bg = isLight ? '#f4f4f5' : (isAmoled ? '#000000' : '#141414');
 					root.classList.toggle('light-mode', isLight);
 					root.classList.toggle('amoled-mode', !isLight && isAmoled);
 					root.classList.toggle('ips-mode', !isLight && !isAmoled);
-					root.style.backgroundColor = isLight ? '#f4f4f5' : (isAmoled ? '#000000' : '#141414');
+					root.style.backgroundColor = bg;
+					var tc = document.querySelector('meta[name="theme-color"]');
+					if (tc) tc.setAttribute('content', bg);
 
 					var p = window.location.pathname || '/';
 					if ((p === '/' || p === '') && (localStorage.getItem('studentPlusToken') || sessionStorage.getItem('studentPlusGuestToken'))) {

@@ -48,6 +48,8 @@
     let showTroubleshoot = $state(false);
     let showFamilyLinkModal = $state(false);
     let showOlderReleases = $state(false);
+    let deferredInstallPrompt = $state<any>(null);
+    let pwaInstalled = $state(false);
     let linkCopied = $state(false);
     let linkCopyTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -195,13 +197,28 @@
             const savedAmoled = localStorage.getItem('amoledMode');
             isAmoled = savedAmoled !== null ? savedAmoled === 'true' : true;
             const root = document.documentElement;
+            const bg = light ? '#f4f4f5' : isAmoled ? '#000000' : '#141414';
             root.classList.toggle('light-mode', light);
             root.classList.toggle('amoled-mode', !light && isAmoled);
             root.classList.toggle('ips-mode', !light && !isAmoled);
-            root.style.backgroundColor = light ? '#f4f4f5' : isAmoled ? '#000000' : '#141414';
+            root.style.backgroundColor = bg;
             document.body.classList.toggle('light-mode', light);
             document.body.classList.toggle('amoled-mode', !light && isAmoled);
             document.body.classList.toggle('ips-mode', !light && !isAmoled);
+            document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+        } catch {}
+    }
+
+    async function installPwa() {
+        if (!deferredInstallPrompt) return;
+        haptic('tick');
+        try {
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice?.outcome === 'accepted') {
+                deferredInstallPrompt = null;
+                pwaInstalled = true;
+            }
         } catch {}
     }
 
@@ -272,7 +289,18 @@
     });
 </script>
 
-<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && showFamilyLinkModal) showFamilyLinkModal = false; }} />
+<svelte:window
+    onkeydown={(e) => { if (e.key === 'Escape' && showFamilyLinkModal) showFamilyLinkModal = false; }}
+    onbeforeinstallprompt={(e) => {
+        if (isNativeStudentPlusApp()) return;
+        e.preventDefault();
+        deferredInstallPrompt = e;
+    }}
+    onappinstalled={() => {
+        deferredInstallPrompt = null;
+        pwaInstalled = true;
+    }}
+/>
 
 <svelte:head>
     <title>{metaTitle}</title>
@@ -387,6 +415,16 @@
                 <a href={isLoggedIn ? '/dashboard' : '/'} class="hover:text-[var(--app-text)] transition-colors">
                     Otevřít webovou verzi →
                 </a>
+                {#if deferredInstallPrompt && !pwaInstalled}
+                    <span>·</span>
+                    <button
+                        type="button"
+                        onclick={installPwa}
+                        class="text-sky-400 hover:text-sky-300 transition-colors"
+                    >
+                        Nainstalovat jako PWA
+                    </button>
+                {/if}
                 {#if platform === 'desktop'}
                     <span>·</span>
                     <button
@@ -810,6 +848,16 @@
             <p class="text-[12px] leading-relaxed {isLight ? 'text-zinc-500' : 'text-white/50'}">
                 Nechcete instalaci APK povolovat? Student+ funguje i bez instalace přes <a href="/" class="underline font-bold {isLight ? 'text-zinc-800' : 'text-white/85'}">webovou verzi</a> (v prohlížeči stačí zvolit <em>Přidat na plochu</em>).
             </p>
+
+            {#if deferredInstallPrompt && !pwaInstalled}
+                <button
+                    type="button"
+                    onclick={installPwa}
+                    class="btn btn-secondary btn-lg w-full"
+                >
+                    Nainstalovat webovou aplikaci (PWA)
+                </button>
+            {/if}
 
             <button
                 type="button"
