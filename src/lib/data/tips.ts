@@ -1,4 +1,4 @@
-export type SettingsSectionId = 'appearance' | 'calculations' | 'privacy' | 'notifications' | 'transit' | 'backup';
+export type SettingsSectionId = 'appearance' | 'widgets' | 'calculations' | 'privacy' | 'notifications' | 'transit' | 'backup';
 
 export type TipAction =
     | {

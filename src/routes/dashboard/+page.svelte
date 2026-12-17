@@ -79,6 +79,11 @@
         app.blurName = localStorage.getItem('blurName') === 'true';
         app.includePointMarks = localStorage.getItem('includePointMarks') === 'true';
         app.hideTips = localStorage.getItem('hideTips') === 'true';
+        try {
+            app.dashboardWidgets = app.normalizeDashboardWidgets(JSON.parse(localStorage.getItem('dashboardWidgets') || 'null'));
+        } catch {
+            app.dashboardWidgets = app.normalizeDashboardWidgets(null);
+        }
 
         app.isPrivacyBlurred = app.privacyBlur;
         app.isNameBlurred = app.blurName;

@@ -582,26 +582,20 @@
         </div>
     {:else}
         <div class="space-y-4" in:waapiSlideIn={{ direction: 1 }}>
-            <div class="{cardClass} p-4 flex items-center justify-between gap-3">
-                <div class="min-w-0 pr-2">
-                    <h3 class="text-[13.5px] font-black {app.lightMode ? 'text-slate-900' : 'text-white'}">Widget spojů na Přehledu</h3>
-                    <p class="text-[11.5px] font-medium mt-0.5 {app.lightMode ? 'text-slate-500' : 'text-white/50'}">
-                        Zobrazovat dlaždici dalšího odjezdu rovnou na úvodní obrazovce
-                    </p>
-                </div>
+            {#if !app.transitConfig.enabled}
+            <div class="{cardClass} px-4 py-3 flex items-center justify-between gap-3">
+                <p class="text-[12px] font-bold {app.lightMode ? 'text-slate-600' : 'text-white/65'}">
+                    Widget spojů na Přehledu je vypnutý
+                </p>
                 <button
                     type="button"
-                    aria-label="Přepnout widget spojů na Přehledu"
-                    onclick={() => {
-                        haptic('tick');
-                        app.transitConfig.enabled = !app.transitConfig.enabled;
-                        applyTransitUpdate(true);
-                    }}
-                    class="toggle-switch {app.transitConfig.enabled ? 'is-on' : ''}"
+                    onclick={() => { haptic('tick'); app.openSettingsSection('widgets'); }}
+                    class="btn btn-xs btn-soft-sky shrink-0"
                 >
-                    <div class="toggle-thumb"></div>
+                    Správa widgetů
                 </button>
             </div>
+            {/if}
 
             <div class="{cardClass} p-4 space-y-3.5 relative {fromStopResults.length > 0 || toStopResults.length > 0 ? 'z-30' : ''}">
                 <div class="flex items-center justify-between gap-2">

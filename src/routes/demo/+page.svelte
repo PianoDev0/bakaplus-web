@@ -126,6 +126,7 @@
         app.loadingAbsenceDetails = false;
         app.loadingNoticeboard = false;
         app.loadingStrava = false;
+        app.dashboardWidgets = app.normalizeDashboardWidgets(null);
         app.chatEnabled = true;
         app.chatPlacement = 'navbar';
 

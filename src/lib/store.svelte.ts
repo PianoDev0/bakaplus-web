@@ -74,6 +74,33 @@ export interface TransitConfig {
     noLunchDays: string[];
 }
 
+export interface DashboardWidgetsConfig {
+    average: boolean;
+    homeworks: boolean;
+    permanentTimetableBtn: boolean;
+    downloadTimetableBtn: boolean;
+}
+
+function createDefaultDashboardWidgets(): DashboardWidgetsConfig {
+    return {
+        average: true,
+        homeworks: true,
+        permanentTimetableBtn: true,
+        downloadTimetableBtn: true
+    };
+}
+
+function normalizeDashboardWidgets(raw: any): DashboardWidgetsConfig {
+    const d = createDefaultDashboardWidgets();
+    if (!raw || typeof raw !== 'object') return d;
+    return {
+        average: raw.average !== false,
+        homeworks: raw.homeworks !== false,
+        permanentTimetableBtn: raw.permanentTimetableBtn !== false,
+        downloadTimetableBtn: raw.downloadTimetableBtn !== false
+    };
+}
+
 export interface AccountNotifPrefs {
     enabled: boolean;
     notifMarks: boolean;
@@ -206,6 +233,7 @@ export class AppStore {
     didYouKnowIndex = $state(0);
     didYouKnowDismissed = $state(false);
     hideTips = $state(false);
+    dashboardWidgets = $state<DashboardWidgetsConfig>(createDefaultDashboardWidgets());
     private isLoggingOut = false;
     private lastLogoutAt = 0;
     private dismissedUpdateVersion = '';
@@ -829,6 +857,19 @@ export class AppStore {
             return val === 'menu' || val === 'hidden' || val === 'navbar' ? val : 'hidden';
         }
 
+        normalizeDashboardWidgets(raw: any): DashboardWidgetsConfig {
+            return normalizeDashboardWidgets(raw);
+        }
+
+        setDashboardWidget(key: keyof DashboardWidgetsConfig, enabled: boolean) {
+            this.dashboardWidgets = { ...this.dashboardWidgets, [key]: enabled };
+            if (key === 'permanentTimetableBtn' && !enabled && this.timetableType === 'permanent') {
+                this.timetableType = 'actual';
+                this.fetchTimetable();
+            }
+            this.saveSettings();
+        }
+
         setChatPlacement(mode: 'navbar' | 'menu' | 'hidden', options?: { silent?: boolean }) {
             const next = this.normalizeChatPlacement(mode);
             this.chatPlacement = next;
@@ -989,6 +1030,10 @@ export class AppStore {
                 this.hideTips = s.hideTips;
                 this.didYouKnowDismissed = s.hideTips;
                 localStorage.setItem('hideTips', s.hideTips.toString());
+            }
+            if (s.dashboardWidgets && typeof s.dashboardWidgets === 'object') {
+                this.dashboardWidgets = normalizeDashboardWidgets(s.dashboardWidgets);
+                localStorage.setItem('dashboardWidgets', JSON.stringify(this.dashboardWidgets));
             }
             if (s.transitConfig && typeof s.transitConfig === 'object') {
                 this.transitConfig = normalizeTransitConfig(s.transitConfig);
@@ -2042,6 +2087,7 @@ export class AppStore {
             localStorage.setItem('blurName', this.blurName.toString());
             localStorage.setItem('chatPlacement', this.chatPlacement);
             localStorage.setItem('hideTips', this.hideTips.toString());
+            localStorage.setItem('dashboardWidgets', JSON.stringify(this.dashboardWidgets));
             const transitKey = this.getTransitStorageKey();
             if (transitKey) localStorage.setItem(transitKey, JSON.stringify(this.transitConfig));
             localStorage.removeItem('transitConfig');
@@ -2076,6 +2122,7 @@ export class AppStore {
                     blurName: this.blurName,
                     chatPlacement: this.chatPlacement,
                     hideTips: this.hideTips,
+                    dashboardWidgets: this.dashboardWidgets,
                     transitConfig: this.transitConfig
                 };
                 fetch(`${API_BASE}/api/auth/settings`, {
@@ -2564,7 +2611,7 @@ export class AppStore {
                     notifQuietHours: this.notifQuietHours, defaultTab: this.defaultTab, colorMarks: this.colorMarks,
                     defaultMarksView: this.defaultMarksView, defaultSimWeight: this.defaultSimWeight, includePointMarks: this.includePointMarks,
                     biometricLock: this.biometricLock, privacyBlur: this.privacyBlur, blurName: this.blurName,
-                    chatPlacement: this.chatPlacement, transitConfig: this.transitConfig
+                    chatPlacement: this.chatPlacement, dashboardWidgets: this.dashboardWidgets, transitConfig: this.transitConfig
                 }
             };
             const jsonString = JSON.stringify(exportData, null, 2);
@@ -2623,6 +2670,9 @@ export class AppStore {
 
                         this.isPrivacyBlurred = this.privacyBlur;
                         this.isNameBlurred = this.blurName;
+                        if (parsed.settings.dashboardWidgets) {
+                            this.dashboardWidgets = normalizeDashboardWidgets(parsed.settings.dashboardWidgets);
+                        }
                         if (parsed.settings.transitConfig) {
                             this.transitConfig = normalizeTransitConfig(parsed.settings.transitConfig);
                         }
@@ -2687,6 +2737,9 @@ export class AppStore {
 
                 this.isPrivacyBlurred = this.privacyBlur;
                 this.isNameBlurred = this.blurName;
+                if (parsed.settings.dashboardWidgets) {
+                    this.dashboardWidgets = normalizeDashboardWidgets(parsed.settings.dashboardWidgets);
+                }
                 if (parsed.settings.transitConfig) {
                     this.transitConfig = normalizeTransitConfig(parsed.settings.transitConfig);
                 }

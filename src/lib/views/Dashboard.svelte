@@ -22,6 +22,13 @@
         !app.isGuest && Boolean(app.transitConfig.enabled && app.transitConfig.fromStop && app.transitConfig.toStop)
     );
     const nextBus = $derived(app.getUpcomingTransitConnections()[0] || null);
+    let showAvgWidget = $derived(app.dashboardWidgets.average);
+    let showHwWidget = $derived(app.dashboardWidgets.homeworks);
+    let showPermanentBtn = $derived(app.dashboardWidgets.permanentTimetableBtn);
+    let showDownloadBtn = $derived(app.dashboardWidgets.downloadTimetableBtn);
+    let visibleStatCount = $derived((showAvgWidget ? 1 : 0) + (showHwWidget ? 1 : 0) + (isTransitActive ? 1 : 0));
+    let visibleBtnCount = $derived((showPermanentBtn ? 1 : 0) + (showDownloadBtn ? 1 : 0));
+    let showStatsColumn = $derived(visibleStatCount > 0 || visibleBtnCount > 0);
 
     const showTimetableSkeleton = $derived(
         app.loadingTimetable || (app.loading && (!app.data || !app.displayDays || app.displayDays.length === 0))
@@ -535,21 +542,27 @@
             </div>
         </div>
 
+        {#if showStatsColumn}
         <div
             role="region"
             aria-label="Přehled průměru a úkolů"
             class="dashboard-stats-col flex flex-col gap-2 shrink-0 w-full md:w-44 lg:w-52 md:overflow-y-auto md:no-scrollbar md:min-h-0"
         >
             {#if (app.loading && (!app.data || !app.data.marks || !app.data.homeworksList)) || !app.data || !app.data.marks}
-                <div class="grid {isTransitActive ? 'grid-cols-3 gap-1.5' : 'grid-cols-2 gap-2'} md:flex md:flex-col md:gap-2 md:flex-1">
-                    <div class="surface-card {isTransitActive ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0">
-                        <p class="stat-label {isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Průměr</p>
+                {#if visibleStatCount > 0}
+                <div class="grid {visibleStatCount >= 3 ? 'grid-cols-3 gap-1.5' : visibleStatCount === 2 ? 'grid-cols-2 gap-2' : 'grid-cols-1'} md:flex md:flex-col md:gap-2 md:flex-1">
+                    {#if showAvgWidget}
+                    <div class="surface-card {visibleStatCount >= 3 ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0">
+                        <p class="stat-label {visibleStatCount >= 3 ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Průměr</p>
                         <div class="h-4 md:h-[42px] w-10 md:w-24 rounded-md md:rounded-lg skeleton border-0 md:mt-2 relative z-10 shrink-0"></div>
                     </div>
-                    <div class="surface-card {isTransitActive ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0">
-                        <p class="stat-label {isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Úkoly</p>
+                    {/if}
+                    {#if showHwWidget}
+                    <div class="surface-card {visibleStatCount >= 3 ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0">
+                        <p class="stat-label {visibleStatCount >= 3 ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Úkoly</p>
                         <div class="h-4 md:h-[42px] w-8 md:w-16 rounded-md md:rounded-lg skeleton border-0 md:mt-2 relative z-10 shrink-0"></div>
                     </div>
+                    {/if}
                     {#if isTransitActive}
                         <button
                             type="button"
@@ -567,22 +580,34 @@
                         </button>
                     {/if}
                 </div>
-                <div class="grid grid-cols-2 md:flex md:flex-col gap-2 shrink-0">
+                {/if}
+                {#if visibleBtnCount > 0}
+                <div class="grid {visibleBtnCount === 2 ? 'grid-cols-2' : 'grid-cols-1'} md:flex md:flex-col gap-2 shrink-0">
+                    {#if showPermanentBtn}
                     <div class="h-[42px] rounded-xl skeleton border-0 w-full"></div>
+                    {/if}
+                    {#if showDownloadBtn}
                     <div class="h-[42px] rounded-xl skeleton border-0 w-full"></div>
+                    {/if}
                 </div>
+                {/if}
             {:else}
-                <div class="grid {isTransitActive ? 'grid-cols-3 gap-1.5' : 'grid-cols-2 gap-2'} md:flex md:flex-col md:gap-2 md:flex-1">
-                    <button onclick={() => { if(app.isPrivacyBlurred) { haptic('light'); app.isPrivacyBlurred = false; } else app.switchTab('marks'); }} class="surface-card {isTransitActive ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl relative flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95">
+                {#if visibleStatCount > 0}
+                <div class="grid {visibleStatCount >= 3 ? 'grid-cols-3 gap-1.5' : visibleStatCount === 2 ? 'grid-cols-2 gap-2' : 'grid-cols-1'} md:flex md:flex-col md:gap-2 md:flex-1">
+                    {#if showAvgWidget}
+                    <button onclick={() => { if(app.isPrivacyBlurred) { haptic('light'); app.isPrivacyBlurred = false; } else app.switchTab('marks'); }} class="surface-card {visibleStatCount >= 3 ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl relative flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95">
                         {#if app.newMarksCount > 0}<span class="absolute top-1.5 md:top-4 right-1.5 md:right-4 h-1.5 w-1.5 md:h-2 md:w-2 bg-indigo-500 rounded-full"></span>{/if}
-                        <p class="stat-label {isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Průměr</p>
-                        <p class="stat-value {isTransitActive ? 'text-[15px] sm:text-[17px]' : 'text-[19px]'} md:text-[clamp(26px,2.5vw,38px)] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'} tracking-tight shrink-0 {app.isPrivacyBlurred ? 'blur-md opacity-30 select-none' : ''} relative z-10">{app.totalAverage}</p>
+                        <p class="stat-label {visibleStatCount >= 3 ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Průměr</p>
+                        <p class="stat-value {visibleStatCount >= 3 ? 'text-[15px] sm:text-[17px]' : 'text-[19px]'} md:text-[clamp(26px,2.5vw,38px)] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'} tracking-tight shrink-0 {app.isPrivacyBlurred ? 'blur-md opacity-30 select-none' : ''} relative z-10">{app.totalAverage}</p>
                     </button>
+                    {/if}
 
-                    <button class="surface-card {isTransitActive ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95" onclick={() => { app.homeworksTab = 'pending'; app.switchTab('homeworks'); }}>
-                        <p class="stat-label {isTransitActive ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Úkoly</p>
-                        <p class="stat-value {isTransitActive ? 'text-[15px] sm:text-[17px]' : 'text-[19px]'} md:text-[clamp(26px,2.5vw,38px)] font-bold {app.uncompletedHomeworks.length > 0 ? 'text-red-500' : (app.lightMode ? 'text-slate-900' : 'text-white')} tracking-tight shrink-0 relative z-10">{app.uncompletedHomeworks.length}</p>
+                    {#if showHwWidget}
+                    <button class="surface-card {visibleStatCount >= 3 ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95" onclick={() => { app.homeworksTab = 'pending'; app.switchTab('homeworks'); }}>
+                        <p class="stat-label {visibleStatCount >= 3 ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Úkoly</p>
+                        <p class="stat-value {visibleStatCount >= 3 ? 'text-[15px] sm:text-[17px]' : 'text-[19px]'} md:text-[clamp(26px,2.5vw,38px)] font-bold {app.uncompletedHomeworks.length > 0 ? 'text-red-500' : (app.lightMode ? 'text-slate-900' : 'text-white')} tracking-tight shrink-0 relative z-10">{app.uncompletedHomeworks.length}</p>
                     </button>
+                    {/if}
 
                     {#if isTransitActive}
                         <button
@@ -611,8 +636,11 @@
                         </button>
                     {/if}
                 </div>
+                {/if}
 
-                <div class="grid grid-cols-2 md:flex md:flex-col gap-2 shrink-0">
+                {#if visibleBtnCount > 0}
+                <div class="grid {visibleBtnCount === 2 ? 'grid-cols-2' : 'grid-cols-1'} md:flex md:flex-col gap-2 shrink-0">
+                    {#if showPermanentBtn}
                     <button
                         onclick={() => app.toggleTimetableType()}
                         aria-label="Přepnout typ rozvrhu"
@@ -626,7 +654,9 @@
                             <span class="text-[12.5px] font-bold truncate">Aktuální týden</span>
                         {/if}
                     </button>
+                    {/if}
 
+                    {#if showDownloadBtn}
                     <button
                         data-native-click
                         onclick={() => app.downloadTimetable()}
@@ -640,9 +670,12 @@
                         </svg>
                         <span class="text-[12px] sm:text-[12.5px] font-bold whitespace-nowrap truncate">Stáhnout rozvrh</span>
                     </button>
+                    {/if}
                 </div>
+                {/if}
             {/if}
         </div>
+        {/if}
 
     </div>
     {/if}

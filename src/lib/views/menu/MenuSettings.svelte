@@ -453,13 +453,6 @@
                 </div>
                 <button aria-label="Přepnout haptickou odezvu" onclick={() => app.toggleHaptics()} class="toggle-switch {app.hapticsEnabled ? 'is-on' : ''}"><div class="toggle-thumb"></div></button>
             </div>
-            <div class="p-3.5 sm:p-4 flex justify-between items-center">
-                <div class="text-left pr-4">
-                    <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Skrýt tipy „Víš, že…?“</h3>
-                    <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Schová kartu s tipy v Menu i automatického průvodce</p>
-                </div>
-                <button aria-label="Přepnout skrytí tipů" onclick={() => app.setHideTips(!app.hideTips)} class="toggle-switch {app.hideTips ? 'is-on' : ''}"><div class="toggle-thumb"></div></button>
-            </div>
             <div class="p-5 flex flex-col gap-3">
                 <div class="text-left">
                     <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Výchozí obrazovka</h3>
@@ -477,6 +470,117 @@
                     <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Výchozí rozložení pro známky</p>
                 </div>
                 <button aria-label="Přepnout výchozí pohled známek" onclick={() => { app.defaultMarksView = app.defaultMarksView === 'recent' ? 'subjects' : 'recent'; app.saveSettings(); }} class="toggle-switch {app.defaultMarksView === 'recent' ? 'is-on' : ''}"><div class="toggle-thumb"></div></button>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <h2 class="text-[clamp(11px,3vw,13px)] font-bold text-indigo-500 px-1 mb-2.5">Widgety a prvky na stránce</h2>
+        <div data-settings-section="widgets" class="bg-zinc-900/30 rounded-xl ring-1 ring-inset ring-white/5 divide-y divide-white/5 {highlightedSection === 'widgets' ? 'settings-section-highlight' : ''}">
+            <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
+                <div class="text-left pr-2 min-w-0">
+                    <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Průměr na Přehledu</h3>
+                    <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Dlaždice celkového průměru známek</p>
+                </div>
+                <button
+                    type="button"
+                    aria-label="Přepnout widget průměru"
+                    onclick={() => { haptic('tick'); app.setDashboardWidget('average', !app.dashboardWidgets.average); }}
+                    class="toggle-switch shrink-0 {app.dashboardWidgets.average ? 'is-on' : ''}"
+                ><div class="toggle-thumb"></div></button>
+            </div>
+
+            <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
+                <div class="text-left pr-2 min-w-0">
+                    <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Úkoly na Přehledu</h3>
+                    <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Dlaždice s počtem nesplněných úkolů</p>
+                </div>
+                <button
+                    type="button"
+                    aria-label="Přepnout widget úkolů"
+                    onclick={() => { haptic('tick'); app.setDashboardWidget('homeworks', !app.dashboardWidgets.homeworks); }}
+                    class="toggle-switch shrink-0 {app.dashboardWidgets.homeworks ? 'is-on' : ''}"
+                ><div class="toggle-thumb"></div></button>
+            </div>
+
+            {#if !app.isGuest}
+            <div data-settings-section="transit" class="p-3.5 sm:p-4 flex justify-between items-center gap-3 {highlightedSection === 'transit' ? 'settings-section-highlight' : ''}">
+                <div class="text-left pr-2 min-w-0 flex-1">
+                    <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Spoje na Přehledu</h3>
+                    <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5 truncate">
+                        {app.transitConfig.fromStop && app.transitConfig.toStop
+                            ? `${app.transitConfig.fromStop.name} ↔ ${app.transitConfig.toStop.name}`
+                            : 'Zobrazovat dlaždici dalšího odjezdu na Přehledu'}
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button
+                        type="button"
+                        onclick={() => { haptic('tick'); app.switchTab('menu', 'transit'); }}
+                        class="btn btn-xs btn-soft-sky"
+                    >
+                        {app.transitConfig.fromStop && app.transitConfig.toStop ? 'Trasa' : 'Nastavit'}
+                    </button>
+                    <button
+                        type="button"
+                        aria-label="Přepnout widget spojů na Přehledu"
+                        onclick={() => {
+                            haptic('tick');
+                            const next = !app.transitConfig.enabled;
+                            app.transitConfig.enabled = next;
+                            app.saveSettings();
+                            if (next) {
+                                if (!app.transitConfig.fromStop || !app.transitConfig.toStop) {
+                                    app.addToast('Vyber zastávky v sekci Spoje', 'info');
+                                    app.switchTab('menu', 'transit');
+                                } else {
+                                    void app.fetchTransitConnections(true);
+                                }
+                            }
+                        }}
+                        class="toggle-switch {app.transitConfig.enabled ? 'is-on' : ''}"
+                    ><div class="toggle-thumb"></div></button>
+                </div>
+            </div>
+            {/if}
+
+            <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
+                <div class="text-left pr-2 min-w-0">
+                    <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Tlačítko „Stálý rozvrh“</h3>
+                    <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Přepínání mezi aktuálním týdnem a stálým rozvrhem</p>
+                </div>
+                <button
+                    type="button"
+                    aria-label="Přepnout tlačítko Stálý rozvrh"
+                    onclick={() => { haptic('tick'); app.setDashboardWidget('permanentTimetableBtn', !app.dashboardWidgets.permanentTimetableBtn); }}
+                    class="toggle-switch shrink-0 {app.dashboardWidgets.permanentTimetableBtn ? 'is-on' : ''}"
+                ><div class="toggle-thumb"></div></button>
+            </div>
+
+            <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
+                <div class="text-left pr-2 min-w-0">
+                    <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Tlačítko „Stáhnout rozvrh“</h3>
+                    <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Export rozvrhu jako obrázek přímo z Přehledu</p>
+                </div>
+                <button
+                    type="button"
+                    aria-label="Přepnout tlačítko Stáhnout rozvrh"
+                    onclick={() => { haptic('tick'); app.setDashboardWidget('downloadTimetableBtn', !app.dashboardWidgets.downloadTimetableBtn); }}
+                    class="toggle-switch shrink-0 {app.dashboardWidgets.downloadTimetableBtn ? 'is-on' : ''}"
+                ><div class="toggle-thumb"></div></button>
+            </div>
+
+            <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
+                <div class="text-left pr-2 min-w-0">
+                    <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Karta tipů „Víš, že…?“</h3>
+                    <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Zobrazovat tipy a průvodce v Menu</p>
+                </div>
+                <button
+                    type="button"
+                    aria-label="Přepnout kartu tipů"
+                    onclick={() => { haptic('tick'); app.setHideTips(!app.hideTips); }}
+                    class="toggle-switch shrink-0 {!app.hideTips ? 'is-on' : ''}"
+                ><div class="toggle-thumb"></div></button>
             </div>
         </div>
     </div>
@@ -720,34 +824,6 @@
                     class="btn btn-sm btn-soft-orange shrink-0"
                 >
                     {app.isStravaLinked ? 'Otevřít Jídelnu' : 'Připojit'}
-                </button>
-            </div>
-
-            <div data-settings-section="transit" class="bg-zinc-900/30 rounded-xl ring-1 ring-inset ring-white/5 p-4 sm:p-5 flex items-center justify-between gap-3 {highlightedSection === 'transit' ? 'settings-section-highlight' : ''}">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 bg-sky-500/10 rounded-full flex items-center justify-center text-sky-400 shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Spoje</h3>
-                            <span class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase {app.transitConfig.enabled && app.transitConfig.fromStop && app.transitConfig.toStop ? 'bg-sky-500/15 text-sky-400 ring-1 ring-inset ring-sky-500/25' : (app.lightMode ? 'bg-slate-200 text-slate-600' : 'bg-white/10 text-white/50')}">
-                                {app.transitConfig.enabled && app.transitConfig.fromStop && app.transitConfig.toStop ? 'Aktivní' : 'Vypnuto'}
-                            </span>
-                        </div>
-                        <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 truncate">
-                            {app.transitConfig.fromStop && app.transitConfig.toStop
-                                ? `${app.transitConfig.fromStop.name} ↔ ${app.transitConfig.toStop.name}`
-                                : 'Zastávky, časy, filtry a odjezdy v sekci Spoje'}
-                        </p>
-                    </div>
-                </div>
-                <button
-                    type="button"
-                    onclick={() => { haptic('tick'); app.switchTab('menu', 'transit'); }}
-                    class="btn btn-sm btn-soft-sky shrink-0"
-                >
-                    {app.transitConfig.fromStop && app.transitConfig.toStop ? 'Otevřít Spoje' : 'Nastavit'}
                 </button>
             </div>
 
