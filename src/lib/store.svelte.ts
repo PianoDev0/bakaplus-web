@@ -875,20 +875,8 @@ export class AppStore {
                 if (this.activeTab === 'menu' && this.menuView === 'chat') this.menuView = 'main';
                 return false;
             }
-            if (import.meta.env.DEV) {
-                this.chatEnabled = true;
-                return true;
-            }
-            if (typeof navigator === 'undefined') {
-                this.chatEnabled = false;
-                return false;
-            }
-            const appVer = this.getNativeAppVersion();
-            this.chatEnabled = Boolean(appVer && !this.isVersionOlder(appVer, '2.3'));
-            if (!this.chatEnabled && this.activeTab === 'menu' && this.menuView === 'chat') {
-                this.menuView = 'main';
-            }
-            return this.chatEnabled;
+            this.chatEnabled = true;
+            return true;
         }
 
         switchTab(tab: string, view: string = 'main', skipHaptic = false) {

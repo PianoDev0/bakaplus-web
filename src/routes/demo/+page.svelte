@@ -1,8 +1,9 @@
 <script lang="ts">
     import { onDestroy, onMount } from 'svelte';
     import { app } from '$lib/store.svelte';
+    import { qero } from '$lib/qero/qero.svelte';
     import { haptic } from '$lib/animationEngine';
-    import { buildDemoDataset, buildDemoTransitConnections, buildDemoWeekTimetable } from '$lib/demoData';
+    import { buildDemoDataset, buildDemoQeroDataset, buildDemoTransitConnections, buildDemoWeekTimetable } from '$lib/demoData';
 
     import TabPager from '$lib/navigation/TabPager.svelte';
     import Toasts from '$lib/components/Toasts.svelte';
@@ -13,11 +14,12 @@
     import DashboardView from '$lib/views/Dashboard.svelte';
     import MarksView from '$lib/views/Marks.svelte';
     import HomeworksView from '$lib/views/Homeworks.svelte';
+    import ChatView from '$lib/views/Chat.svelte';
     import MenuView from '$lib/views/Menu.svelte';
 
     let showDemoPill = $state(true);
     let demoInitialized = $state(false);
-    const views = { dashboard: DashboardView, marks: MarksView, homeworks: HomeworksView, menu: MenuView };
+    const views = { dashboard: DashboardView, marks: MarksView, homeworks: HomeworksView, chat: ChatView, menu: MenuView };
 
     const isSwipeBlocked = () =>
         Boolean(
@@ -30,7 +32,13 @@
                 app.showAccountSwitcher ||
                 app.showLinkBakalariModal ||
                 app.showTransitModal ||
-                app.showTutorialModal
+                app.showTutorialModal ||
+                qero.pendingCrop ||
+                qero.imagePreview ||
+                qero.messageMenu ||
+                qero.channelModal ||
+                qero.profileContactId ||
+                (app.isChatViewOpen && (qero.activeChatId !== null || qero.showProfileModal || qero.showFriendsPanel))
         );
 
     $effect(() => {
@@ -54,8 +62,10 @@
     );
 
     const savedMethods = new Map<string, (...args: any[]) => any>();
+    const savedQeroMethods = new Map<string, (...args: any[]) => any>();
     let demoTimetableReqId = 0;
     let demoTimetableTimer: ReturnType<typeof setTimeout> | null = null;
+    let demoReplyTimer: ReturnType<typeof setTimeout> | null = null;
 
     function overrideAppMethod(name: string, fn: (...args: any[]) => any) {
         const target = app as any;
@@ -71,6 +81,22 @@
             target[name] = orig;
         }
         savedMethods.clear();
+    }
+
+    function overrideQeroMethod(name: string, fn: (...args: any[]) => any) {
+        const target = qero as any;
+        if (!savedQeroMethods.has(name) && typeof target[name] === 'function') {
+            savedQeroMethods.set(name, target[name].bind(qero));
+        }
+        target[name] = fn;
+    }
+
+    function restoreQeroMethods() {
+        const target = qero as any;
+        for (const [name, orig] of savedQeroMethods.entries()) {
+            target[name] = orig;
+        }
+        savedQeroMethods.clear();
     }
 
     onMount(() => {
@@ -99,8 +125,198 @@
         app.loadingAbsenceDetails = false;
         app.loadingNoticeboard = false;
         app.loadingStrava = false;
-        app.chatEnabled = false;
-        app.chatPlacement = 'hidden';
+        app.chatEnabled = true;
+        app.chatPlacement = 'navbar';
+
+        const demoQero = buildDemoQeroDataset();
+        qero.initializing = false;
+        qero.authLoading = false;
+        qero.authError = '';
+        qero.isOffline = false;
+        qero.connectionError = false;
+        qero.wsState = 'connected';
+        qero.wsError = '';
+        qero.accountLinked = true;
+        qero.token = 'demo-qero-token';
+        qero.user = demoQero.user;
+        qero.contacts = demoQero.contacts;
+        qero.chats = demoQero.chats;
+        qero.messagesByChat = demoQero.messagesByChat;
+        qero.hasMoreByChat = {};
+        qero.incomingRequests = demoQero.incomingRequests;
+        qero.outgoingRequests = demoQero.outgoingRequests;
+        qero.selectedContactId = demoQero.contacts[0]?.id || null;
+        qero.activeChatId = null;
+        qero.showProfileModal = false;
+        qero.showFriendsPanel = false;
+
+        let demoReplyIdx = 0;
+        overrideQeroMethod('init', async () => {});
+        overrideQeroMethod('syncStudentUser', async () => {});
+        overrideQeroMethod('connectWs', () => { qero.wsState = 'connected'; });
+        overrideQeroMethod('reconnectWs', () => { qero.wsState = 'connected'; });
+        overrideQeroMethod('refreshAll', async () => { app.addToast('Chat obnoven (demo)', 'info'); });
+        overrideQeroMethod('retryConnection', async () => { qero.wsState = 'connected'; });
+        overrideQeroMethod('notifyTyping', () => {});
+        overrideQeroMethod('loadOlderMessages', async () => {});
+        overrideQeroMethod('ensureMessageLoadedForReply', async () => true);
+        overrideQeroMethod('openChat', async (chatId: string) => {
+            qero.activeChatId = chatId;
+            qero.showFriendsPanel = false;
+            qero.chats = qero.chats.map((c) => (c.id === chatId ? { ...c, unread: 0 } : c));
+        });
+        overrideQeroMethod('sendMessage', async (chatId: string, text: string, replyToId?: string | null) => {
+            const clean = String(text || '').trim();
+            if (!clean) return null;
+            const list = qero.messagesByChat[chatId] || [];
+            const replyTarget = replyToId ? list.find((m) => m.id === replyToId) : null;
+            const msg = {
+                id: `demo-msg-${Date.now()}`,
+                replyTo: replyTarget
+                    ? {
+                          id: replyTarget.id,
+                          authorId: replyTarget.authorId,
+                          text: replyTarget.text,
+                          edited: replyTarget.edited,
+                          deleted: false
+                      }
+                    : null,
+                authorId: demoQero.user.id,
+                text: clean,
+                createdAt: new Date().toISOString(),
+                edited: false
+            };
+            qero.messagesByChat = {
+                ...qero.messagesByChat,
+                [chatId]: [...list, msg]
+            };
+            const chat = qero.chats.find((c) => c.id === chatId);
+            const contact = chat ? qero.contacts.find((c) => c.id === chat.contactId) : null;
+            if (contact) {
+                if (demoReplyTimer) clearTimeout(demoReplyTimer);
+                const replyText = demoQero.autoReplies[demoReplyIdx++ % demoQero.autoReplies.length];
+                demoReplyTimer = setTimeout(() => {
+                    demoReplyTimer = null;
+                    const cur = qero.messagesByChat[chatId] || [];
+                    qero.messagesByChat = {
+                        ...qero.messagesByChat,
+                        [chatId]: [
+                            ...cur,
+                            {
+                                id: `demo-reply-${Date.now()}`,
+                                replyTo: null,
+                                authorId: contact.userId,
+                                text: replyText,
+                                createdAt: new Date().toISOString(),
+                                edited: false
+                            }
+                        ]
+                    };
+                }, 650);
+            }
+            return msg;
+        });
+        overrideQeroMethod('editMessage', async (chatId: string, messageId: string, nextText: string) => {
+            const clean = String(nextText || '').trim();
+            if (!clean) return null;
+            const list = qero.messagesByChat[chatId] || [];
+            qero.messagesByChat = {
+                ...qero.messagesByChat,
+                [chatId]: list.map((m) => (m.id === messageId ? { ...m, text: clean, edited: true } : m))
+            };
+            app.addToast('Zpráva upravena (demo)', 'success');
+            return true;
+        });
+        overrideQeroMethod('deleteMessage', async (chatId: string, messageId: string) => {
+            const list = qero.messagesByChat[chatId] || [];
+            qero.messagesByChat = {
+                ...qero.messagesByChat,
+                [chatId]: list.filter((m) => m.id !== messageId)
+            };
+            app.addToast('Zpráva smazána (demo)', 'info');
+            return true;
+        });
+        overrideQeroMethod('createChat', async (contactId: string, name: string) => {
+            const clean = String(name || '').trim() || 'nový-kanál';
+            const ch = {
+                id: `demo-ch-${Date.now()}`,
+                contactId,
+                name: clean,
+                global: false,
+                unread: 0,
+                icon: null
+            };
+            qero.chats = [...qero.chats, ch];
+            qero.messagesByChat = { ...qero.messagesByChat, [ch.id]: [] };
+            app.addToast(`Kanál #${clean} vytvořen (demo)`, 'success');
+            return ch;
+        });
+        overrideQeroMethod('updateChat', async (chatId: string, payload: any) => {
+            qero.chats = qero.chats.map((c) => (c.id === chatId ? { ...c, name: payload?.name || c.name } : c));
+            app.addToast('Kanál upraven (demo)', 'success');
+            return true;
+        });
+        overrideQeroMethod('deleteChat', async (chatId: string) => {
+            qero.chats = qero.chats.filter((c) => c.id !== chatId);
+            if (qero.activeChatId === chatId) qero.activeChatId = null;
+            app.addToast('Kanál smazán (demo)', 'info');
+            return true;
+        });
+        overrideQeroMethod('respondFriendRequest', async (requestId: number, accept: boolean) => {
+            qero.incomingRequests = qero.incomingRequests.filter((r) => r.id !== requestId);
+            app.addToast(accept ? 'Žádost o přátelství přijata (demo)' : 'Žádost odmítnuta (demo)', 'info');
+            return true;
+        });
+        overrideQeroMethod('sendFriendRequest', async () => {
+            app.addToast('Žádost o přátelství odeslána (demo)', 'success');
+            return true;
+        });
+        overrideQeroMethod('cancelFriendRequest', async () => {
+            app.addToast('Žádost zrušena (demo)', 'info');
+            return true;
+        });
+        overrideQeroMethod('blockContact', async () => {
+            app.addToast('V demo režimu nelze blokovat kontakty', 'info');
+            return false;
+        });
+        overrideQeroMethod('unblockContact', async () => false);
+        overrideQeroMethod('removeFriend', async () => {
+            app.addToast('V demo režimu nelze odebrat přítele', 'info');
+            return false;
+        });
+        overrideQeroMethod('updateProfile', async (payload: any) => {
+            if (qero.user) {
+                qero.user = {
+                    ...qero.user,
+                    name: payload?.name || qero.user.name,
+                    status: payload?.status || qero.user.status,
+                    statusText: payload?.statusText ?? qero.user.statusText
+                };
+            }
+            app.addToast('Profil uložen (demo)', 'success');
+            return qero.user;
+        });
+        overrideQeroMethod('regenerateFriendCode', async () => {
+            app.addToast('V demo režimu je kód pevný (TEREZA-3B)', 'info');
+            return 'TEREZA-3B';
+        });
+        overrideQeroMethod('fetchSessions', async () => []);
+        overrideQeroMethod('revokeSession', async () => {});
+        overrideQeroMethod('revokeOtherSessions', async () => {});
+        overrideQeroMethod('deleteAvatar', async () => {});
+        overrideQeroMethod('deleteBanner', async () => {});
+        overrideQeroMethod('uploadImage', async () => {
+            app.addToast('V demo režimu nelze nahrávat obrázky', 'info');
+            return '';
+        });
+        overrideQeroMethod('changePassword', async () => {
+            app.addToast('V demo režimu nelze měnit heslo', 'info');
+            return false;
+        });
+        overrideQeroMethod('logout', async () => {
+            qero.showProfileModal = false;
+            app.addToast('Jsi v ukázkovém režimu (demo)', 'info');
+        });
 
         app.storedAccounts = demo.storedAccounts;
         app.activeAccountId = demo.activeAccountId;
@@ -453,8 +669,26 @@
             clearTimeout(demoTimetableTimer);
             demoTimetableTimer = null;
         }
+        if (demoReplyTimer) {
+            clearTimeout(demoReplyTimer);
+            demoReplyTimer = null;
+        }
         demoTimetableReqId++;
         restoreAppMethods();
+        restoreQeroMethods();
+        qero.token = '';
+        qero.user = null;
+        qero.contacts = [];
+        qero.chats = [];
+        qero.messagesByChat = {};
+        qero.incomingRequests = [];
+        qero.outgoingRequests = [];
+        qero.activeChatId = null;
+        qero.selectedContactId = null;
+        qero.showProfileModal = false;
+        qero.showFriendsPanel = false;
+        qero.wsState = 'disconnected';
+        qero.accountLinked = false;
         app.selectedHourIndex = null;
         app.selectedMessage = null;
         app.selectedMark = null;
@@ -488,7 +722,7 @@
 <Toasts />
 <Header />
 
-{#if showDemoPill}
+{#if showDemoPill && !(app.isChatViewOpen && Boolean(qero.activeChat))}
     <div
         data-no-swipe
         role="region"

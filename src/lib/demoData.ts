@@ -921,3 +921,241 @@ export function buildDemoDataset(now = new Date()) {
         initialTransitConnections: buildDemoTransitConnections('after_school', fromStop, toStop, now.getTime())
     };
 }
+
+export function buildDemoQeroDataset(now = new Date()) {
+    const minsAgo = (m: number) => new Date(now.getTime() - m * 60_000).toISOString();
+
+    const user = {
+        id: 'demo-qero-me',
+        name: 'Tereza',
+        avatarUrl: null,
+        bannerUrl: null,
+        badges: [],
+        memberSince: '2025-09-01T08:00:00.000Z',
+        status: 'ONLINE' as const,
+        statusText: '3.B · připravuji se na fyziku',
+        deleted: false,
+        friendCode: 'TEREZA-3B'
+    };
+
+    const contacts = [
+        {
+            id: 'demo-c-matej',
+            userId: 'demo-u-matej',
+            name: 'Matěj Novák',
+            avatarUrl: null,
+            bannerUrl: null,
+            badges: [],
+            memberSince: '2025-09-01T08:00:00.000Z',
+            status: 'ONLINE' as const,
+            statusText: 'Na obědě v jídelně',
+            blocked: false,
+            blockedMe: false,
+            removed: false,
+            removedMe: false,
+            deleted: false
+        },
+        {
+            id: 'demo-c-klara',
+            userId: 'demo-u-klara',
+            name: 'Klára Dvořáková',
+            avatarUrl: null,
+            bannerUrl: null,
+            badges: [],
+            memberSince: '2025-09-02T08:00:00.000Z',
+            status: 'ONLINE' as const,
+            statusText: 'Učím se chemii',
+            blocked: false,
+            blockedMe: false,
+            removed: false,
+            removedMe: false,
+            deleted: false
+        },
+        {
+            id: 'demo-c-jakub',
+            userId: 'demo-u-jakub',
+            name: 'Jakub Svoboda',
+            avatarUrl: null,
+            bannerUrl: null,
+            badges: [],
+            memberSince: '2025-09-05T08:00:00.000Z',
+            status: 'AWAY' as const,
+            statusText: 'Na kroužku programování',
+            blocked: false,
+            blockedMe: false,
+            removed: false,
+            removedMe: false,
+            deleted: false
+        }
+    ];
+
+    const chats = [
+        {
+            id: 'demo-ch-matej-general',
+            contactId: 'demo-c-matej',
+            name: 'general',
+            global: true,
+            unread: 1,
+            icon: null
+        },
+        {
+            id: 'demo-ch-matej-ma',
+            contactId: 'demo-c-matej',
+            name: 'matematika',
+            global: false,
+            unread: 0,
+            icon: null
+        },
+        {
+            id: 'demo-ch-klara-general',
+            contactId: 'demo-c-klara',
+            name: 'general',
+            global: true,
+            unread: 1,
+            icon: null
+        },
+        {
+            id: 'demo-ch-klara-ch',
+            contactId: 'demo-c-klara',
+            name: 'chemie',
+            global: false,
+            unread: 0,
+            icon: null
+        },
+        {
+            id: 'demo-ch-jakub-general',
+            contactId: 'demo-c-jakub',
+            name: 'general',
+            global: true,
+            unread: 0,
+            icon: null
+        }
+    ];
+
+    const messagesByChat: Record<string, any[]> = {
+        'demo-ch-matej-general': [
+            {
+                id: 'demo-m-1',
+                replyTo: null,
+                authorId: 'demo-u-matej',
+                text: 'Ahoj! Viděla jsi, že máme dneska fyziku přesunutou do Lab 2?',
+                createdAt: minsAgo(42),
+                edited: false
+            },
+            {
+                id: 'demo-m-2',
+                replyTo: null,
+                authorId: 'demo-qero-me',
+                text: 'Jojo, přišla mi hned notifikace ze Student+ 🙌',
+                createdAt: minsAgo(38),
+                edited: false
+            },
+            {
+                id: 'demo-m-3',
+                replyTo: null,
+                authorId: 'demo-u-matej',
+                text: 'Super, beru i protokol z minulého měření. Sejdeme se před učebnou?',
+                createdAt: minsAgo(12),
+                edited: false
+            }
+        ],
+        'demo-ch-matej-ma': [
+            {
+                id: 'demo-m-4',
+                replyTo: null,
+                authorId: 'demo-u-matej',
+                text: 'U toho třetího příkladu na kvadratické rovnice mi vyšel diskriminant D = 16.',
+                createdAt: minsAgo(95),
+                edited: false
+            },
+            {
+                id: 'demo-m-5',
+                replyTo: null,
+                authorId: 'demo-qero-me',
+                text: 'Mně taky! Takže kořeny jsou 3 a -1.',
+                createdAt: minsAgo(88),
+                edited: false
+            }
+        ],
+        'demo-ch-klara-general': [
+            {
+                id: 'demo-m-6',
+                replyTo: null,
+                authorId: 'demo-u-klara',
+                text: 'Ahoj, jdeš dneska na oběd hned po páté hodině?',
+                createdAt: minsAgo(24),
+                edited: false
+            },
+            {
+                id: 'demo-m-7',
+                replyTo: null,
+                authorId: 'demo-qero-me',
+                text: 'Jo, mám objednaný řízek s kaší, tak pak můžu hned na bus.',
+                createdAt: minsAgo(19),
+                edited: false
+            },
+            {
+                id: 'demo-m-8',
+                replyTo: null,
+                authorId: 'demo-u-klara',
+                text: 'Pecka, počkám u šaten!',
+                createdAt: minsAgo(7),
+                edited: false
+            }
+        ],
+        'demo-ch-klara-ch': [
+            {
+                id: 'demo-m-9',
+                replyTo: null,
+                authorId: 'demo-u-klara',
+                text: 'Posílám shrnutí karboxylových kyselin na zítřejší písemku: mravenčí, octová, máselná…',
+                createdAt: minsAgo(140),
+                edited: false
+            }
+        ],
+        'demo-ch-jakub-general': [
+            {
+                id: 'demo-m-10',
+                replyTo: null,
+                authorId: 'demo-u-jakub',
+                text: 'Čau, už máš hotový ten SQL úkol z informatiky?',
+                createdAt: minsAgo(180),
+                edited: false
+            },
+            {
+                id: 'demo-m-11',
+                replyTo: null,
+                authorId: 'demo-qero-me',
+                text: 'Už skoro, jen ještě dolaďuji JOIN přes dvě tabulky.',
+                createdAt: minsAgo(172),
+                edited: false
+            }
+        ]
+    };
+
+    const incomingRequests = [
+        {
+            id: 901,
+            name: 'Lucie Černá',
+            avatar: null,
+            note: 'Ahoj, jsem ze 3.B!'
+        }
+    ];
+
+    const autoReplies = [
+        'Jasně, díky moc! 🙌',
+        'Super, domluveno 👍',
+        'Mrknu na to hned o přestávce.',
+        'Díky, tohle mi fakt pomohlo!'
+    ];
+
+    return {
+        user,
+        contacts,
+        chats,
+        messagesByChat,
+        incomingRequests,
+        outgoingRequests: [] as any[],
+        autoReplies
+    };
+}
