@@ -133,7 +133,7 @@
                     <div class="relative z-40 mb-3">
                         <button onclick={() => { haptic('tick'); app.isSubjectDropdownOpen = !app.isSubjectDropdownOpen; }} class="w-full {app.lightMode ? 'bg-white rounded-xl border border-black/5' : 'surface-card surface-card-interactive'} p-2.5 sm:p-3 flex justify-between items-center">
                             <div class="flex items-center gap-2.5">
-                                <div class="w-9 h-9 rounded-xl bg-blue-500/16 {app.lightMode ? 'text-blue-600' : 'text-blue-400'} flex items-center justify-center shrink-0">
+                                <div class="w-9 h-9 icon-squircle bg-blue-500/16 {app.lightMode ? 'text-blue-600' : 'text-blue-400'} flex items-center justify-center shrink-0">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
                                 </div>
                                 <div class="text-left">
@@ -184,7 +184,7 @@
                             </div>
                             {:else}
                             <div class="anim-fade text-center py-16 opacity-70 mt-2 flex flex-col items-center">
-                                <div class="w-16 h-16 rounded-full bg-blue-500/15 {app.lightMode ? 'text-blue-600' : 'text-blue-400'} flex items-center justify-center mb-4">
+                                <div class="w-16 h-16 icon-squircle bg-blue-500/15 {app.lightMode ? 'text-blue-600' : 'text-blue-400'} flex items-center justify-center mb-4">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
                                 </div>
                                 <h3 class="text-[clamp(14px,4vw,16px)] font-bold {app.lightMode ? 'text-black' : 'text-white'}">Zatím žádné známky</h3>
@@ -200,7 +200,7 @@
 
                                     <button use:longPress={() => openSubjectContextMenu(subject)} onclick={() => toggleSubject(subject.subjectName)} class="w-full py-2.5 px-3 text-left flex justify-between items-center active:bg-black/5 transition-colors relative z-10">
                                         <div class="flex items-center gap-2.5 sm:gap-3">
-                                            <div class="w-9 h-9 rounded-xl {iconStyle.bg} {iconStyle.text} flex items-center justify-center shrink-0">
+                                            <div class="w-9 h-9 icon-squircle {iconStyle.bg} {iconStyle.text} flex items-center justify-center shrink-0">
                                                 {#if iconStyle.icon === 'calculator'}
                                                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5.97 4.06L14.09 6l1.41 1.41L16.91 6l1.06 1.06-1.41 1.41 1.41 1.41-1.06 1.06-1.41-1.4-1.41 1.41-1.06-1.06 1.41-1.41-1.41-1.42zm-6.78.66h5v1.5h-5v-1.5zM11.5 16h-2v2H8v-2H6v-1.5h2v-2h1.5v2h2V16zm6.5 1.25h-5v-1.5h5v1.5zm0-2.5h-5v-1.5h5v1.5z"/></svg>
                                                 {:else if iconStyle.icon === 'history'}

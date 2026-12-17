@@ -22,7 +22,7 @@
     </div>
 {:else if Object.keys(app.teachingHistory).length === 0}
     <div class="text-center py-16 opacity-70 mt-4 flex flex-col items-center" in:waapiFade>
-        <div class="w-16 h-16 rounded-full {app.lightMode ? 'bg-blue-500/10 text-blue-500 ring-blue-500/20' : 'bg-blue-500/10 text-blue-400 ring-blue-500/20'} flex items-center justify-center mb-4 ring-1 ring-inset shadow-inner">
+        <div class="w-16 h-16 icon-squircle {app.lightMode ? 'bg-blue-500/10 text-blue-500 ring-blue-500/20' : 'bg-blue-500/10 text-blue-400 ring-blue-500/20'} flex items-center justify-center mb-4 ring-1 ring-inset shadow-inner">
             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
         </div>
         <h3 class="text-[clamp(14px,4vw,16px)] font-bold {app.lightMode ? 'text-black' : 'text-white'}">Zatím žádné zápisy</h3>
@@ -48,7 +48,7 @@
 
                 <button onclick={() => toggleHistorySubject(subj)} class="w-full p-4 text-left flex justify-between items-center active:bg-black/5 transition-colors relative z-10">
                     <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-lg {iconStyle.bg} {iconStyle.text} flex items-center justify-center ring-1 ring-inset {iconStyle.ring} shadow-inner shrink-0">
+                        <div class="w-10 h-10 icon-squircle {iconStyle.bg} {iconStyle.text} flex items-center justify-center ring-1 ring-inset {iconStyle.ring} shadow-inner shrink-0">
                             {#if iconStyle.icon === 'calculator'}
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
                             {:else if iconStyle.icon === 'history'}

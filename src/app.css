@@ -141,6 +141,16 @@ body.light-mode .mu-icon {
     color: #18181b;
 }
 
+.icon-squircle {
+    border-radius: 30%;
+}
+@supports (corner-shape: squircle) {
+    .icon-squircle {
+        border-radius: 46%;
+        corner-shape: squircle;
+    }
+}
+
 .settings-card {
     contain: layout style;
 }

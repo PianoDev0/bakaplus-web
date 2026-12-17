@@ -281,7 +281,7 @@
             {/if}
             <div class="max-w-md mx-auto w-full {app.lightMode ? 'bg-white rounded-2xl shadow-xs ring-1 ring-inset ring-slate-200/90' : 'surface-card rounded-2xl'} p-5 space-y-4">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-xl bg-orange-500/15 text-orange-500 ring-1 ring-inset ring-orange-500/25 flex items-center justify-center shrink-0">
+                    <div class="w-11 h-11 icon-squircle bg-orange-500/15 text-orange-500 ring-1 ring-inset ring-orange-500/25 flex items-center justify-center shrink-0">
                         <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
                     </div>
                     <div>
@@ -488,7 +488,7 @@
             {/if}
 
             <div class="{app.lightMode ? 'bg-white rounded-xl shadow-xs ring-1 ring-inset ring-slate-200/80' : 'surface-card'} p-4 flex items-center gap-3 mb-4">
-                <div class="w-12 h-12 rounded-2xl bg-blue-500/16 {app.lightMode ? 'text-blue-600' : 'text-blue-400'} flex items-center justify-center shrink-0">
+                <div class="w-12 h-12 icon-squircle bg-blue-500/16 {app.lightMode ? 'text-blue-600' : 'text-blue-400'} flex items-center justify-center shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg>
                 </div>
                 <div class="flex-1 min-w-0">

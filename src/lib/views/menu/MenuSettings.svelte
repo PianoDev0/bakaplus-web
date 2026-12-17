@@ -207,7 +207,7 @@
 </script>
 
 {#snippet settingIcon(d: string)}
-    <div class="w-9 h-9 rounded-full mu-icon">
+    <div class="w-9 h-9 icon-squircle mu-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path {d} />
         </svg>
@@ -221,7 +221,7 @@
         {#if app.isGuest}
             <div class="bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/10 p-4 sm:p-5 space-y-3">
                 <div class="flex items-start gap-3">
-                    <div class="w-10 h-10 rounded-full mu-icon mt-0.5">
+                    <div class="w-10 h-10 icon-squircle mu-icon mt-0.5">
                         <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
                     </div>
                     <div class="space-y-1 min-w-0 flex-1">
@@ -248,7 +248,7 @@
         <div class="bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/5 p-4 sm:p-5 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1">
-                    <div class="w-10 h-10 rounded-full mu-icon">
+                    <div class="w-10 h-10 icon-squircle mu-icon">
                         <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
                     </div>
                     <div class="min-w-0 flex-1">
@@ -842,7 +842,7 @@
             <div class="bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/5 p-5">
                 <div class="flex items-center justify-between gap-3 mb-4">
                     <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-10 h-10 rounded-2xl {app.lightMode ? 'bg-blue-100 text-blue-700' : 'bg-blue-500/18 text-blue-300'} flex items-center justify-center shrink-0">
+                        <div class="w-10 h-10 icon-squircle {app.lightMode ? 'bg-blue-100 text-blue-700' : 'bg-blue-500/18 text-blue-300'} flex items-center justify-center shrink-0">
                             <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/></svg>
                         </div>
                         <div class="min-w-0">
@@ -894,7 +894,7 @@
 
             <div class="bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/5 p-4 sm:p-5 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 rounded-2xl {app.lightMode ? 'bg-orange-100 text-orange-700' : 'bg-orange-500/18 text-orange-300'} flex items-center justify-center shrink-0">
+                    <div class="w-10 h-10 icon-squircle {app.lightMode ? 'bg-orange-100 text-orange-700' : 'bg-orange-500/18 text-orange-300'} flex items-center justify-center shrink-0">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg>
                     </div>
                     <div class="min-w-0">
@@ -924,7 +924,7 @@
                 <div class="bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/5 p-4 sm:p-5 space-y-3">
                     <div class="flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-2xl {app.lightMode ? 'bg-sky-100 text-sky-700' : 'bg-sky-500/18 text-sky-300'} flex items-center justify-center shrink-0">
+                            <div class="w-10 h-10 icon-squircle {app.lightMode ? 'bg-sky-100 text-sky-700' : 'bg-sky-500/18 text-sky-300'} flex items-center justify-center shrink-0">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
                             </div>
                             <div class="min-w-0">

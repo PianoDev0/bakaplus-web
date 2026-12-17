@@ -5,7 +5,7 @@
 
 {#if !app.data?.measures || app.data.measures.length === 0}
     <div class="text-center py-12 opacity-75 mt-2 flex flex-col items-center" in:waapiFade>
-        <div class="w-14 h-14 rounded-full {app.lightMode ? 'bg-blue-500/10 text-blue-500 ring-blue-500/20' : 'bg-blue-500/10 text-blue-400 ring-white/10'} flex items-center justify-center mb-3 ring-1 ring-inset shadow-inner">
+        <div class="w-14 h-14 icon-squircle {app.lightMode ? 'bg-blue-500/10 text-blue-500 ring-blue-500/20' : 'bg-blue-500/10 text-blue-400 ring-white/10'} flex items-center justify-center mb-3 ring-1 ring-inset shadow-inner">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 7V2"/><path d="M15 7V2"/><path d="M12 7v5"/><path d="M5 22V7"/><path d="M19 22V7"/></svg>
         </div>
         <h3 class="text-sm font-bold {app.lightMode ? 'text-black' : 'text-white'}">Žádná opatření</h3>

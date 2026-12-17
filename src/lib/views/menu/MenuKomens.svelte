@@ -231,13 +231,13 @@
             {#if filteredReceived.length === 0}
                 <div class="text-center py-16 px-4 mt-6 flex flex-col items-center justify-center" in:waapiFade>
                     {#if searchQuery !== ''}
-                        <div class="w-16 h-16 rounded-full {app.lightMode ? 'bg-slate-200/70 text-slate-400' : 'bg-white/5 text-white/40'} flex items-center justify-center mb-4 border border-white/10">
+                        <div class="w-16 h-16 icon-squircle {app.lightMode ? 'bg-slate-200/70 text-slate-400' : 'bg-white/5 text-white/40'} flex items-center justify-center mb-4 border border-white/10">
                             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="9" y1="9" x2="13" y2="13"/><line x1="13" y1="9" x2="9" y2="13"/></svg>
                         </div>
                         <h3 class="text-[16px] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'}">Žádné výsledky</h3>
                         <p class="text-[13px] font-medium mt-1.5 {app.lightMode ? 'text-slate-500' : 'text-white/40'}">Pro výraz "{searchQuery}" nebylo nic nalezeno.</p>
                     {:else}
-                        <div class="w-20 h-20 rounded-full bg-blue-500/10 {app.lightMode ? 'text-blue-500 border-blue-500/20' : 'text-blue-400 border-white/10'} flex items-center justify-center mb-5 border">
+                        <div class="w-20 h-20 icon-squircle bg-blue-500/10 {app.lightMode ? 'text-blue-500 border-blue-500/20' : 'text-blue-400 border-white/10'} flex items-center justify-center mb-5 border">
                             <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                         </div>
                         <h3 class="text-[16px] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'}">Žádné přijaté zprávy</h3>
@@ -256,7 +256,7 @@
                 <button use:longPress={() => openKomensContextMenu(msg, false)} onclick={() => app.openMessageDetail(msg)} class="cv-item w-full text-left p-4 flex gap-3.5 items-start {isHighlighted ? (app.lightMode ? 'bg-blue-50/90 border border-blue-500/30 rounded-xl' : 'bg-blue-500/10 border border-blue-500/30 rounded-xl') : (app.lightMode ? 'bg-white border border-slate-200/80 hover:bg-slate-50 rounded-xl active:scale-[0.98] transition-transform' : 'surface-card surface-card-interactive')}">
 
                     <div class="relative shrink-0 mt-0.5">
-                        <div class="w-11 h-11 rounded-lg flex items-center justify-center text-[15px] font-black tracking-tighter {getAvatarColor(msg.sender)}">
+                        <div class="w-11 h-11 icon-squircle flex items-center justify-center text-[15px] font-black tracking-tighter {getAvatarColor(msg.sender)}">
                             {getInitials(msg.sender)}
                         </div>
 
@@ -305,13 +305,13 @@
             {#if filteredSent.length === 0}
                 <div class="text-center py-16 px-4 mt-6 flex flex-col items-center justify-center" in:waapiFade>
                     {#if searchQuery !== ''}
-                        <div class="w-16 h-16 rounded-full {app.lightMode ? 'bg-slate-200/70 text-slate-400' : 'bg-white/5 text-white/40'} flex items-center justify-center mb-4 border border-white/10">
+                        <div class="w-16 h-16 icon-squircle {app.lightMode ? 'bg-slate-200/70 text-slate-400' : 'bg-white/5 text-white/40'} flex items-center justify-center mb-4 border border-white/10">
                             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="9" y1="9" x2="13" y2="13"/><line x1="13" y1="9" x2="9" y2="13"/></svg>
                         </div>
                         <h3 class="text-[16px] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'}">Žádné výsledky</h3>
                         <p class="text-[13px] font-medium mt-1.5 {app.lightMode ? 'text-slate-500' : 'text-white/40'}">Pro výraz "{searchQuery}" nebylo nic nalezeno.</p>
                     {:else}
-                        <div class="w-20 h-20 rounded-full bg-blue-500/10 {app.lightMode ? 'text-blue-500 border-blue-500/20' : 'text-blue-400 border-white/10'} flex items-center justify-center mb-5 border">
+                        <div class="w-20 h-20 icon-squircle bg-blue-500/10 {app.lightMode ? 'text-blue-500 border-blue-500/20' : 'text-blue-400 border-white/10'} flex items-center justify-center mb-5 border">
                             <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
                         </div>
                         <h3 class="text-[16px] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'}">Žádné odeslané zprávy</h3>
@@ -326,7 +326,7 @@
                 <button use:longPress={() => openKomensContextMenu(msg, true)} onclick={() => app.openMessageDetail(msg)} class="cv-item w-full text-left p-4 flex gap-3.5 items-start {app.lightMode ? 'bg-white border border-slate-200/80 hover:bg-slate-50 rounded-xl active:scale-[0.98] transition-transform' : 'surface-card surface-card-interactive'}">
 
                     <div class="relative shrink-0 mt-0.5">
-                        <div class="w-11 h-11 rounded-lg flex items-center justify-center text-[15px] font-black tracking-tighter {getAvatarColor(msg.receiver)}">
+                        <div class="w-11 h-11 icon-squircle flex items-center justify-center text-[15px] font-black tracking-tighter {getAvatarColor(msg.receiver)}">
                             {getInitials(msg.receiver)}
                         </div>
                         <div class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center {app.lightMode ? 'bg-slate-200 text-slate-600 border-white' : 'bg-[#18181b] text-white/50 border-[#18181b]'} border-2">
@@ -366,13 +366,13 @@
             {#if filteredNoticeboard.length === 0}
                 <div class="text-center py-16 px-4 mt-6 flex flex-col items-center justify-center" in:waapiFade>
                     {#if searchQuery !== ''}
-                        <div class="w-16 h-16 rounded-full {app.lightMode ? 'bg-slate-200/70 text-slate-400' : 'bg-white/5 text-white/40'} flex items-center justify-center mb-4 border border-white/10">
+                        <div class="w-16 h-16 icon-squircle {app.lightMode ? 'bg-slate-200/70 text-slate-400' : 'bg-white/5 text-white/40'} flex items-center justify-center mb-4 border border-white/10">
                             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="9" y1="9" x2="13" y2="13"/><line x1="13" y1="9" x2="9" y2="13"/></svg>
                         </div>
                         <h3 class="text-[16px] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'}">Žádné výsledky</h3>
                         <p class="text-[13px] font-medium mt-1.5 {app.lightMode ? 'text-slate-500' : 'text-white/40'}">Pro výraz "{searchQuery}" nebylo nic nalezeno.</p>
                     {:else}
-                        <div class="w-20 h-20 rounded-full bg-blue-500/10 {app.lightMode ? 'text-blue-500 border-blue-500/20' : 'text-blue-400 border-white/10'} flex items-center justify-center mb-5 border">
+                        <div class="w-20 h-20 icon-squircle bg-blue-500/10 {app.lightMode ? 'text-blue-500 border-blue-500/20' : 'text-blue-400 border-white/10'} flex items-center justify-center mb-5 border">
                             <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.5V9a3 3 0 0 1 6 0v1.5a4 4 0 0 0 2.5 3.7A1.5 1.5 0 0 1 17 17H7a1.5 1.5 0 0 1-.5-2.8A4 4 0 0 0 9 10.5z"/></svg>
                         </div>
                         <h3 class="text-[16px] font-bold {app.lightMode ? 'text-slate-900' : 'text-white'}">Žádná oznámení</h3>
@@ -387,7 +387,7 @@
                 <button use:longPress={() => openKomensContextMenu(msg, false)} onclick={() => app.openMessageDetail(msg)} class="cv-item w-full text-left p-4 flex gap-3.5 items-start {app.lightMode ? 'bg-white border border-slate-200/80 hover:bg-slate-50 rounded-xl active:scale-[0.98] transition-transform' : 'surface-card surface-card-interactive'}">
 
                     <div class="relative shrink-0 mt-0.5">
-                        <div class="w-11 h-11 rounded-lg flex items-center justify-center text-[15px] font-black tracking-tighter {getAvatarColor(msg.sender)}">
+                        <div class="w-11 h-11 icon-squircle flex items-center justify-center text-[15px] font-black tracking-tighter {getAvatarColor(msg.sender)}">
                             {getInitials(msg.sender)}
                         </div>
                         <div class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center {app.lightMode ? 'bg-amber-100 text-amber-600 border-white' : 'bg-yellow-500/20 text-yellow-500 border-[#18181b]'} border-2">

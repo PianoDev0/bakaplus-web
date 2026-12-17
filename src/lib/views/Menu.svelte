@@ -211,7 +211,7 @@
                                     onclick={() => selectMenu(item.id, item.prefetch)}
                                     class="surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 flex flex-col justify-center text-left ring-1 ring-inset group min-h-[84px] overflow-hidden touch-manipulation [-webkit-tap-highlight-color:transparent]"
                                 >
-                                    <div class="w-9 h-9 rounded-2xl flex items-center justify-center mb-2 shrink-0 transition-transform [@media(hover:hover)]:group-hover:scale-105 {app.lightMode ? item.tintLight : item.tintDark}">
+                                    <div class="w-9 h-9 icon-squircle flex items-center justify-center mb-2 shrink-0 transition-transform [@media(hover:hover)]:group-hover:scale-105 {app.lightMode ? item.tintLight : item.tintDark}">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                             <path d={item.icon}/>
                                         </svg>
@@ -235,7 +235,7 @@
                                 onclick={() => selectMenu('settings')}
                                 class="w-full surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 text-left ring-1 ring-inset group flex items-center gap-3 overflow-hidden shrink-0 touch-manipulation [-webkit-tap-highlight-color:transparent]"
                             >
-                                <div class="w-9 h-9 rounded-2xl mu-icon transition-transform [@media(hover:hover)]:group-hover:scale-105">
+                                <div class="w-9 h-9 icon-squircle mu-icon transition-transform [@media(hover:hover)]:group-hover:scale-105">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                         <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
                                     </svg>
@@ -253,7 +253,7 @@
                                     onclick={() => { haptic('light'); app.showLinkBakalariModal = true; }}
                                     class="mt-2 w-full surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 text-left ring-1 ring-inset ring-blue-500/25 group flex items-center gap-3 overflow-hidden shrink-0 touch-manipulation [-webkit-tap-highlight-color:transparent]"
                                 >
-                                    <div class="w-9 h-9 rounded-2xl {app.lightMode ? 'bg-blue-100 text-blue-700' : 'bg-blue-500/18 text-blue-300'} flex items-center justify-center shrink-0">
+                                    <div class="w-9 h-9 icon-squircle {app.lightMode ? 'bg-blue-100 text-blue-700' : 'bg-blue-500/18 text-blue-300'} flex items-center justify-center shrink-0">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
                                     </div>
                                     <div class="flex-1 min-w-0 shrink-0">

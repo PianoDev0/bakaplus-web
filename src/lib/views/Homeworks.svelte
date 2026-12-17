@@ -346,13 +346,13 @@
                     {#if Object.values(groupedTasks).every(arr => arr.length === 0) && currentFilter !== 'history' || (currentFilter === 'history' && historyViewData.shownCount === 0)}
                     <div class="text-center py-10 px-4 mt-4 flex flex-col items-center justify-center">
                         {#if searchQuery !== ''}
-                            <div class="w-14 h-14 rounded-full {app.lightMode ? 'bg-black/5 text-black/40' : 'bg-white/5 text-white/40'} flex items-center justify-center mb-3 ring-1 ring-inset shadow-inner">
+                            <div class="w-14 h-14 icon-squircle {app.lightMode ? 'bg-black/5 text-black/40' : 'bg-white/5 text-white/40'} flex items-center justify-center mb-3 ring-1 ring-inset shadow-inner">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="9" y1="9" x2="13" y2="13"/><line x1="13" y1="9" x2="9" y2="13"/></svg>
                             </div>
                             <h3 class="text-[15px] font-bold {app.lightMode ? 'text-black' : 'text-white'}">Nenalezeny žádné úkoly</h3>
                             <p class="text-[12px] font-medium mt-1.5 {app.lightMode ? 'text-black/50' : 'text-white/40'}">Pro výraz "{searchQuery}" jsme nic nenašli.</p>
                         {:else}
-                            <div class="w-16 h-16 rounded-full {app.lightMode ? 'bg-emerald-100 text-emerald-600' : 'bg-emerald-500/15 text-emerald-400'} flex items-center justify-center mb-4">
+                            <div class="w-16 h-16 icon-squircle {app.lightMode ? 'bg-emerald-100 text-emerald-600' : 'bg-emerald-500/15 text-emerald-400'} flex items-center justify-center mb-4">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.5 3H6c-1.1 0-2 .9-2 2v5.71c0 3.83 2.95 7.18 6.78 7.29 3.96.12 7.22-3.06 7.22-7v-1h.5c1.93 0 3.5-1.57 3.5-3.5S20.43 3 18.5 3zM16 5v3H6V5h10zm2.5 3H18V5h.5c.83 0 1.5.67 1.5 1.5S19.33 8 18.5 8zM4 19h16v2H4v-2z"/></svg>
                             </div>
                             <h3 class="text-[15px] font-bold {app.lightMode ? 'text-black' : 'text-white'}">Máš čistý stůl!</h3>

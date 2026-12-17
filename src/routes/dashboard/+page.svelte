@@ -516,7 +516,7 @@
 
 {#if !app.isUnlocked}
 <div class="fixed inset-0 bg-[var(--app-bg)] z-[9999] flex flex-col items-center justify-center">
-    <div class="w-16 h-16 bg-blue-500/12 rounded-full flex items-center justify-center text-blue-500 ring-1 ring-inset ring-blue-500/25 mb-6">
+    <div class="w-16 h-16 bg-blue-500/12 icon-squircle flex items-center justify-center text-blue-500 ring-1 ring-inset ring-blue-500/25 mb-6">
         <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
     </div>
     <h2 class="text-2xl font-black tracking-tighter">Aplikace uzamčena</h2>
@@ -548,7 +548,7 @@
     <TabPager {views} {isSwipeBlocked}>
         {#if app.serverError}
             <div class="absolute inset-0 flex flex-col items-center justify-center px-6 text-center space-y-8 z-50 bg-[var(--app-bg)]">
-                <div class="w-24 h-24 bg-red-500/10 rounded-full flex items-center justify-center text-red-500 ring-1 ring-inset ring-red-500/20">
+                <div class="w-24 h-24 bg-red-500/10 icon-squircle flex items-center justify-center text-red-500 ring-1 ring-inset ring-red-500/20">
                     <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.6 10.6a5.5 5.5 0 0 1 7.7 0M14.1 14.1a.5.5 0 0 1 .7 0M7 7a10.5 10.5 0 0 1 14.8 0M3 3l18 18"/></svg>
                 </div>
                 <div>

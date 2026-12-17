@@ -123,7 +123,7 @@
 
 {#if !app.canExcuse}
     <div in:waapiFade class="p-6 rounded-2xl text-center space-y-3 {app.lightMode ? 'bg-amber-50 border border-amber-200 text-amber-900' : 'bg-amber-500/10 border border-amber-500/20 text-amber-200'}">
-        <div class="w-12 h-12 rounded-full mx-auto flex items-center justify-center {app.lightMode ? 'bg-amber-200 text-amber-800' : 'bg-amber-500/20 text-amber-400'}">
+        <div class="w-12 h-12 icon-squircle mx-auto flex items-center justify-center {app.lightMode ? 'bg-amber-200 text-amber-800' : 'bg-amber-500/20 text-amber-400'}">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         </div>
         <h3 class="text-base font-black">Omlouvání absence není dostupné</h3>
@@ -135,7 +135,7 @@
     <div in:waapiSlideIn={{ direction: app.subSlideDirection }} class="space-y-4">
         {#if app.excuseTeacher}
             <div class="flex items-center gap-3 p-3.5 rounded-xl {app.lightMode ? 'bg-blue-50/70 border border-blue-100 text-blue-950' : 'bg-blue-500/10 border border-blue-500/20 text-blue-200'}">
-                <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-500 flex items-center justify-center shrink-0">
+                <div class="w-8 h-8 icon-squircle bg-blue-500/20 text-blue-500 flex items-center justify-center shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                 </div>
                 <div class="min-w-0">
@@ -300,7 +300,7 @@
                 <div class="w-full rounded-xl text-left {app.lightMode ? 'bg-white shadow-xs ring-1 ring-inset ring-slate-200/80 text-slate-900' : 'bg-zinc-900/40 ring-1 ring-inset ring-white/5 text-white'} p-4 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2.5 min-w-0">
-                            <div class="w-7 h-7 rounded-full bg-blue-500/20 text-blue-500 flex items-center justify-center shrink-0">
+                            <div class="w-7 h-7 icon-squircle bg-blue-500/20 text-blue-500 flex items-center justify-center shrink-0">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                             </div>
                             <h3 class="text-xs font-black truncate">

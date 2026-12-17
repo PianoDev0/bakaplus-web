@@ -257,7 +257,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="surface-card rounded-2xl p-5 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90' : 'ring-white/10'} flex flex-col justify-between gap-4">
                         <div class="space-y-2">
-                            <div class="w-10 h-10 rounded-2xl {app.lightMode ? 'bg-blue-100 text-blue-700' : 'bg-blue-500/18 text-blue-300'} flex items-center justify-center">
+                            <div class="w-10 h-10 icon-squircle {app.lightMode ? 'bg-blue-100 text-blue-700' : 'bg-blue-500/18 text-blue-300'} flex items-center justify-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/></svg>
                             </div>
                             <h3 class="text-[15px] font-black {app.lightMode ? 'text-slate-900' : 'text-white'}">Bakaláři / EduPage</h3>
@@ -277,7 +277,7 @@
                     <div class="surface-card rounded-2xl p-5 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90' : 'ring-white/10'} flex flex-col justify-between gap-4">
                         <div class="space-y-2">
                             <div class="flex items-center justify-between">
-                                <div class="w-10 h-10 rounded-2xl {app.lightMode ? 'bg-orange-100 text-orange-700' : 'bg-orange-500/18 text-orange-300'} flex items-center justify-center">
+                                <div class="w-10 h-10 icon-squircle {app.lightMode ? 'bg-orange-100 text-orange-700' : 'bg-orange-500/18 text-orange-300'} flex items-center justify-center">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg>
                                 </div>
                                 {#if app.hasAnyCanteen}
@@ -317,7 +317,7 @@
                         class="w-full surface-card surface-card-interactive rounded-2xl p-4 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90 hover:bg-slate-50' : 'ring-white/10 hover:bg-white/[0.04]'} flex items-center justify-between gap-3 text-left"
                     >
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-2xl {app.lightMode ? 'bg-sky-100 text-sky-700' : 'bg-sky-500/18 text-sky-300'} flex items-center justify-center shrink-0">
+                            <div class="w-10 h-10 icon-squircle {app.lightMode ? 'bg-sky-100 text-sky-700' : 'bg-sky-500/18 text-sky-300'} flex items-center justify-center shrink-0">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z"/></svg>
                             </div>
                             <div class="min-w-0">

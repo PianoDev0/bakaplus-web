@@ -355,7 +355,7 @@
 
 {#if !app.data?.absence || (rawSubjects.length === 0 && rawAbsences.length === 0)}
     <div class="text-center py-16 opacity-70 mt-2 flex flex-col items-center" in:waapiFade>
-        <div class="w-16 h-16 rounded-full {app.lightMode ? 'bg-blue-500/10 text-blue-500 ring-blue-500/20' : 'bg-blue-500/10 text-blue-400 ring-blue-500/20'} flex items-center justify-center mb-4 ring-1 ring-inset shadow-inner">
+        <div class="w-16 h-16 icon-squircle {app.lightMode ? 'bg-blue-500/10 text-blue-500 ring-blue-500/20' : 'bg-blue-500/10 text-blue-400 ring-blue-500/20'} flex items-center justify-center mb-4 ring-1 ring-inset shadow-inner">
             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         </div>
         <h3 class="text-[clamp(14px,4vw,16px)] font-bold {app.lightMode ? 'text-black' : 'text-white'}">Zatím žádná absence</h3>
@@ -365,7 +365,7 @@
     <div class="anim-fade">
         <div class="grid grid-cols-2 gap-3 mb-4">
             <div class="{app.lightMode ? 'bg-white rounded-xl shadow-sm ring-1 ring-inset ring-black/5' : 'surface-card'} p-3.5 flex items-center gap-3">
-                <div class="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center ring-1 ring-inset ring-emerald-500/20 shadow-inner shrink-0">
+                <div class="w-10 h-10 icon-squircle bg-emerald-500/10 text-emerald-500 flex items-center justify-center ring-1 ring-inset ring-emerald-500/20 shadow-inner shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
                 </div>
                 <div class="flex-1 min-w-0">
@@ -374,7 +374,7 @@
                 </div>
             </div>
             <div class="{app.lightMode ? 'bg-white rounded-xl shadow-sm ring-1 ring-inset ring-black/5' : 'surface-card'} p-3.5 flex items-center gap-3 {absenceTotals.missed > 0 ? (app.lightMode ? 'ring-red-500/30 bg-red-50/30' : 'ring-red-500/30') : ''}">
-                <div class="w-10 h-10 rounded-lg bg-red-500/10 text-red-500 flex items-center justify-center ring-1 ring-inset ring-red-500/20 shadow-inner shrink-0">
+                <div class="w-10 h-10 icon-squircle bg-red-500/10 text-red-500 flex items-center justify-center ring-1 ring-inset ring-red-500/20 shadow-inner shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" x2="9" y1="9" y2="15"/><line x1="9" x2="15" y1="9" y2="15"/></svg>
                 </div>
                 <div class="flex-1 min-w-0">
@@ -383,7 +383,7 @@
                 </div>
             </div>
             <div class="{app.lightMode ? 'bg-white rounded-xl shadow-sm ring-1 ring-inset ring-black/5' : 'surface-card'} p-3.5 flex items-center gap-3 {absenceTotals.unsolved > 0 ? (app.lightMode ? 'ring-rose-500/30 bg-rose-50/30' : 'ring-rose-500/30') : ''}">
-                <div class="w-10 h-10 rounded-lg {absenceTotals.unsolved > 0 ? 'bg-rose-500/15 text-rose-500 ring-rose-500/30' : 'bg-blue-500/10 text-blue-500 ring-blue-500/20'} flex items-center justify-center ring-1 ring-inset shadow-inner shrink-0">
+                <div class="w-10 h-10 icon-squircle {absenceTotals.unsolved > 0 ? 'bg-rose-500/15 text-rose-500 ring-rose-500/30' : 'bg-blue-500/10 text-blue-500 ring-blue-500/20'} flex items-center justify-center ring-1 ring-inset shadow-inner shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
                 </div>
                 <div class="flex-1 min-w-0">
@@ -392,7 +392,7 @@
                 </div>
             </div>
             <div class="{app.lightMode ? 'bg-white rounded-xl shadow-sm ring-1 ring-inset ring-black/5' : 'surface-card'} p-3.5 flex items-center gap-3">
-                <div class="w-10 h-10 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center ring-1 ring-inset ring-amber-500/20 shadow-inner shrink-0">
+                <div class="w-10 h-10 icon-squircle bg-amber-500/10 text-amber-500 flex items-center justify-center ring-1 ring-inset ring-amber-500/20 shadow-inner shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 </div>
                 <div class="flex-1 min-w-0">
@@ -405,7 +405,7 @@
         {#if computedUnresolved.length > 0}
             <div class="mb-4 p-4 rounded-xl ring-1 ring-inset {app.lightMode ? 'bg-rose-50 ring-rose-200 text-rose-950' : 'bg-rose-500/10 ring-rose-500/20 text-white'} flex items-start justify-between gap-3 shadow-xs" in:waapiFade>
                 <div class="flex items-start gap-3 min-w-0">
-                    <div class="w-9 h-9 rounded-lg bg-rose-500/20 text-rose-500 flex items-center justify-center shrink-0 mt-0.5">
+                    <div class="w-9 h-9 icon-squircle bg-rose-500/20 text-rose-500 flex items-center justify-center shrink-0 mt-0.5">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                     </div>
                     <div class="min-w-0">
@@ -602,7 +602,7 @@
                     <div class="{app.lightMode ? 'bg-white rounded-xl shadow-sm ring-1 ring-inset ring-black/5' : 'surface-card'} p-4 space-y-3 {isOverThreshold ? 'ring-red-500/30' : ''}">
                         <div class="flex items-center justify-between gap-3">
                             <div class="flex items-center gap-3 min-w-0 flex-1">
-                                <div class="w-10 h-10 rounded-lg {iconStyle.bg} {iconStyle.text} flex items-center justify-center ring-1 ring-inset {iconStyle.ring} shadow-inner shrink-0">
+                                <div class="w-10 h-10 icon-squircle {iconStyle.bg} {iconStyle.text} flex items-center justify-center ring-1 ring-inset {iconStyle.ring} shadow-inner shrink-0">
                                     {#if iconStyle.icon === 'calculator'}
                                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
                                     {:else if iconStyle.icon === 'history'}
