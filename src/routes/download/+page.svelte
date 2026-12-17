@@ -2,7 +2,15 @@
     import { onMount, untrack } from 'svelte';
     import { slide } from 'svelte/transition';
     import { API_BASE } from '$lib/store.svelte';
-    import { haptic } from '$lib/animationEngine';
+    import {
+        haptic,
+        waapiFade,
+        waapiFadeOut,
+        waapiSheetIn,
+        waapiSheetOut
+    } from '$lib/animationEngine';
+    import { swipeToDismiss } from '$lib/swipeToDismiss';
+    import { MODAL_BACKDROP_CLASS, modalSheetClass, modalHandleClass, modalCloseBtnClass } from '$lib/modalStyles';
     import {
         isNativeStudentPlusApp,
         detectAndroidBrowserSync,
@@ -32,11 +40,13 @@
     let repoUrl = $state<string>(DEFAULT_REPO_URL);
 
     let isLight = $state(false);
+    let isAmoled = $state(true);
     let isLoggedIn = $state(false);
     let platform = $state<'android' | 'ios' | 'desktop'>('android');
     let activeFeatureTab = $state<FeatureTab>('highlights');
     let downloadStarted = $state(false);
     let showTroubleshoot = $state(false);
+    let showFamilyLinkModal = $state(false);
     let showOlderReleases = $state(false);
     let linkCopied = $state(false);
     let linkCopyTimer: ReturnType<typeof setTimeout> | null = null;
@@ -183,7 +193,7 @@
         try {
             localStorage.setItem('lightMode', light ? 'true' : 'false');
             const savedAmoled = localStorage.getItem('amoledMode');
-            const isAmoled = savedAmoled !== null ? savedAmoled === 'true' : true;
+            isAmoled = savedAmoled !== null ? savedAmoled === 'true' : true;
             const root = document.documentElement;
             root.classList.toggle('light-mode', light);
             root.classList.toggle('amoled-mode', !light && isAmoled);
@@ -261,6 +271,8 @@
         }
     });
 </script>
+
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && showFamilyLinkModal) showFamilyLinkModal = false; }} />
 
 <svelte:head>
     <title>{metaTitle}</title>
@@ -582,37 +594,22 @@
                         </button>
 
                         {#if showTroubleshoot}
-                            <div transition:slide={{ duration: 150 }} class="mt-3 space-y-3">
-                                <ul class="space-y-1.5 text-[13px] leading-relaxed text-[var(--app-text-muted)] list-disc pl-5">
-                                    <li><strong class="{isLight ? 'text-slate-900' : 'text-white'}">Samsung:</strong> v <em>Nastavení → Zabezpečení a soukromí</em> dočasně vypni <em>Automatické blokování (Auto Blocker)</em>.</li>
-                                    <li><strong class="{isLight ? 'text-slate-900' : 'text-white'}">Odkaz z Messengeru / Instagramu / Discordu:</strong> klepni na tři tečky v rohu a zvol <em>Otevřít v prohlížeči</em> (Chrome).</li>
-                                    <li><strong class="{isLight ? 'text-slate-900' : 'text-white'}">„Aplikace nebyla nainstalována“:</strong> zkontroluj volné místo v telefonu nebo odinstaluj velmi starou testovací verzi.</li>
-                                </ul>
-
-                                <div class="rounded-xl border p-3.5 sm:p-4 space-y-2.5 text-[12.5px] leading-relaxed {isLight ? 'bg-slate-50/90 border-slate-200/90 text-slate-600' : 'bg-white/[0.03] border-white/10 text-[var(--app-text-muted)]'}">
-                                    <div class="flex items-center gap-2">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 {isLight ? 'text-sky-600' : 'text-sky-400'}">
-                                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                                            <path d="m9 12 2 2 4-4" />
-                                        </svg>
-                                        <p class="text-[13px] font-black {isLight ? 'text-slate-900' : 'text-white'}">
-                                            Rodičovská kontrola (Google Family Link) — návod pro rodiče
-                                        </p>
-                                    </div>
-                                    <p>
-                                        Pokud má telefon zapnutou rodičovskou kontrolu, Android zablokuje instalaci mimo Google Play (zobrazí se <em>„Tato akce není povolena“</em> nebo je zašedlá volba <em>Povolit z tohoto zdroje</em>).
-                                    </p>
-                                    <ol class="list-decimal pl-5 space-y-1">
-                                        <li>Na <strong class="{isLight ? 'text-slate-900' : 'text-white'}">telefonu rodiče</strong> otevřete aplikaci <strong class="{isLight ? 'text-slate-900' : 'text-white'}">Family Link</strong> a vyberte účet dítěte.</li>
-                                        <li>Klepněte na <strong class="{isLight ? 'text-slate-900' : 'text-white'}">Ovládací prvky → Zařízení</strong> a vyberte tento telefon.</li>
-                                        <li>Zapněte volbu <strong class="{isLight ? 'text-slate-900' : 'text-white'}">Aplikace z neznámých zdrojů</strong> (<em>Apps from unknown sources</em>).</li>
-                                        <li>Na telefonu dítěte otevřete stažený soubor APK a dokončete instalaci. Přepínač pak můžete klidně zase vypnout (aplikace bude dál fungovat; jen pro ruční aktualizaci by bylo potřeba ho na chvíli znovu povolit).</li>
-                                    </ol>
-                                    <p>
-                                        Nechcete instalaci APK povolovat? Student+ lze bez instalace používat i přes <a href="/" class="underline font-bold hover:text-[var(--app-text)]">webovou verzi</a> (v prohlížeči stačí zvolit <em>Přidat na plochu</em>).
-                                    </p>
-                                </div>
-                            </div>
+                            <ul transition:slide={{ duration: 150 }} class="mt-2.5 space-y-1.5 text-[13px] leading-relaxed text-[var(--app-text-muted)] list-disc pl-5">
+                                <li><strong class="{isLight ? 'text-slate-900' : 'text-white'}">Samsung:</strong> v <em>Nastavení → Zabezpečení a soukromí</em> dočasně vypni <em>Automatické blokování (Auto Blocker)</em>.</li>
+                                <li><strong class="{isLight ? 'text-slate-900' : 'text-white'}">Odkaz z Messengeru / Instagramu / Discordu:</strong> klepni na tři tečky v rohu a zvol <em>Otevřít v prohlížeči</em> (Chrome).</li>
+                                <li><strong class="{isLight ? 'text-slate-900' : 'text-white'}">„Aplikace nebyla nainstalována“:</strong> zkontroluj volné místo v telefonu nebo odinstaluj velmi starou testovací verzi.</li>
+                                <li>
+                                    <strong class="{isLight ? 'text-slate-900' : 'text-white'}">Rodičovská kontrola (Family Link):</strong>
+                                    instalace mimo Google Play bývá zablokovaná —
+                                    <button
+                                        type="button"
+                                        onclick={() => { haptic('tick'); showFamilyLinkModal = true; }}
+                                        class="font-bold text-sky-400 hover:text-sky-300 underline underline-offset-2 transition-colors"
+                                    >
+                                        otevřít návod pro rodiče
+                                    </button>.
+                                </li>
+                            </ul>
                         {/if}
                     </div>
                 </div>
@@ -725,3 +722,102 @@
         </div>
     </footer>
 </div>
+
+{#if showFamilyLinkModal}
+    <div
+        role="presentation"
+        class="{MODAL_BACKDROP_CLASS} z-[9400]"
+        onclick={() => { haptic('tick'); showFamilyLinkModal = false; }}
+        in:waapiFade
+        out:waapiFadeOut
+    >
+        <div
+            use:swipeToDismiss={() => { haptic('tick'); showFamilyLinkModal = false; }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="family-link-modal-title"
+            tabindex="-1"
+            class="relative w-full max-w-md sm:max-w-lg max-h-[90dvh] overflow-y-auto no-scrollbar {modalSheetClass(isLight, isAmoled)} p-5 sm:p-6 pb-[calc(var(--sab)+1.25rem)] sm:pb-6 flex flex-col gap-4 rounded-t-[28px] sm:rounded-[28px] transform-gpu"
+            onclick={(e) => e.stopPropagation()}
+            onkeydown={(e) => e.stopPropagation()}
+            in:waapiSheetIn
+            out:waapiSheetOut
+        >
+            <div class="{modalHandleClass(isLight)} -mt-1"></div>
+
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 icon-squircle flex items-center justify-center shrink-0 ring-1 ring-inset {isLight ? 'bg-blue-500/12 text-blue-600 ring-blue-500/25' : 'bg-blue-500/16 text-blue-400 ring-blue-400/25'}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 id="family-link-modal-title" class="text-[17px] sm:text-[18px] font-black tracking-tight leading-tight">
+                            Rodičovská kontrola
+                        </h2>
+                        <p class="text-[11.5px] font-medium mt-0.5 {isLight ? 'text-zinc-500' : 'text-white/50'}">
+                            Návod pro rodiče · Google Family Link
+                        </p>
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    aria-label="Zavřít"
+                    onclick={() => { haptic('tick'); showFamilyLinkModal = false; }}
+                    class={modalCloseBtnClass(isLight)}
+                >
+                    ✕
+                </button>
+            </div>
+
+            <p class="text-[12.5px] leading-relaxed {isLight ? 'text-zinc-600' : 'text-white/65'}">
+                Pokud má telefon zapnutou rodičovskou kontrolu, Android zablokuje instalaci aplikací mimo Google Play (zobrazí se <em>„Tato akce není povolena“</em> nebo je zašedlá volba <em>Povolit z tohoto zdroje</em>).
+            </p>
+
+            <div class="space-y-2.5 text-[12.5px] leading-relaxed">
+                <div class="p-3.5 rounded-2xl ring-1 ring-inset flex gap-3 {isLight ? 'bg-white/90 text-zinc-600 ring-black/[0.07]' : 'bg-white/[0.04] text-white/70 ring-white/[0.08]'}">
+                    <span class="w-6 h-6 rounded-lg bg-blue-500/15 {isLight ? 'text-blue-600' : 'text-blue-400'} font-black text-[12px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <div>
+                        <p class="font-bold {isLight ? 'text-zinc-900' : 'text-white'}">Otevřete Family Link na telefonu rodiče</p>
+                        <p class="mt-0.5">Spusťte aplikaci <em>Family Link</em> (nebo web <em>familylink.google.com</em>) a vyberte profil dítěte.</p>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl ring-1 ring-inset flex gap-3 {isLight ? 'bg-white/90 text-zinc-600 ring-black/[0.07]' : 'bg-white/[0.04] text-white/70 ring-white/[0.08]'}">
+                    <span class="w-6 h-6 rounded-lg bg-blue-500/15 {isLight ? 'text-blue-600' : 'text-blue-400'} font-black text-[12px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <div>
+                        <p class="font-bold {isLight ? 'text-zinc-900' : 'text-white'}">Přejděte do nastavení zařízení</p>
+                        <p class="mt-0.5">Klepněte na <em>Ovládací prvky → Zařízení</em> a vyberte telefon dítěte.</p>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl ring-1 ring-inset flex gap-3 {isLight ? 'bg-white/90 text-zinc-600 ring-black/[0.07]' : 'bg-white/[0.04] text-white/70 ring-white/[0.08]'}">
+                    <span class="w-6 h-6 rounded-lg bg-blue-500/15 {isLight ? 'text-blue-600' : 'text-blue-400'} font-black text-[12px] flex items-center justify-center shrink-0 mt-0.5">3</span>
+                    <div>
+                        <p class="font-bold {isLight ? 'text-zinc-900' : 'text-white'}">Povolte instalaci z neznámých zdrojů</p>
+                        <p class="mt-0.5">Zapněte přepínač <em>Aplikace z neznámých zdrojů</em> (<em>Apps from unknown sources</em>).</p>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl ring-1 ring-inset flex gap-3 {isLight ? 'bg-white/90 text-zinc-600 ring-black/[0.07]' : 'bg-white/[0.04] text-white/70 ring-white/[0.08]'}">
+                    <span class="w-6 h-6 rounded-lg bg-blue-500/15 {isLight ? 'text-blue-600' : 'text-blue-400'} font-black text-[12px] flex items-center justify-center shrink-0 mt-0.5">4</span>
+                    <div>
+                        <p class="font-bold {isLight ? 'text-zinc-900' : 'text-white'}">Dokončete instalaci Student+</p>
+                        <p class="mt-0.5">Na telefonu dítěte otevřete stažený soubor APK a klepněte na <em>Instalovat</em>. Přepínač můžete poté klidně zase vypnout (aplikace zůstane fungovat; jen pro případnou ruční aktualizaci by se na chvíli povolil znovu).</p>
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-[12px] leading-relaxed {isLight ? 'text-zinc-500' : 'text-white/50'}">
+                Nechcete instalaci APK povolovat? Student+ funguje i bez instalace přes <a href="/" class="underline font-bold {isLight ? 'text-zinc-800' : 'text-white/85'}">webovou verzi</a> (v prohlížeči stačí zvolit <em>Přidat na plochu</em>).
+            </p>
+
+            <button
+                type="button"
+                onclick={() => { haptic('tick'); showFamilyLinkModal = false; }}
+                class="btn btn-primary btn-lg w-full"
+            >
+                Rozumím
+            </button>
+        </div>
+    </div>
+{/if}
