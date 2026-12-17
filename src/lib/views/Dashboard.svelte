@@ -237,7 +237,7 @@
                 <div class="surface-card rounded-2xl p-5 sm:p-6 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90' : 'ring-white/10'}">
                     <div class="flex items-start justify-between gap-3">
                         <div>
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold {app.lightMode ? 'bg-indigo-50 text-indigo-600 ring-indigo-500/20' : 'bg-indigo-500/15 text-indigo-300 ring-indigo-500/25'} ring-1 ring-inset mb-2.5">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold {app.lightMode ? 'bg-zinc-900/[0.06] text-zinc-700 ring-zinc-900/12' : 'bg-white/10 text-white/80 ring-white/15'} ring-1 ring-inset mb-2.5">
                                 Centrální účet Student+
                             </span>
                             <h2 class="text-xl sm:text-2xl font-black tracking-tight {app.lightMode ? 'text-slate-900' : 'text-white'}">
@@ -257,7 +257,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="surface-card rounded-2xl p-5 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90' : 'ring-white/10'} flex flex-col justify-between gap-4">
                         <div class="space-y-2">
-                            <div class="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 ring-1 ring-inset ring-blue-500/25 flex items-center justify-center">
+                            <div class="w-10 h-10 rounded-xl bw-icon">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
                             </div>
                             <h3 class="text-[15px] font-black {app.lightMode ? 'text-slate-900' : 'text-white'}">Bakaláři / EduPage</h3>
@@ -267,7 +267,7 @@
                         </div>
                         <button
                             onclick={() => { haptic('light'); app.showLinkBakalariModal = true; }}
-                            class="btn btn-soft-sky w-full"
+                            class="btn btn-primary w-full"
                         >
                             + Připojit školní účet
                         </button>
@@ -277,7 +277,7 @@
                     <div class="surface-card rounded-2xl p-5 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90' : 'ring-white/10'} flex flex-col justify-between gap-4">
                         <div class="space-y-2">
                             <div class="flex items-center justify-between">
-                                <div class="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-400 ring-1 ring-inset ring-orange-500/25 flex items-center justify-center">
+                                <div class="w-10 h-10 rounded-xl bw-icon">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
                                 </div>
                                 {#if app.hasAnyCanteen}
@@ -294,14 +294,14 @@
                         {#if app.hasAnyCanteen}
                             <button
                                 onclick={() => { haptic('light'); app.switchTab('menu', 'strava'); }}
-                                class="btn btn-soft-orange w-full"
+                                class="btn btn-secondary w-full"
                             >
                                 Otevřít jídelnu
                             </button>
                         {:else}
                             <button
                                 onclick={() => { haptic('light'); app.switchTab('menu', 'strava'); }}
-                                class="btn btn-soft-orange w-full"
+                                class="btn btn-secondary w-full"
                             >
                                 + Připojit Strava.cz
                             </button>
@@ -317,7 +317,7 @@
                         class="w-full surface-card surface-card-interactive rounded-2xl p-4 ring-1 ring-inset {app.lightMode ? 'ring-slate-200/90 hover:bg-slate-50' : 'ring-white/10 hover:bg-white/[0.04]'} flex items-center justify-between gap-3 text-left"
                     >
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 ring-1 ring-inset ring-sky-500/25 flex items-center justify-center shrink-0">
+                            <div class="w-10 h-10 rounded-xl bw-icon">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
                             </div>
                             <div class="min-w-0">
@@ -616,7 +616,7 @@
                             onclick={() => { haptic('light'); app.showTransitModal = true; app.fetchTransitConnections(); }}
                             class="surface-card px-2.5 h-[44px] md:h-auto md:p-5 rounded-xl relative flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95"
                         >
-                            <span class="stat-bus-extra hidden md:inline-flex absolute top-3.5 right-3.5 text-sky-400 opacity-85">
+                            <span class="stat-bus-extra hidden md:inline-flex absolute top-3.5 right-3.5 {app.lightMode ? 'text-zinc-500' : 'text-white/50'}">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
                             </span>
                             <p class="stat-label text-[11.5px] sm:text-[12.5px] md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1 relative z-10 truncate">
@@ -647,7 +647,7 @@
                         class="btn h-[42px] px-3.5 {app.timetableType === 'permanent' ? 'btn-primary' : 'btn-secondary'}"
                     >
                         {#if app.timetableType === 'actual'}
-                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 {app.lightMode ? 'text-indigo-600' : 'text-indigo-400'}"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0 {app.lightMode ? 'text-slate-500' : 'text-white/60'}"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                             <span class="text-[12.5px] font-bold truncate">Stálý rozvrh</span>
                         {:else}
                             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="shrink-0"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>

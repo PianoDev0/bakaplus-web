@@ -81,15 +81,15 @@
 
     function getSubjectIconStyle(subjectName: string) {
         const n = (subjectName || '').toLowerCase();
-        if (n.includes('mat') || n.includes('fyz')) return { bg: 'bg-blue-500/10', text: 'text-blue-500', dot: 'bg-blue-500', ring: 'ring-blue-500/20', icon: 'calculator' };
-        if (n.includes('čes') || n.includes('lit') || n.includes('jazyk')) return { bg: 'bg-red-500/10', text: 'text-red-500', dot: 'bg-red-500', ring: 'ring-red-500/20', icon: 'book' };
-        if (n.includes('děj') || n.includes('his')) return { bg: 'bg-amber-500/10', text: 'text-amber-500', dot: 'bg-amber-500', ring: 'ring-amber-500/20', icon: 'history' };
-        if (n.includes('ang') || n.includes('něm') || n.includes('rus') || n.includes('fra') || n.includes('špa')) return { bg: 'bg-green-500/10', text: 'text-green-500', dot: 'bg-green-500', ring: 'ring-green-500/20', icon: 'globe' };
-        if (n.includes('bio') || n.includes('přír') || n.includes('pří') || n.includes('che')) return { bg: 'bg-emerald-500/10', text: 'text-emerald-500', dot: 'bg-emerald-500', ring: 'ring-emerald-500/20', icon: 'leaf' };
-        if (n.includes('inf') || n.includes('výp') || n.includes('it')) return { bg: 'bg-purple-500/10', text: 'text-purple-500', dot: 'bg-purple-500', ring: 'ring-purple-500/20', icon: 'code' };
-        if (n.includes('tě') || n.includes('tv') || n.includes('spor')) return { bg: 'bg-orange-500/10', text: 'text-orange-500', dot: 'bg-orange-500', ring: 'ring-orange-500/20', icon: 'activity' };
-        if (n.includes('zem')) return { bg: 'bg-cyan-500/10', text: 'text-cyan-500', dot: 'bg-cyan-500', ring: 'ring-cyan-500/20', icon: 'map' };
-        return { bg: 'bg-indigo-500/10', text: 'text-indigo-500', dot: 'bg-indigo-500', ring: 'ring-indigo-500/20', icon: 'book' };
+        if (n.includes('mat') || n.includes('fyz')) return { bg: 'bw-icon', text: '', dot: 'bg-zinc-400', ring: '', icon: 'calculator' };
+        if (n.includes('čes') || n.includes('lit') || n.includes('jazyk')) return { bg: 'bw-icon', text: '', dot: 'bg-zinc-400', ring: '', icon: 'book' };
+        if (n.includes('děj') || n.includes('his')) return { bg: 'bw-icon', text: '', dot: 'bg-zinc-400', ring: '', icon: 'history' };
+        if (n.includes('ang') || n.includes('něm') || n.includes('rus') || n.includes('fra') || n.includes('špa')) return { bg: 'bw-icon', text: '', dot: 'bg-zinc-400', ring: '', icon: 'globe' };
+        if (n.includes('bio') || n.includes('přír') || n.includes('pří') || n.includes('che')) return { bg: 'bw-icon', text: '', dot: 'bg-zinc-400', ring: '', icon: 'leaf' };
+        if (n.includes('inf') || n.includes('výp') || n.includes('it')) return { bg: 'bw-icon', text: '', dot: 'bg-zinc-400', ring: '', icon: 'code' };
+        if (n.includes('tě') || n.includes('tv') || n.includes('spor')) return { bg: 'bw-icon', text: '', dot: 'bg-zinc-400', ring: '', icon: 'activity' };
+        if (n.includes('zem')) return { bg: 'bw-icon', text: '', dot: 'bg-zinc-400', ring: '', icon: 'map' };
+        return { bg: 'bw-icon', text: '', dot: 'bg-zinc-400', ring: '', icon: 'book' };
     }
 </script>
 
@@ -133,7 +133,7 @@
                     <div class="relative z-40 mb-3">
                         <button onclick={() => { haptic('tick'); app.isSubjectDropdownOpen = !app.isSubjectDropdownOpen; }} class="w-full {app.lightMode ? 'bg-white rounded-xl border border-black/5' : 'surface-card surface-card-interactive'} p-2.5 sm:p-3 flex justify-between items-center">
                             <div class="flex items-center gap-2.5">
-                                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center border border-indigo-500/20 shrink-0">
+                                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bw-icon">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
                                 </div>
                                 <div class="text-left">
@@ -151,14 +151,14 @@
                         {#if app.isSubjectDropdownOpen}
                         <div role="presentation" class="fixed inset-0 z-40" onclick={() => app.isSubjectDropdownOpen = false}></div>
                         <div in:waapiDropdownIn out:waapiDropdownOut class="absolute top-full left-0 right-0 mt-1.5 {app.lightMode ? 'bg-white rounded-xl shadow-lg border border-black/5' : 'surface-card'} overflow-hidden max-h-[60vh] overflow-y-auto no-scrollbar smooth-scroll flex flex-col z-50 overscroll-contain">
-                            <button onclick={() => { haptic('tick'); app.selectedSub = 'Vše'; app.expandedSubject = null; app.isSubjectDropdownOpen = false; }} class="py-2.5 px-3 sm:py-3 sm:px-3.5 text-left border-b {app.lightMode ? 'border-black/5 hover:bg-black/5' : 'border-white/5 hover:bg-white/5'} transition-colors flex items-center solid-no-blur gap-2.5 {app.selectedSub === 'Vše' ? 'bg-indigo-500/10 text-indigo-500' : (app.lightMode ? 'text-black/80' : 'text-white/80')}">
+                            <button onclick={() => { haptic('tick'); app.selectedSub = 'Vše'; app.expandedSubject = null; app.isSubjectDropdownOpen = false; }} class="py-2.5 px-3 sm:py-3 sm:px-3.5 text-left border-b {app.lightMode ? 'border-black/5 hover:bg-black/5' : 'border-white/5 hover:bg-white/5'} transition-colors flex items-center solid-no-blur gap-2.5 {app.selectedSub === 'Vše' ? (app.lightMode ? 'bg-zinc-900/[0.06] text-zinc-950' : 'bg-white/[0.10] text-white') : (app.lightMode ? 'text-black/80' : 'text-white/80')}">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
                                 <span class="text-[13px] sm:text-[14px] font-black">Všechny předměty</span>
                             </button>
                             {#each app.subjectsListWithCount as sub}
-                            <button onclick={() => { haptic('tick'); app.selectedSub = sub.name; app.expandedSubject = sub.name; app.isSubjectDropdownOpen = false; }} class="py-2.5 px-3 sm:py-3 sm:px-3.5 solid-no-blur text-left border-b {app.lightMode ? 'border-black/5 hover:bg-black/5' : 'border-white/5 hover:bg-white/5'} flex justify-between items-center transition-colors {app.selectedSub === sub.name ? 'bg-indigo-500/10 text-indigo-500' : (app.lightMode ? 'text-black/80' : 'text-white/80')}">
+                            <button onclick={() => { haptic('tick'); app.selectedSub = sub.name; app.expandedSubject = sub.name; app.isSubjectDropdownOpen = false; }} class="py-2.5 px-3 sm:py-3 sm:px-3.5 solid-no-blur text-left border-b {app.lightMode ? 'border-black/5 hover:bg-black/5' : 'border-white/5 hover:bg-white/5'} flex justify-between items-center transition-colors {app.selectedSub === sub.name ? (app.lightMode ? 'bg-zinc-900/[0.06] text-zinc-950' : 'bg-white/[0.10] text-white') : (app.lightMode ? 'text-black/80' : 'text-white/80')}">
                                 <span class="text-[13px] sm:text-[14px] font-black truncate pr-4">{sub.name}</span>
-                                <span class="text-[10px] sm:text-[11px] font-black {app.selectedSub === sub.name ? 'bg-indigo-500/20 text-indigo-500' : (app.lightMode ? 'bg-black/5 text-black/50' : 'bg-white/5 text-white/50')} px-1.5 py-0.5 rounded-md">{sub.count}</span>
+                                <span class="text-[10px] sm:text-[11px] font-black {app.selectedSub === sub.name ? (app.lightMode ? 'bg-zinc-900/12 text-zinc-900' : 'bg-white/15 text-white') : (app.lightMode ? 'bg-black/5 text-black/50' : 'bg-white/5 text-white/50')} px-1.5 py-0.5 rounded-md">{sub.count}</span>
                             </button>
                             {/each}
                         </div>
@@ -184,7 +184,7 @@
                             </div>
                             {:else}
                             <div class="anim-fade text-center py-16 opacity-70 mt-2 flex flex-col items-center">
-                                <div class="w-16 h-16 rounded-full bg-indigo-500/10 {app.lightMode ? 'text-indigo-500' : 'text-indigo-400'} flex items-center justify-center mb-4 border border-indigo-500/20">
+                                <div class="w-16 h-16 rounded-full bw-icon mb-4">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
                                 </div>
                                 <h3 class="text-[clamp(14px,4vw,16px)] font-bold {app.lightMode ? 'text-black' : 'text-white'}">Zatím žádné známky</h3>
@@ -235,7 +235,7 @@
                                         <div class="{app.lightMode ? 'bg-slate-100/80 border border-slate-200/80' : 'bg-[#18181b]/80 border border-white/5'} rounded-xl p-3 relative overflow-hidden">
                                              <div class="flex items-center justify-between mb-2.5 z-30 relative">
                                                 <h4 class="text-[12px] font-bold {app.lightMode ? 'text-slate-700' : 'text-white/80'} flex items-center gap-1.5">
-                                                    <div class="p-1 rounded-md bg-indigo-500/20 text-indigo-500">
+                                                    <div class="p-1 rounded-md bw-icon">
                                                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg>
                                                     </div>
                                                     Předvídač
@@ -260,9 +260,9 @@
                                              </div>
 
                                             {#if app.editMarksMode[subject.subjectName]}
-                                            <div class="anim-fade bg-indigo-500/10 p-2.5 rounded-lg border border-indigo-500/20 mb-2 flex items-start gap-2">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-500 shrink-0 mt-0.5"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-                                                <p class="text-[12px] font-medium {app.lightMode ? 'text-indigo-800' : 'text-indigo-200'} leading-snug">
+                                            <div class="anim-fade {app.lightMode ? 'bg-zinc-900/[0.05] border-zinc-900/10' : 'bg-white/[0.06] border-white/12'} p-2.5 rounded-lg border mb-2 flex items-start gap-2">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="{app.lightMode ? 'text-zinc-700' : 'text-white/80'} shrink-0 mt-0.5"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                                                <p class="text-[12px] font-medium {app.lightMode ? 'text-zinc-700' : 'text-white/80'} leading-snug">
                                                     Kliknutím na známky v seznamu je dočasně <strong>vyškrtneš</strong> z průměru.
                                                 </p>
                                             </div>
@@ -383,7 +383,7 @@
 
                         {#if app.allMarksSorted.length === 0 && !app.isNotificationLoading}
                         <div class="anim-fade text-center py-16 opacity-70 mt-4 flex flex-col items-center">
-                            <div class="w-16 h-16 rounded-full bg-indigo-500/10 {app.lightMode ? 'text-indigo-500' : 'text-indigo-400'} flex items-center justify-center mb-4 border border-indigo-500/20">
+                            <div class="w-16 h-16 rounded-full bw-icon mb-4">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
                             </div>
                             <h3 class="text-[clamp(14px,4vw,16px)] font-bold {app.lightMode ? 'text-black' : 'text-white'}">Žádné nové známky</h3>

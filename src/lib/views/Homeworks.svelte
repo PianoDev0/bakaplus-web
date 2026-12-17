@@ -229,8 +229,8 @@
             />
         {:else}
         <div class="relative flex items-center w-full z-20">
-            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 {app.lightMode ? 'text-indigo-500/70' : 'text-indigo-400/60'}"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="text" bind:value={searchQuery} placeholder="Hledat v úkolech..." class="w-full pl-9 pr-3.5 py-2 outline-none text-[13px] font-bold transition-colors shadow-sm {app.lightMode ? 'bg-white rounded-xl ring-1 ring-inset ring-black/5 text-zinc-900 placeholder:text-zinc-400 focus:ring-indigo-500/30' : 'surface-card text-white placeholder:text-white/40 focus:ring-indigo-500/40'}" />
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 {app.lightMode ? 'text-zinc-400' : 'text-white/45'}"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" bind:value={searchQuery} placeholder="Hledat v úkolech..." class="w-full pl-9 pr-3.5 py-2 outline-none text-[13px] font-bold transition-colors shadow-sm {app.lightMode ? 'bg-white rounded-xl ring-1 ring-inset ring-black/5 text-zinc-900 placeholder:text-zinc-400 focus:ring-zinc-900/20' : 'surface-card text-white placeholder:text-white/40 focus:ring-white/25'}" />
         </div>
 
         {#if app.loading && (!app.data || !app.data.homeworksList)}
@@ -352,7 +352,7 @@
                             <h3 class="text-[15px] font-bold {app.lightMode ? 'text-black' : 'text-white'}">Nenalezeny žádné úkoly</h3>
                             <p class="text-[12px] font-medium mt-1.5 {app.lightMode ? 'text-black/50' : 'text-white/40'}">Pro výraz "{searchQuery}" jsme nic nenašli.</p>
                         {:else}
-                            <div class="w-16 h-16 rounded-full {app.lightMode ? 'bg-orange-500/10 text-orange-500 ring-orange-500/20' : 'bg-orange-500/10 text-orange-400 ring-white/10'} flex items-center justify-center mb-4 ring-1 ring-inset shadow-inner">
+                            <div class="w-16 h-16 rounded-full bw-icon mb-4">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
                             </div>
                             <h3 class="text-[15px] font-bold {app.lightMode ? 'text-black' : 'text-white'}">Máš čistý stůl!</h3>

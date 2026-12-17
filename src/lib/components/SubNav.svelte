@@ -103,10 +103,10 @@
     let activeIndex = $derived(Math.max(0, displayTabs.findIndex((t) => t.id === activeSubTab)));
     let tabCount = $derived(Math.max(1, displayTabs.length));
 
-    let activeClass = $derived(app.lightMode ? 'text-indigo-600' : 'text-white');
+    let activeClass = $derived(app.lightMode ? 'text-zinc-950' : 'text-white');
     let idleClass = $derived(
         app.lightMode
-            ? 'text-slate-500 [@media(hover:hover)]:hover:text-slate-800'
+            ? 'text-zinc-500 [@media(hover:hover)]:hover:text-zinc-800'
             : 'text-zinc-400 [@media(hover:hover)]:hover:text-white'
     );
 
@@ -114,12 +114,12 @@
         'relative p-1.5 flex-1 md:flex-none flex flex-col xl:flex-row items-center justify-center xl:justify-start gap-1.5 xl:gap-3 md:min-h-[58px] xl:min-h-[44px] md:px-1.5 xl:px-3.5 md:py-2 md:rounded-2xl xl:rounded-xl transition-[transform,color,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 touch-manipulation [-webkit-tap-highlight-color:transparent]';
     let navActive = $derived(
         app.lightMode
-            ? 'text-indigo-600 scale-105 md:scale-100 md:bg-indigo-500/12 md:ring-1 md:ring-inset md:ring-indigo-500/20'
-            : 'text-indigo-400 scale-105 md:scale-100 md:bg-indigo-500/16 md:text-indigo-300 md:ring-1 md:ring-inset md:ring-indigo-400/25'
+            ? 'text-zinc-950 scale-105 md:scale-100 md:bg-zinc-900/[0.08] md:ring-1 md:ring-inset md:ring-zinc-900/[0.12]'
+            : 'text-white scale-105 md:scale-100 md:bg-white/[0.11] md:text-white md:ring-1 md:ring-inset md:ring-white/[0.16]'
     );
     let navIdle = $derived(
         app.lightMode
-            ? 'text-slate-400 [@media(hover:hover)]:hover:text-slate-700 md:[@media(hover:hover)]:hover:bg-slate-900/[0.05]'
+            ? 'text-zinc-400 [@media(hover:hover)]:hover:text-zinc-700 md:[@media(hover:hover)]:hover:bg-zinc-900/[0.05]'
             : 'text-zinc-500 [@media(hover:hover)]:hover:text-zinc-200 md:[@media(hover:hover)]:hover:bg-white/[0.06]'
     );
 
@@ -287,12 +287,12 @@
         <div class="relative shrink-0">
             {@render iconRender(isActive)}
             {#if badgeCount > 0}
-                <span class="xl:hidden absolute -top-0.5 -right-0.5 w-2 h-2 bg-indigo-500 rounded-full border-2 border-[var(--app-bg)]"></span>
+                <span class="xl:hidden absolute -top-0.5 -right-0.5 w-2 h-2 {app.lightMode ? 'bg-zinc-900' : 'bg-white'} rounded-full border-2 border-[var(--app-bg)]"></span>
             {/if}
         </div>
         <span class="text-[10px] xl:text-[13.5px] font-black xl:font-bold tracking-wider xl:tracking-normal leading-none mt-0.5 xl:mt-0 truncate">{label}</span>
         {#if badgeCount > 0}
-            <span class="hidden xl:inline-flex ml-auto min-w-[20px] h-[20px] px-1.5 rounded-full bg-indigo-500/20 text-indigo-400 text-[10.5px] font-black items-center justify-center shrink-0">
+            <span class="hidden xl:inline-flex ml-auto min-w-[20px] h-[20px] px-1.5 rounded-full {app.lightMode ? 'bg-zinc-900/10 text-zinc-800' : 'bg-white/14 text-white/90'} text-[10.5px] font-black items-center justify-center shrink-0">
                 {badgeCount > 99 ? '99+' : badgeCount}
             </span>
         {/if}
@@ -357,14 +357,14 @@
     class="subnav-shell fixed left-0 md:left-[84px] xl:left-[216px] right-0 z-[4500] flex justify-center pointer-events-none"
     class:is-visible={isSubNavVisible}
 >
-    <div class="{isSubNavVisible ? 'pointer-events-auto' : 'pointer-events-none'} w-[95vw] max-w-[28rem] rounded-[1.5rem] border {app.lightMode ? 'bg-[#e5e9f2] border-slate-300/80' : (app.amoledMode ? 'bg-[#121216] border-white/12' : 'bg-[var(--app-surface-sub)] border-white/15')}">
+    <div class="{isSubNavVisible ? 'pointer-events-auto' : 'pointer-events-none'} w-[95vw] max-w-[28rem] rounded-[1.5rem] border {app.lightMode ? 'bg-zinc-200/90 border-zinc-300/80' : (app.amoledMode ? 'bg-[#121215] border-white/12' : 'bg-[var(--app-surface-sub)] border-white/15')}">
         <div class="p-1.5">
             <div role="tablist" class="relative w-full flex items-stretch">
                 <div
                     class="absolute inset-y-0 left-0 pointer-events-none transition-transform duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
                     style="width: calc(100% / {tabCount}); transform: translate3d({activeIndex * 100}%, 0, 0);"
                 >
-                    <div class="w-full h-full rounded-[1.125rem] border {app.lightMode ? 'bg-white border-slate-900/[0.06]' : (app.amoledMode ? 'bg-[#222227] border-white/15' : 'bg-[var(--app-surface-active)] border-white/20')}"></div>
+                    <div class="w-full h-full rounded-[1.125rem] border {app.lightMode ? 'bg-white border-zinc-900/[0.08]' : (app.amoledMode ? 'bg-[#26262c] border-white/16' : 'bg-[var(--app-surface-active)] border-white/20')}"></div>
                 </div>
 
                 {#each displayTabs as t (t.id)}
@@ -388,14 +388,16 @@
         {...press(() => selectMainTab('chat'), 'instant')}
         aria-current={isChatActive ? 'page' : undefined}
         aria-label="Chat"
-        class="relative flex-1 md:flex-none flex flex-col xl:flex-row items-center justify-center xl:justify-start gap-1 md:gap-1.5 xl:gap-3 -mt-3 md:mt-0 md:min-h-[58px] xl:min-h-[44px] md:px-1.5 xl:px-3.5 md:py-2 md:rounded-2xl xl:rounded-xl transition-[transform,color,background-color] duration-150 active:scale-95 touch-manipulation [-webkit-tap-highlight-color:transparent] {isChatActive ? 'md:bg-indigo-500/15 md:text-indigo-400 md:ring-1 md:ring-inset md:ring-indigo-400/25' : navIdle}"
+        class="relative flex-1 md:flex-none flex flex-col xl:flex-row items-center justify-center xl:justify-start gap-1 md:gap-1.5 xl:gap-3 -mt-3 md:mt-0 md:min-h-[58px] xl:min-h-[44px] md:px-1.5 xl:px-3.5 md:py-2 md:rounded-2xl xl:rounded-xl transition-[transform,color,background-color] duration-150 active:scale-95 touch-manipulation [-webkit-tap-highlight-color:transparent] {isChatActive ? (app.lightMode ? 'md:bg-zinc-900/[0.08] md:text-zinc-950 md:ring-1 md:ring-inset md:ring-zinc-900/[0.12]' : 'md:bg-white/[0.11] md:text-white md:ring-1 md:ring-inset md:ring-white/[0.16]') : navIdle}"
     >
         <div
             class="relative shrink-0 flex items-center justify-center transition-[transform,background-color,color] duration-150 max-md:w-12 max-md:h-12 max-md:rounded-2xl max-md:shadow-lg {isChatActive
-                ? 'max-md:bg-indigo-600 max-md:text-white max-md:shadow-indigo-600/35 max-md:ring-2 max-md:ring-indigo-400/50 max-md:scale-105'
+                ? app.lightMode
+                  ? 'max-md:bg-zinc-900 max-md:text-white max-md:shadow-zinc-900/25 max-md:ring-2 max-md:ring-zinc-900/20 max-md:scale-105'
+                  : 'max-md:bg-white max-md:text-zinc-950 max-md:shadow-white/15 max-md:ring-2 max-md:ring-white/30 max-md:scale-105'
                 : app.lightMode
-                  ? 'max-md:bg-white max-md:text-indigo-600 max-md:ring-1 max-md:ring-inset max-md:ring-slate-200 max-md:shadow-slate-900/10 max-md:hover:bg-indigo-50'
-                  : 'max-md:bg-[#1c1c24] max-md:text-indigo-400 max-md:ring-1 max-md:ring-inset max-md:ring-white/15 max-md:shadow-black/50 max-md:hover:bg-[#242430]'}"
+                  ? 'max-md:bg-white max-md:text-zinc-800 max-md:ring-1 max-md:ring-inset max-md:ring-zinc-200 max-md:shadow-zinc-900/10 max-md:hover:bg-zinc-100'
+                  : 'max-md:bg-[#1f1f24] max-md:text-white/90 max-md:ring-1 max-md:ring-inset max-md:ring-white/15 max-md:shadow-black/50 max-md:hover:bg-[#2a2a30]'}"
         >
             <svg class="w-[21px] h-[21px] md:w-5 md:h-5" viewBox="0 0 24 24" fill={isChatActive ? 'currentColor' : 'none'} stroke="currentColor" stroke-width={isChatActive ? '1.8' : '2.2'} stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
@@ -406,13 +408,13 @@
                 </span>
             {/if}
         </div>
-        <span class="text-[10px] xl:text-[13.5px] font-black xl:font-bold tracking-wider xl:tracking-normal leading-none mt-0.5 xl:mt-0 {isChatActive ? 'text-indigo-500 md:text-current' : 'md:text-current'}">Chat</span>
+        <span class="text-[10px] xl:text-[13.5px] font-black xl:font-bold tracking-wider xl:tracking-normal leading-none mt-0.5 xl:mt-0 {isChatActive ? (app.lightMode ? 'text-zinc-950 md:text-current' : 'text-white md:text-current') : 'md:text-current'}">Chat</span>
         {#if chatBadge > 0}
             <span class="hidden xl:inline-flex ml-auto min-w-[20px] h-[20px] px-1.5 rounded-full bg-red-500 text-white text-[10.5px] font-black items-center justify-center shrink-0">
                 {chatBadge > 99 ? '99+' : chatBadge}
             </span>
         {:else}
-            <span class="hidden xl:inline-flex ml-auto px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-400 ring-1 ring-inset ring-amber-500/30 shrink-0">BETA</span>
+            <span class="hidden xl:inline-flex ml-auto px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider {app.lightMode ? 'bg-zinc-900/[0.07] text-zinc-600 ring-zinc-900/12' : 'bg-white/10 text-white/60 ring-white/15'} ring-1 ring-inset shrink-0">BETA</span>
         {/if}
     </button>
     {/if}
