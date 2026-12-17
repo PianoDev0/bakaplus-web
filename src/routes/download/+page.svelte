@@ -356,37 +356,59 @@
             </p>
 
             <div class="flex flex-col sm:flex-row justify-center items-stretch sm:items-center gap-3.5 pt-2">
-                <a
-                    href={downloadUrl}
-                    target={isApkDirect ? undefined : '_blank'}
-                    rel={isApkDirect ? undefined : 'noopener noreferrer'}
-                    download={isApkDirect ? (latest?.apkName || '') : undefined}
-                    data-direct-link
-                    data-native-click
-                    onclick={() => {
-                        haptic('tick');
-                        downloadStarted = true;
-                    }}
-                    class="inline-flex items-center justify-center sm:justify-start gap-3 px-6 py-3.5 rounded-2xl backdrop-blur-md ring-1 ring-inset active:scale-[0.98] transition-all {isLight
-                        ? 'bg-sky-500/12 hover:bg-sky-500/20 text-sky-700 ring-sky-500/35 shadow-[0_8px_24px_rgba(14,165,233,0.14)]'
-                        : 'bg-sky-500/16 hover:bg-sky-500/25 text-sky-300 ring-sky-400/35 shadow-[0_10px_28px_rgba(14,165,233,0.16)]'}"
-                >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                        <polyline points="7 10 12 15 17 10" />
-                        <line x1="12" x2="12" y1="15" y2="3" />
-                    </svg>
-                    <span class="flex flex-col items-start text-left leading-tight">
-                        <span class="text-[15.5px] font-black {isLight ? 'text-sky-900' : 'text-white'}">Stáhnout Student+</span>
-                        <span class="text-[12px] font-semibold mt-0.5 {isLight ? 'text-sky-700/85' : 'text-sky-300/85'}">
-                            {#if latest?.version}
-                                Pro Android · v{latest.version}{latest.apkSize ? ` (${formatBytes(latest.apkSize)})` : ''}
-                            {:else}
-                                Pro Android (APK)
-                            {/if}
+                {#if platform === 'android'}
+                    <a
+                        href={downloadUrl}
+                        target={isApkDirect ? undefined : '_blank'}
+                        rel={isApkDirect ? undefined : 'noopener noreferrer'}
+                        download={isApkDirect ? (latest?.apkName || '') : undefined}
+                        data-direct-link
+                        data-native-click
+                        onclick={() => {
+                            haptic('tick');
+                            downloadStarted = true;
+                        }}
+                        class="inline-flex items-center justify-center sm:justify-start gap-3 px-6 py-3.5 rounded-2xl backdrop-blur-md ring-1 ring-inset active:scale-[0.98] transition-all {isLight
+                            ? 'bg-sky-500/12 hover:bg-sky-500/20 text-sky-700 ring-sky-500/35 shadow-[0_8px_24px_rgba(14,165,233,0.14)]'
+                            : 'bg-sky-500/16 hover:bg-sky-500/25 text-sky-300 ring-sky-400/35 shadow-[0_10px_28px_rgba(14,165,233,0.16)]'}"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" x2="12" y1="15" y2="3" />
+                        </svg>
+                        <span class="flex flex-col items-start text-left leading-tight">
+                            <span class="text-[15.5px] font-black {isLight ? 'text-sky-900' : 'text-white'}">Stáhnout Student+</span>
+                            <span class="text-[12px] font-semibold mt-0.5 {isLight ? 'text-sky-700/85' : 'text-sky-300/85'}">
+                                {#if latest?.version}
+                                    Pro Android · v{latest.version}{latest.apkSize ? ` (${formatBytes(latest.apkSize)})` : ''}
+                                {:else}
+                                    Pro Android (APK)
+                                {/if}
+                            </span>
                         </span>
-                    </span>
-                </a>
+                    </a>
+                {:else}
+                    <a
+                        href={isLoggedIn ? '/dashboard' : '/'}
+                        onclick={() => haptic('tick')}
+                        class="inline-flex items-center justify-center sm:justify-start gap-3 px-6 py-3.5 rounded-2xl backdrop-blur-md ring-1 ring-inset active:scale-[0.98] transition-all {isLight
+                            ? 'bg-sky-500/12 hover:bg-sky-500/20 text-sky-700 ring-sky-500/35 shadow-[0_8px_24px_rgba(14,165,233,0.14)]'
+                            : 'bg-sky-500/16 hover:bg-sky-500/25 text-sky-300 ring-sky-400/35 shadow-[0_10px_28px_rgba(14,165,233,0.16)]'}"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                            <path d="M2 12h20" />
+                        </svg>
+                        <span class="flex flex-col items-start text-left leading-tight">
+                            <span class="text-[15.5px] font-black {isLight ? 'text-sky-900' : 'text-white'}">Otevřít webovou verzi</span>
+                            <span class="text-[12px] font-semibold mt-0.5 {isLight ? 'text-sky-700/85' : 'text-sky-300/85'}">
+                                {platform === 'ios' ? 'Pro iPhone / iPad · přímo v prohlížeči' : 'Pro počítač · přímo v prohlížeči'}
+                            </span>
+                        </span>
+                    </a>
+                {/if}
 
                 <a
                     href="/demo"
@@ -403,21 +425,44 @@
                 </a>
             </div>
 
-            {#if platform === 'desktop'}
-                <div class="flex items-center justify-center text-[13px] font-semibold pt-1">
-                    <button
-                        type="button"
-                        onclick={copyPageUrl}
-                        class="text-sky-400 hover:text-sky-300 transition-colors"
+            {#if platform !== 'android'}
+                <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13px] font-semibold text-[var(--app-text-subtle)] pt-1">
+                    <a
+                        href={downloadUrl}
+                        target={isApkDirect ? undefined : '_blank'}
+                        rel={isApkDirect ? undefined : 'noopener noreferrer'}
+                        download={isApkDirect ? (latest?.apkName || '') : undefined}
+                        data-direct-link
+                        data-native-click
+                        onclick={() => {
+                            haptic('tick');
+                            downloadStarted = true;
+                        }}
+                        class="inline-flex items-center gap-1.5 hover:text-[var(--app-text)] transition-colors"
                     >
-                        {linkCopied ? 'Odkaz zkopírován' : 'Kopírovat odkaz pro mobil'}
-                    </button>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" x2="12" y1="15" y2="3" />
+                        </svg>
+                        <span>Stáhnout APK pro Android{latest?.version ? ` (v${latest.version})` : ''}</span>
+                    </a>
+                    {#if platform === 'desktop'}
+                        <span>·</span>
+                        <button
+                            type="button"
+                            onclick={copyPageUrl}
+                            class="text-sky-400 hover:text-sky-300 transition-colors"
+                        >
+                            {linkCopied ? 'Odkaz zkopírován' : 'Kopírovat odkaz pro mobil'}
+                        </button>
+                    {/if}
                 </div>
             {/if}
 
             {#if platform === 'ios'}
                 <p class="text-[12.5px] text-[var(--app-text-subtle)]">
-                    Máš iPhone nebo iPad? APK funguje jen na Androidu — přes <a href="/" class="underline font-bold">webovou verzi</a> a Sdílet → Přidat na plochu máš ale rychlý přístup k rozvrhu i známkám.
+                    Na iPhonu nebo iPadu si web můžeš přes <strong>Sdílet → Přidat na plochu</strong> uložit jako webovou aplikaci.
                 </p>
             {/if}
 
