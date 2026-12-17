@@ -123,7 +123,7 @@
                 : 'shadow-black/50'}"
         >
             <div class="flex items-start gap-2.5 min-w-0 sm:flex-1 sm:items-center">
-                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-500/15 text-indigo-400 ring-1 ring-inset ring-indigo-500/25 flex items-center justify-center shrink-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-500/15 text-blue-400 ring-1 ring-inset ring-blue-500/25 flex items-center justify-center shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
                         <path d="M12 18h.01" />
@@ -136,7 +136,7 @@
                             Stáhni si aplikaci Student+
                         </p>
                         {#if versionTag}
-                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-indigo-500/15 text-indigo-400 shrink-0">
+                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-blue-500/15 text-blue-400 shrink-0">
                                 v{versionTag}
                             </span>
                         {/if}
@@ -164,7 +164,7 @@
                     data-direct-link
                     data-native-click
                     onclick={() => haptic('tick')}
-                    class="w-full sm:w-auto min-h-[38px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[12px] font-black inline-flex items-center justify-center active:scale-95 transition-transform shadow-sm shadow-indigo-600/25"
+                    class="w-full sm:w-auto min-h-[38px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[12px] font-black inline-flex items-center justify-center active:scale-95 transition-transform shadow-sm shadow-blue-600/25"
                 >
                     Stáhnout
                 </a>

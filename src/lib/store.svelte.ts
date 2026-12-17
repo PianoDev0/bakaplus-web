@@ -1,6 +1,6 @@
 import { goto } from '$app/navigation';
 import { haptic, afterNextPaint, scheduleAfterAnimation } from '$lib/animationEngine';
-import { workerEngine } from '$lib/workerEngine';
+import { normalizeSearch, stripHtml } from '$lib/utils/text';
 import { DID_YOU_KNOW_TIPS, type TipAction, type SettingsSectionId } from '$lib/data/tips';
 
 export const API_BASE =
@@ -493,7 +493,6 @@ export class AppStore {
             return acc;
         }, { ok: 0, missed: 0, unsolved: 0, late: 0 });
     });
-    unresolvedAbsenceCount = $derived(this.absenceTotals.unsolved + this.absenceTotals.missed);
     absenceByDate = $derived.by(() => {
         const map = new Map<string, any[]>();
         const details = this.data?.absence?.dailyDetails || [];
@@ -565,24 +564,6 @@ export class AppStore {
                 }
             }
             return map;
-        });
-
-        sortedHomeworks = $derived.by(() => {
-            const doneSet = this.completedTasksSet;
-            return [...this.normalizedHomeworks].sort((a: any, b: any) => {
-                const ad = doneSet.has(a.id);
-                const bd = doneSet.has(b.id);
-                return ad === bd ? b._ts - a._ts : (ad ? 1 : -1);
-            });
-        });
-
-        activeHomeworks = $derived.by(() => {
-            const doneSet = this.completedTasksSet;
-            return [...this.rawActiveHomeworks].sort((a: any, b: any) => {
-                const ad = doneSet.has(a.id);
-                const bd = doneSet.has(b.id);
-                return ad === bd ? b._ts - a._ts : (ad ? 1 : -1);
-            });
         });
 
         historyHomeworks = $derived.by(() => {
@@ -2818,42 +2799,11 @@ export class AppStore {
             return this.lightMode ? 'text-rose-600' : 'text-red-400';
         }
 
-        handleScroll(e?: Event) {
-        }
-
         setCustomWeight(mark: any, weight: number) {
             if (!weight || weight <= 0) return;
             const key = `${mark.subjectName}_${mark.desc}_${mark.date}`;
             this.customWeights[key] = weight;
             localStorage.setItem(`bakaCustomWeights_${this.getCurrentAccountId()}`, JSON.stringify(this.customWeights));
-        }
-
-        setPrimaryAccount(id: string, e?: Event) {
-            if (e) e.stopPropagation();
-            haptic('medium');
-            this.primaryAccountId = id;
-            localStorage.setItem('primaryAccountId', id);
-            fetch(`${API_BASE}/api/links/bakalari/${encodeURIComponent(id)}/primary`, {
-                method: 'PUT',
-                headers: this.getAuthHeaders({ includeAccount: false })
-            }).then(res => res.ok ? res.json() : null).then(payload => {
-                if (payload) this.applyCentralPayload(payload);
-            }).catch(() => {});
-            this.addToast("Nastaveno jako primární", "success");
-        }
-
-        unsetPrimaryAccount(e?: Event) {
-            if (e) e.stopPropagation();
-            haptic('light');
-            this.primaryAccountId = '';
-            localStorage.removeItem('primaryAccountId');
-            fetch(`${API_BASE}/api/links/bakalari/none/primary`, {
-                method: 'PUT',
-                headers: this.getAuthHeaders({ includeAccount: false })
-            }).then(res => res.ok ? res.json() : null).then(payload => {
-                if (payload) this.applyCentralPayload(payload);
-            }).catch(() => {});
-            this.addToast("Primární účet zrušen", "info");
         }
 
         loadAccounts() {
@@ -2880,10 +2830,6 @@ export class AppStore {
                 this.storedAccounts = accs;
                 localStorage.setItem('bakaAccounts', JSON.stringify(accs));
             }
-        }
-
-        removeAccount(id: string, e?: Event) {
-            this.unlinkBakalariAccount(id, e);
         }
 
         addNewAccount() {
@@ -3457,10 +3403,6 @@ export class AppStore {
             });
         }
 
-        handleLogout() {
-            this.logoutCentralAccount('Odhlášeno ze Student+');
-        }
-
         async registerDeviceFcm(tokenOverride?: string) {
             if (typeof window === 'undefined' || this.isGuest) return;
             const prevToken = localStorage.getItem('fcmToken') || '';
@@ -3492,26 +3434,6 @@ export class AppStore {
             } catch {}
         }
 
-        unregisterFcm(_accountId?: string) {
-            if (typeof window === 'undefined' || this.isGuest) return;
-            const fcmToken = localStorage.getItem('fcmToken');
-            const deviceId = (window as any).AndroidApp?.getDeviceId?.() || localStorage.getItem('deviceId') || '';
-            if (fcmToken || deviceId) {
-                fetch(`${API_BASE}/api/unregister-device`, {
-                    method: 'POST',
-                    headers: this.getAuthHeaders({ includeAccount: false, json: true }),
-                    body: JSON.stringify({
-                        ...(fcmToken ? { fcmToken } : {}),
-                        ...(deviceId ? { deviceId } : {})
-                    })
-                }).catch(() => {});
-            }
-        }
-
-        forceLogoutAndRedirect(reason = "Platnost přihlášení vypršela. Přihlaste se prosím znovu.") {
-            this.logoutCentralAccount(reason);
-        }
-
         syncHashes(type: string, dataToHash: any) {
             if (this.isGuest) return;
             const accountId = this.getCurrentAccountId();
@@ -3525,27 +3447,40 @@ export class AppStore {
         }
 
         indexMessagesInWorker(msgs?: any[]) {
+            if (typeof window === 'undefined') return;
             const list = msgs || [
                 ...(this.data?.messages || []),
                 ...(this.data?.sentMessages || []),
                 ...(this.noticeboardMessages || [])
             ];
             if (!list.length) return;
-            workerEngine
-                .run<Record<string, { plainPreview: string; searchKey: string; ts: number }>>('INDEX_MESSAGES', {
-                    messages: list.map((m: any) => ({
-                        id: m.id,
-                        title: m.subject || m.title || '',
-                        sender: m.sender || m.receiver || '',
-                        text: m.text || '',
-                        date: m.date || m.sentDate || ''
-                    }))
-                })
-                .then((res) => {
-                    if (res) {
-                        this.messageIndex = { ...this.messageIndex, ...res };
+            const schedule = (cb: (d?: { timeRemaining: () => number }) => void) =>
+                'requestIdleCallback' in window
+                    ? (window as any).requestIdleCallback(cb, { timeout: 400 })
+                    : setTimeout(() => cb({ timeRemaining: () => 4 }), 16);
+            const indexed: Record<string, { plainPreview: string; searchKey: string; ts: number }> = {};
+            let i = 0;
+            const step = (deadline?: { timeRemaining: () => number }) => {
+                const start = performance.now();
+                while (i < list.length) {
+                    const m = list[i++];
+                    if (m?.id) {
+                        const plainText = stripHtml(String(m.text || ''));
+                        indexed[m.id] = {
+                            plainPreview: plainText.slice(0, 220),
+                            searchKey: normalizeSearch(`${m.subject || m.title || ''} ${m.sender || m.receiver || ''} ${plainText}`),
+                            ts: new Date(m.date || m.sentDate || 0).getTime() || 0
+                        };
                     }
-                });
+                    const budget = deadline ? deadline.timeRemaining() : 3 - (performance.now() - start);
+                    if (budget <= 1 && i < list.length) {
+                        schedule(step);
+                        return;
+                    }
+                }
+                this.messageIndex = { ...this.messageIndex, ...indexed };
+            };
+            schedule(step);
         }
 
         scheduleCacheSave(accountId: string) {
@@ -5275,18 +5210,6 @@ export class AppStore {
             return `${dayNames[date.getDay()]} ${datumStr}`;
         }
 
-        parseAllergens(popis: string) {
-            if (!popis) return { text: '', allergens: '' };
-            const regex = /A\s*:\s*[\d,\s]+/i;
-            const match = popis.match(regex);
-            if (match) {
-                let allergens = match[0].trim().replace(/,\s*$/, '');
-                let text = popis.replace(regex, '').replace(/\s*[,-]\s*$/, '').trim();
-                return { text, allergens };
-            }
-            return { text: popis, allergens: '' };
-        }
-
         stagingStravaVeta = $state<string | null>(null);
 
         async toggleMealLocal(meal: any, dayMeals: any[]) {
@@ -5704,18 +5627,6 @@ export class AppStore {
             } catch (e) {}
         }
 
-        nextDidYouKnowTip(delta = 1) {
-            if (DID_YOU_KNOW_TIPS.length === 0) return;
-            haptic('tick');
-            const len = DID_YOU_KNOW_TIPS.length;
-            this.didYouKnowIndex = ((this.didYouKnowIndex + delta) % len + len) % len;
-            if (typeof window !== 'undefined') {
-                try {
-                    localStorage.setItem('studentplus_dyk_index', String(this.didYouKnowIndex));
-                } catch (e) {}
-            }
-        }
-
         dismissDidYouKnow(permanent = false) {
             if (permanent) {
                 this.setHideTips(true);
@@ -5723,11 +5634,6 @@ export class AppStore {
             }
             haptic('light');
             this.didYouKnowDismissed = true;
-        }
-
-        restoreDidYouKnow() {
-            haptic('light');
-            this.didYouKnowDismissed = false;
         }
 
         openSettingsSection(section: SettingsSectionId) {

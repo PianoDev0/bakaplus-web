@@ -17,16 +17,7 @@
         detectAndroidBrowserAsync
     } from '$lib/platform';
     import type { ReleaseInfo } from './+page.server';
-
-    interface TextSegment {
-        bold: boolean;
-        text: string;
-    }
-
-    interface ChangelogLine {
-        kind: 'heading' | 'bullet' | 'text';
-        segments: TextSegment[];
-    }
+    import { parseChangelog } from '$lib/utils/text';
 
     type FeatureTab = 'highlights' | 'school' | 'speed';
 
@@ -129,49 +120,6 @@
             }
         ]
     };
-
-    function splitBoldSegments(text: string): TextSegment[] {
-        const parts = text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean);
-        return parts.map((part) => {
-            if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-                return { bold: true, text: part.slice(2, -2) };
-            }
-            return { bold: false, text: part };
-        });
-    }
-
-    function parseChangelog(raw: string): ChangelogLine[] {
-        if (!raw) return [];
-        return raw
-            .split(/\r?\n/)
-            .map((line) => line.trim())
-            .filter(Boolean)
-            .map((line): ChangelogLine => {
-                const mdHeadingMatch = line.match(/^#{1,4}\s+(.+)$/);
-                if (mdHeadingMatch) {
-                    const clean = mdHeadingMatch[1].replace(/\*\*/g, '').replace(/:$/, '').trim();
-                    return { kind: 'heading', segments: [{ bold: true, text: clean }] };
-                }
-                const boldHeadingMatch = line.match(/^\*\*(.+?)\*\*:?$/);
-                if (boldHeadingMatch) {
-                    return {
-                        kind: 'heading',
-                        segments: [{ bold: true, text: boldHeadingMatch[1].replace(/:$/, '').trim() }]
-                    };
-                }
-                const bulletMatch = line.match(/^[-*•]\s+(.+)$/);
-                if (bulletMatch) {
-                    return {
-                        kind: 'bullet',
-                        segments: splitBoldSegments(bulletMatch[1].trim())
-                    };
-                }
-                return {
-                    kind: 'text',
-                    segments: splitBoldSegments(line)
-                };
-            });
-    }
 
     function formatBytes(bytes: number | null | undefined): string {
         if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes <= 0) return '';

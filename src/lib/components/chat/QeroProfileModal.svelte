@@ -168,7 +168,7 @@
             </div>
 
             <div class="rounded-2xl overflow-hidden ring-1 ring-inset {app.lightMode ? 'bg-white ring-black/10' : 'bg-[#18181d] ring-white/10'}">
-                <div class="h-20 sm:h-24 relative bg-gradient-to-r from-indigo-600/35 via-sky-500/25 to-purple-600/35">
+                <div class="h-20 sm:h-24 relative bg-gradient-to-r from-blue-600/35 via-sky-500/25 to-purple-600/35">
                     {#if bannerUrl}
                         <button
                             type="button"
@@ -226,7 +226,7 @@
                                     class="block relative shrink-0 -mt-8 cursor-pointer active:scale-95 transition-transform {uploadingAvatar ? 'pointer-events-none opacity-75' : ''}"
                                 >
                                     <input type="file" accept="image/*" disabled={uploadingAvatar} onchange={(e) => handleUpload(e, 'PROFILE_PICTURE')} class="sr-only" />
-                                    <div class="w-16 h-16 rounded-2xl bg-indigo-600 text-white font-black text-lg flex items-center justify-center ring-4 {app.lightMode ? 'ring-white' : 'ring-[#18181d]'}">
+                                    <div class="w-16 h-16 rounded-2xl bg-blue-600 text-white font-black text-lg flex items-center justify-center ring-4 {app.lightMode ? 'ring-white' : 'ring-[#18181d]'}">
                                         {initials(name)}
                                     </div>
                                     <span class="absolute -bottom-1 -left-1 w-5 h-5 rounded-full bg-black/75 text-white flex items-center justify-center ring-2 {app.lightMode ? 'ring-white' : 'ring-[#18181d]'}">
@@ -281,7 +281,7 @@
             <div class="rounded-2xl px-3 py-2 flex items-center justify-between gap-2 {app.lightMode ? 'bg-white ring-1 ring-black/10' : 'bg-white/[0.05] ring-1 ring-white/10'}">
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="text-[11px] font-bold shrink-0 {app.lightMode ? 'text-zinc-500' : 'text-white/50'}">Kód:</span>
-                    <button type="button" onclick={handleCopyCode} class="min-h-[32px] py-0.5 font-mono text-[14px] font-black text-indigo-400 text-left truncate">
+                    <button type="button" onclick={handleCopyCode} class="min-h-[32px] py-0.5 font-mono text-[14px] font-black text-blue-400 text-left truncate">
                         {qero.user.friendCode || '—'}
                     </button>
                 </div>
@@ -315,7 +315,7 @@
                                 type="button"
                                 onclick={() => { haptic('tick'); status = st; }}
                                 class="min-h-[36px] py-1.5 px-1.5 rounded-xl text-[11px] sm:text-[12px] font-bold flex items-center justify-center gap-1.5 ring-1 ring-inset active:scale-95 transition-transform {status === st
-                                    ? 'bg-indigo-600 text-white ring-indigo-500'
+                                    ? 'bg-blue-600 text-white ring-blue-500'
                                     : app.lightMode ? 'bg-white text-slate-700 ring-slate-200' : 'bg-white/[0.05] text-white/75 ring-white/10'}"
                             >
                                 <span class="w-2 h-2 rounded-full shrink-0 {statusColorClass(st)}"></span>
@@ -357,7 +357,7 @@
                                 showPwChange = !showPwChange;
                                 if (showPwChange) showSessions = false;
                             }}
-                            class="min-h-[38px] px-3 py-1.5 rounded-xl text-[12px] font-bold text-indigo-400 active:scale-95 transition-transform {app.lightMode ? 'bg-indigo-50' : 'bg-indigo-500/10'}"
+                            class="min-h-[38px] px-3 py-1.5 rounded-xl text-[12px] font-bold text-blue-400 active:scale-95 transition-transform {app.lightMode ? 'bg-blue-50' : 'bg-blue-500/10'}"
                         >
                             {showPwChange ? 'Skrýt heslo' : 'Změnit heslo'}
                         </button>

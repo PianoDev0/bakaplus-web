@@ -100,7 +100,7 @@
                         bind:value={newPassword}
                         type={showPassword ? 'text' : 'password'}
                         placeholder="Nové heslo (min. 6 znaků)"
-                        class="w-full {lightMode ? 'bg-zinc-50 ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-4 pr-11 py-3 outline-none font-semibold text-[13.5px] focus:ring-indigo-500/50"
+                        class="w-full {lightMode ? 'bg-zinc-50 ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-4 pr-11 py-3 outline-none font-semibold text-[13.5px] focus:ring-blue-500/50"
                     />
                     {#if newPassword}
                         <button
@@ -117,7 +117,7 @@
                     bind:value={confirmPassword}
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Potvrzení nového hesla"
-                    class="w-full {lightMode ? 'bg-zinc-50 ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-4 py-3 outline-none font-semibold text-[13.5px] focus:ring-indigo-500/50"
+                    class="w-full {lightMode ? 'bg-zinc-50 ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-4 py-3 outline-none font-semibold text-[13.5px] focus:ring-blue-500/50"
                 />
                 {#if message}
                     <p class="text-xs font-bold text-red-400 text-center">{message}</p>

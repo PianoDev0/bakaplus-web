@@ -2,6 +2,7 @@
     import { app } from '$lib/store.svelte';
     import { waapiFade, waapiDropdownIn, waapiScaleOut } from '$lib/animationEngine';
     import { onDestroy, tick, untrack } from 'svelte';
+    import { normalizeSearch } from '$lib/utils/text';
 
     let daysContainer = $state<HTMLDivElement>();
     let dayPickerContainer = $state<HTMLDivElement>();
@@ -14,17 +15,12 @@
     let lastAutoScrolledDataRef: any = null;
     let initialScrollTimer: ReturnType<typeof setTimeout> | null = null;
 
-    function removeDiacritics(str: string) {
-        return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    }
-
     let filteredCanteens = $derived.by(() => {
         if (!app.stravaCanteenSearch || app.stravaCanteenSearch.startsWith('Vybráno:')) return [];
-        const normalizedSearch = removeDiacritics(app.stravaCanteenSearch.toLowerCase());
-        const keywords = normalizedSearch.split(/\s+/).filter(Boolean);
+        const keywords = normalizeSearch(app.stravaCanteenSearch).split(/\s+/).filter(Boolean);
         if (keywords.length === 0) return [];
         return app.stravaCanteens.filter((c: any) => {
-            const searchBase = removeDiacritics(`${c.Name} ${c.City} ${c.Street} ${c.id}`.toLowerCase());
+            const searchBase = normalizeSearch(`${c.Name} ${c.City} ${c.Street} ${c.id}`);
             return keywords.every((kw) => searchBase.includes(kw));
         }).slice(0, 30);
     });

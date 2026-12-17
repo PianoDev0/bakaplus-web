@@ -97,7 +97,7 @@
             in:waapiSheetIn
             out:waapiSheetOut
         >
-            <div class="h-20 sm:h-24 relative bg-gradient-to-br from-indigo-600/45 via-sky-500/25 to-purple-600/40">
+            <div class="h-20 sm:h-24 relative bg-gradient-to-br from-blue-600/45 via-sky-500/25 to-purple-600/40">
                 <div class="sm:hidden absolute top-2 left-1/2 -translate-x-1/2 w-11 h-1.5 rounded-full bg-white/45 z-10 pointer-events-none"></div>
                 {#if !contact.deleted && contact.bannerUrl}
                     <button
@@ -142,7 +142,7 @@
                     {:else}
                         <div class="relative inline-block -mt-8 shrink-0">
                             <div
-                                class="w-16 h-16 rounded-2xl bg-indigo-600 text-white font-black text-xl flex items-center justify-center ring-4 {app.lightMode ? 'ring-[#f4f4f5]' : 'ring-[#121216]'}"
+                                class="w-16 h-16 rounded-2xl bg-blue-600 text-white font-black text-xl flex items-center justify-center ring-4 {app.lightMode ? 'ring-[#f4f4f5]' : 'ring-[#121216]'}"
                             >
                                 {contact.deleted ? '×' : initials(contact.name)}
                             </div>
@@ -225,7 +225,7 @@
                                                     <span class="text-[15px] shrink-0">{ch.icon}</span>
                                                 {/if}
                                             {:else}
-                                                <span class="text-[16px] font-black text-indigo-400 shrink-0">#</span>
+                                                <span class="text-[16px] font-black text-blue-400 shrink-0">#</span>
                                             {/if}
                                             <span class="text-[13.5px] font-bold truncate">{ch.name}</span>
                                         </div>

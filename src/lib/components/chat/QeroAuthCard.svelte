@@ -335,8 +335,8 @@
     const inputClass = $derived(
         `w-full min-h-[42px] sm:min-h-[46px] px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-[14px] sm:text-[14.5px] font-semibold outline-none border transition-colors ${
             app.lightMode
-                ? 'bg-slate-50 border-slate-200 text-slate-900 focus:border-indigo-500 focus:bg-white'
-                : 'bg-black/25 border-white/10 text-white focus:border-indigo-500'
+                ? 'bg-slate-50 border-slate-200 text-slate-900 focus:border-blue-500 focus:bg-white'
+                : 'bg-black/25 border-white/10 text-white focus:border-blue-500'
         }`
     );
 
@@ -402,7 +402,7 @@
             : 'surface-card ring-white/10'}"
     >
         <div class="flex items-center gap-3">
-            <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-indigo-500/15 text-indigo-400 ring-1 ring-inset ring-indigo-500/25 flex items-center justify-center shrink-0">
+            <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-blue-500/15 text-blue-400 ring-1 ring-inset ring-blue-500/25 flex items-center justify-center shrink-0">
                 <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             </div>
             <div class="min-w-0">
@@ -417,8 +417,8 @@
 
         {#if !app.isGuest && app.centralUser?.username && qero.apiHost === 'https://api.qero.chat' && (mode === 'login' || mode === 'register')}
             <div class="rounded-xl px-3 py-1.5 text-[11px] font-semibold leading-snug ring-1 ring-inset {app.lightMode
-                ? 'bg-indigo-50/70 text-indigo-800 ring-indigo-200/80'
-                : 'bg-indigo-500/10 text-indigo-200/90 ring-indigo-400/20'}">
+                ? 'bg-blue-50/70 text-blue-800 ring-blue-200/80'
+                : 'bg-blue-500/10 text-blue-200/90 ring-blue-400/20'}">
                 Propojí se s účtem Student+ (<span class="font-black">@{app.centralUser.username}</span>) – na ostatních zařízeních se už nemusíš přihlašovat znovu.
             </div>
         {/if}
@@ -497,7 +497,7 @@
                         <input
                             type="checkbox"
                             bind:checked={remember}
-                            class="w-4 h-4 accent-indigo-600 rounded"
+                            class="w-4 h-4 accent-blue-600 rounded"
                         />
                         <span class="text-[12px] font-semibold {app.lightMode ? 'text-slate-700' : 'text-white/80'}">
                             Zůstat přihlášen
@@ -508,7 +508,7 @@
                     <button
                         type="button"
                         onclick={() => switchMode('forgot')}
-                        class="min-h-[32px] px-1 text-[12px] font-bold text-indigo-400 hover:text-indigo-300 shrink-0"
+                        class="min-h-[32px] px-1 text-[12px] font-bold text-blue-400 hover:text-blue-300 shrink-0"
                     >
                         Zapomenuté heslo?
                     </button>
@@ -588,7 +588,7 @@
                         <input
                             type="checkbox"
                             bind:checked={agreeTerms}
-                            class="mt-0.5 w-4 h-4 accent-indigo-600 rounded shrink-0"
+                            class="mt-0.5 w-4 h-4 accent-blue-600 rounded shrink-0"
                         />
                         <span class="leading-snug font-semibold {app.lightMode ? 'text-slate-700' : 'text-white/80'}">
                             Souhlasím s
@@ -598,7 +598,7 @@
                                     e.preventDefault();
                                     app.openExternalUrl('https://qero.chat/conditions');
                                 }}
-                                class="text-indigo-400 underline underline-offset-2 hover:text-indigo-300"
+                                class="text-blue-400 underline underline-offset-2 hover:text-blue-300"
                             >podmínkami používání</a>
                         </span>
                     </label>
@@ -607,7 +607,7 @@
                         <input
                             type="checkbox"
                             bind:checked={ageConfirmed}
-                            class="mt-0.5 w-4 h-4 accent-indigo-600 rounded shrink-0"
+                            class="mt-0.5 w-4 h-4 accent-blue-600 rounded shrink-0"
                         />
                         <span class="leading-snug font-semibold {app.lightMode ? 'text-slate-700' : 'text-white/80'}">
                             Potvrzuji, že splňuji věkovou hranici dle podmínek
@@ -619,7 +619,7 @@
                             <input
                                 type="checkbox"
                                 bind:checked={agreeNews}
-                                class="w-4 h-4 accent-indigo-600 rounded shrink-0"
+                                class="w-4 h-4 accent-blue-600 rounded shrink-0"
                             />
                             <span class="leading-snug {app.lightMode ? 'text-slate-500' : 'text-white/55'}">
                                 Novinky e-mailem
@@ -630,7 +630,7 @@
                             <input
                                 type="checkbox"
                                 bind:checked={remember}
-                                class="w-4 h-4 accent-indigo-600 rounded shrink-0"
+                                class="w-4 h-4 accent-blue-600 rounded shrink-0"
                             />
                             <span class="leading-snug {app.lightMode ? 'text-slate-600' : 'text-white/70'}">
                                 Zůstat přihlášen (90 dní)
@@ -668,7 +668,7 @@
                         <button
                             type="button"
                             onclick={() => { haptic('tick'); forgotStep = 'reset'; qero.authError = ''; }}
-                            class="text-[12px] font-semibold text-indigo-400 hover:text-indigo-300"
+                            class="text-[12px] font-semibold text-blue-400 hover:text-blue-300"
                         >
                             Už mám kód z e-mailu
                         </button>
@@ -710,7 +710,7 @@
                     <button
                         type="submit"
                         disabled={qero.authLoading}
-                        class="flex-1 min-h-[46px] py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-[14px] disabled:opacity-50"
+                        class="flex-1 min-h-[46px] py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black text-[14px] disabled:opacity-50"
                     >
                         {forgotStep === 'email' ? 'Odeslat obnovení' : 'Nastavit nové heslo'}
                     </button>
@@ -754,7 +754,7 @@
                     </div>
                 </div>
                 <label class="flex items-center gap-2 cursor-pointer select-none">
-                    <input type="checkbox" bind:checked={remember} class="w-4 h-4 accent-indigo-600 rounded" />
+                    <input type="checkbox" bind:checked={remember} class="w-4 h-4 accent-blue-600 rounded" />
                     <span class="text-[12.5px] font-semibold {app.lightMode ? 'text-slate-700' : 'text-white/80'}">
                         Zůstat přihlášen (až 90 dní)
                     </span>
@@ -777,8 +777,8 @@
                     rows={3}
                     placeholder="eyJhbGciOiJIUzI1NiJ9..."
                     class="w-full px-3.5 py-2.5 rounded-xl text-[13px] font-mono outline-none border resize-none {app.lightMode
-                        ? 'bg-slate-50 border-slate-200 text-slate-900 focus:border-indigo-500'
-                        : 'bg-black/25 border-white/10 text-white focus:border-indigo-500'}"
+                        ? 'bg-slate-50 border-slate-200 text-slate-900 focus:border-blue-500'
+                        : 'bg-black/25 border-white/10 text-white focus:border-blue-500'}"
                 ></textarea>
                 <button
                     type="submit"
@@ -811,7 +811,7 @@
                             type="button"
                             onclick={() => switchMode('invite')}
                             class="px-2.5 py-1.5 rounded-xl text-[11.5px] font-bold {mode === 'invite'
-                                ? 'bg-indigo-600 text-white'
+                                ? 'bg-blue-600 text-white'
                                 : app.lightMode ? 'bg-white ring-1 ring-slate-200 text-slate-700' : 'bg-white/[0.06] text-white/75'}"
                         >
                             Přijmout pozvánku
@@ -820,7 +820,7 @@
                             type="button"
                             onclick={() => switchMode('token')}
                             class="px-2.5 py-1.5 rounded-xl text-[11.5px] font-bold {mode === 'token'
-                                ? 'bg-indigo-600 text-white'
+                                ? 'bg-blue-600 text-white'
                                 : app.lightMode ? 'bg-white ring-1 ring-slate-200 text-slate-700' : 'bg-white/[0.06] text-white/75'}"
                         >
                             Přihlásit přes JWT token
@@ -829,7 +829,7 @@
                             type="button"
                             onclick={() => { haptic('tick'); showAdvancedConfig = !showAdvancedConfig; }}
                             class="px-2.5 py-1.5 rounded-xl text-[11.5px] font-bold {showAdvancedConfig
-                                ? 'bg-indigo-500/20 text-indigo-400'
+                                ? 'bg-blue-500/20 text-blue-400'
                                 : app.lightMode ? 'bg-white ring-1 ring-slate-200 text-slate-700' : 'bg-white/[0.06] text-white/75'}"
                         >
                             Nastavení serveru a captchy
@@ -856,7 +856,7 @@
                                     <button
                                         type="button"
                                         onclick={() => applyHost(hostInput)}
-                                        class="px-3 py-1.5 rounded-xl text-[12px] font-black bg-indigo-600 text-white"
+                                        class="px-3 py-1.5 rounded-xl text-[12px] font-black bg-blue-600 text-white"
                                     >
                                         Uložit
                                     </button>
@@ -888,7 +888,7 @@
                                         type="checkbox"
                                         checked={qero.useLocalProxy}
                                         onchange={(e) => qero.setUseLocalProxy((e.target as HTMLInputElement).checked)}
-                                        class="w-4 h-4 accent-indigo-600 rounded"
+                                        class="w-4 h-4 accent-blue-600 rounded"
                                     />
                                 </label>
                             {/if}
@@ -906,7 +906,7 @@
                                     <button
                                         type="button"
                                         onclick={() => void ensureTurnstileRendered(true)}
-                                        class="min-h-[36px] px-3 py-1 rounded-xl text-[11.5px] font-bold bg-indigo-600 text-white shrink-0"
+                                        class="min-h-[36px] px-3 py-1 rounded-xl text-[11.5px] font-bold bg-blue-600 text-white shrink-0"
                                     >
                                         Načíst
                                     </button>

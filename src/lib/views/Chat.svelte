@@ -241,7 +241,7 @@
                 {#if qero.user?.avatarUrl}
                     <img src={qero.user.avatarUrl} alt={qero.user.name} class="{compact ? 'w-8 h-8' : 'w-9 h-9'} rounded-xl object-cover" />
                 {:else}
-                    <div class="{compact ? 'w-8 h-8' : 'w-9 h-9'} rounded-xl bg-indigo-600/20 text-indigo-400 font-black text-xs flex items-center justify-center">
+                    <div class="{compact ? 'w-8 h-8' : 'w-9 h-9'} rounded-xl bg-blue-600/20 text-blue-400 font-black text-xs flex items-center justify-center">
                         {initials(qero.user?.name)}
                     </div>
                 {/if}
@@ -270,7 +270,7 @@
                     qero.showFriendsPanel = isTabletUp ? !qero.showFriendsPanel : true;
                 }}
                 class="{compact ? 'min-h-[34px] px-2.5 py-1 text-[11.5px]' : 'min-h-[36px] px-3 py-1.5 text-[12px]'} rounded-xl font-black transition-colors {qero.showFriendsPanel
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-blue-600 text-white'
                     : 'bg-[var(--app-surface)] hover:bg-[var(--app-surface-hover)] text-[var(--app-text)] border border-[var(--app-border)]'}"
             >
                 Přátelé
@@ -297,11 +297,11 @@
         {@const showBanner = hasBanner && !(isSidebar && isTabletKbActive)}
         <div class={isSidebar ? 'flex-1 min-h-0 flex flex-col overflow-hidden' : `flex-1 min-h-0 flex flex-col rounded-2xl overflow-hidden ${panelClass}`}>
             {#if showBanner}
-                <div class="shrink-0 h-14 relative bg-gradient-to-r from-indigo-600/35 via-sky-500/20 to-purple-600/30">
+                <div class="shrink-0 h-14 relative bg-gradient-to-r from-blue-600/35 via-sky-500/20 to-purple-600/30">
                     <img src={selectedContact.bannerUrl} alt="" class="w-full h-full object-cover" />
                 </div>
             {:else if !isSidebar}
-                <div class="shrink-0 h-9 relative bg-gradient-to-r from-indigo-600/30 via-sky-500/15 to-purple-600/25"></div>
+                <div class="shrink-0 h-9 relative bg-gradient-to-r from-blue-600/30 via-sky-500/15 to-purple-600/25"></div>
             {/if}
 
             <div class="shrink-0 relative z-10 px-3 {showBanner || !isSidebar ? 'pt-1.5 pb-2.5' : 'py-2.5'} flex items-end justify-between gap-2 border-b border-[var(--app-border)]">
@@ -315,7 +315,7 @@
                         {#if !selectedContact.deleted && selectedContact.avatarUrl}
                             <img src={selectedContact.avatarUrl} alt={selectedContact.name} class="{showBanner || !isSidebar ? 'w-11 h-11' : 'w-10 h-10'} rounded-xl object-cover ring-2 ring-[var(--app-bar-bg)]" />
                         {:else}
-                            <div class="{showBanner || !isSidebar ? 'w-11 h-11' : 'w-10 h-10'} rounded-xl bg-indigo-600 text-white font-black text-sm flex items-center justify-center ring-2 ring-[var(--app-bar-bg)]">
+                            <div class="{showBanner || !isSidebar ? 'w-11 h-11' : 'w-10 h-10'} rounded-xl bg-blue-600 text-white font-black text-sm flex items-center justify-center ring-2 ring-[var(--app-bar-bg)]">
                                 {selectedContact.deleted ? '×' : initials(selectedContact.name)}
                             </div>
                         {/if}
@@ -344,7 +344,7 @@
                     <button
                         type="button"
                         onclick={() => { haptic('tick'); qero.openCreateChannelModal(selectedContact); }}
-                        class="min-h-[30px] px-2.5 py-1 rounded-xl text-[11.5px] font-black bg-indigo-500/15 text-indigo-400 hover:bg-indigo-500/25 shrink-0 active:scale-95 transition-transform"
+                        class="min-h-[30px] px-2.5 py-1 rounded-xl text-[11.5px] font-black bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 shrink-0 active:scale-95 transition-transform"
                     >
                         + Kanál
                     </button>
@@ -363,7 +363,7 @@
                             void qero.openChat(ch.id);
                         }}
                         class="w-full {isSidebar ? 'min-h-[42px] px-2.5 py-1.5' : 'min-h-[46px] px-3 py-2'} rounded-xl flex items-center justify-between gap-2 text-left transition-[transform,background-color] active:scale-[0.985] {isActiveCh
-                            ? 'bg-indigo-600 text-white'
+                            ? 'bg-blue-600 text-white'
                             : isSidebar
                               ? 'hover:bg-[var(--app-surface-hover)] text-[var(--app-text)]'
                               : 'bg-[var(--app-surface-sub)] hover:bg-[var(--app-surface-hover)] border border-[var(--app-border)] text-[var(--app-text)]'}"
@@ -372,7 +372,7 @@
                             <div class="{isSidebar ? 'w-7 h-7' : 'w-8 h-8'} rounded-lg flex items-center justify-center shrink-0 {isActiveCh
                                 ? 'bg-white/20 text-white'
                                 : ch.global
-                                  ? 'bg-indigo-500/15 text-indigo-400'
+                                  ? 'bg-blue-500/15 text-blue-400'
                                   : 'bg-sky-500/15 text-sky-400'}">
                                 {#if ch.icon}
                                     {#if isHttpUrl(ch.icon)}
@@ -390,8 +390,8 @@
                                     <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0 {isActiveCh
                                         ? 'bg-white/20 text-white'
                                         : app.lightMode
-                                          ? 'bg-indigo-100/80 text-indigo-700'
-                                          : 'bg-indigo-500/15 text-indigo-300'}">
+                                          ? 'bg-blue-100/80 text-blue-700'
+                                          : 'bg-blue-500/15 text-blue-300'}">
                                         Hlavní
                                     </span>
                                 {/if}
@@ -423,7 +423,7 @@
             <button
                 type="button"
                 onclick={() => (qero.showFriendsPanel = true)}
-                class="min-h-[38px] px-4 py-2 rounded-xl bg-indigo-600 text-white text-[12.5px] font-black"
+                class="min-h-[38px] px-4 py-2 rounded-xl bg-blue-600 text-white text-[12.5px] font-black"
             >
                 Přidat přítele přes kód
             </button>
@@ -456,12 +456,12 @@
                     >
                         <div class="relative">
                             <div class="{integrated ? 'w-9 h-9' : 'w-10 h-10'} rounded-xl overflow-hidden {isSel
-                                ? 'ring-2 ring-indigo-500'
+                                ? 'ring-2 ring-blue-500'
                                 : 'border border-[var(--app-border)]'} {disabled ? 'grayscale' : ''}">
                                 {#if !contact.deleted && contact.avatarUrl}
                                     <img src={contact.avatarUrl} alt={contact.name} class="w-full h-full object-cover" />
                                 {:else}
-                                    <div class="w-full h-full bg-indigo-500/15 text-indigo-400 font-black text-xs flex items-center justify-center">
+                                    <div class="w-full h-full bg-blue-500/15 text-blue-400 font-black text-xs flex items-center justify-center">
                                         {contact.deleted ? '×' : initials(contact.name)}
                                     </div>
                                 {/if}
@@ -475,7 +475,7 @@
                                 </span>
                             {/if}
                         </div>
-                        <span class="text-[10px] leading-none truncate w-full text-center {isSel ? 'text-indigo-400 font-black' : 'text-[var(--app-text-muted)] font-bold'}">
+                        <span class="text-[10px] leading-none truncate w-full text-center {isSel ? 'text-blue-400 font-black' : 'text-[var(--app-text-muted)] font-bold'}">
                             {contact.deleted ? 'Smazaný' : contact.name}
                         </span>
                     </button>
@@ -527,7 +527,7 @@
         {:else if !qero.isAuthenticated && (qero.isOffline || qero.connectionError)}
             <div class="my-auto py-4 px-2 w-full max-w-sm mx-auto" in:waapiFade>
                 <div class="rounded-3xl p-6 text-center space-y-4 {panelClass}">
-                    <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center text-indigo-400">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400">
                         <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="2" y1="2" x2="22" y2="22" />
                             <path d="M8.5 16.5a5 5 0 0 1 7 0" />
@@ -552,7 +552,7 @@
                         <button
                             type="button"
                             onclick={() => { haptic('tick'); void qero.retryConnection(); }}
-                            class="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-[13.5px] font-black active:scale-[0.98] transition-transform"
+                            class="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-[13.5px] font-black active:scale-[0.98] transition-transform"
                         >
                             Zkusit znovu
                         </button>
@@ -631,7 +631,7 @@
                             {:else}
                                 <div class="flex-1 min-h-0 flex flex-col items-center justify-center p-6 text-center gap-3">
                                     {#if selectedContact && selectedContactDefaultChat}
-                                        <div class="w-14 h-14 rounded-2xl overflow-hidden bg-indigo-600/20 text-indigo-400 font-black text-base flex items-center justify-center border border-indigo-500/25">
+                                        <div class="w-14 h-14 rounded-2xl overflow-hidden bg-blue-600/20 text-blue-400 font-black text-base flex items-center justify-center border border-blue-500/25">
                                             {#if !selectedContact.deleted && selectedContact.avatarUrl}
                                                 <img src={selectedContact.avatarUrl} alt={selectedContact.name} class="w-full h-full object-cover" />
                                             {:else}
@@ -649,7 +649,7 @@
                                         <button
                                             type="button"
                                             onclick={() => { haptic('light'); void qero.openChat(selectedContactDefaultChat.id); }}
-                                            class="min-h-[42px] px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[13px] font-black active:scale-95 transition-transform"
+                                            class="min-h-[42px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[13px] font-black active:scale-95 transition-transform"
                                         >
                                             Otevřít #{selectedContactDefaultChat.name}
                                         </button>
@@ -660,7 +660,7 @@
                                         <button
                                             type="button"
                                             onclick={() => { haptic('tick'); qero.showFriendsPanel = true; }}
-                                            class="min-h-[40px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[12.5px] font-black"
+                                            class="min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[12.5px] font-black"
                                         >
                                             Správa přátel
                                         </button>

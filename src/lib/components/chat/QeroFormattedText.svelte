@@ -42,8 +42,8 @@
                 class="px-1.5 py-0.5 rounded-md font-mono text-[0.88em] {isMine
                     ? 'bg-black/25 text-white'
                     : app.lightMode
-                      ? 'bg-slate-100 text-indigo-700 ring-1 ring-inset ring-slate-200/80'
-                      : 'bg-black/35 text-indigo-300 ring-1 ring-inset ring-white/10'}"
+                      ? 'bg-slate-100 text-blue-700 ring-1 ring-inset ring-slate-200/80'
+                      : 'bg-black/35 text-blue-300 ring-1 ring-inset ring-white/10'}"
             >{node.value}</code>
         {:else if node.type === 'spoiler'}
             {@const revealed = Boolean(revealedSpoilers[idx])}
@@ -81,7 +81,7 @@
                     e.stopPropagation();
                     app.openExternalUrl(node.url);
                 }}
-                class="underline underline-offset-2 break-all {isMine ? 'text-white/95 hover:text-white' : 'text-indigo-400 hover:text-indigo-300'}"
+                class="underline underline-offset-2 break-all {isMine ? 'text-white/95 hover:text-white' : 'text-blue-400 hover:text-blue-300'}"
             >{node.url}</a>
         {/if}
     {/each}
@@ -95,15 +95,15 @@
                     ? 'bg-black/30 text-white/95'
                     : app.lightMode
                       ? 'bg-slate-100 text-slate-800 ring-1 ring-inset ring-slate-200'
-                      : 'bg-black/40 text-indigo-100 ring-1 ring-inset ring-white/10'}"
+                      : 'bg-black/40 text-blue-100 ring-1 ring-inset ring-white/10'}"
             >{#if block.lang}<span class="block text-[9.5px] uppercase tracking-wider font-sans font-black opacity-55 mb-1">{block.lang}</span>{/if}<code>{block.value}</code></pre>
         {:else if block.type === 'quote'}
             <div
                 class="{bIdx > 0 ? 'mt-1' : ''} pl-2.5 py-0.5 border-l-2 whitespace-pre-wrap break-words {isMine
                     ? 'border-white/65 text-white/90'
                     : app.lightMode
-                      ? 'border-indigo-500 text-slate-700'
-                      : 'border-indigo-400 text-white/85'}"
+                      ? 'border-blue-500 text-slate-700'
+                      : 'border-blue-400 text-white/85'}"
             ><Self nodes={block.children} {isMine} /></div>
         {:else}
             <p class="{bIdx > 0 ? 'mt-1' : ''} font-medium whitespace-pre-wrap break-words select-text"><Self nodes={block.children} {isMine} /></p>

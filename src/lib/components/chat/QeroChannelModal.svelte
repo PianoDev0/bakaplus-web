@@ -158,8 +158,8 @@
                 <div class="flex items-center gap-3 min-w-0">
                     <div
                         class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ring-1 ring-inset overflow-hidden {app.lightMode
-                            ? 'bg-indigo-50 ring-indigo-200/80 text-indigo-600'
-                            : 'bg-indigo-500/15 ring-indigo-400/25 text-indigo-300'}"
+                            ? 'bg-blue-50 ring-blue-200/80 text-blue-600'
+                            : 'bg-blue-500/15 ring-blue-400/25 text-blue-300'}"
                     >
                         {#if icon.trim() && isHttpUrl(icon.trim())}
                             <img src={icon.trim()} alt="" class="w-full h-full object-cover" />
@@ -221,8 +221,8 @@
                         }
                     }}
                     class="w-full min-h-[46px] px-3.5 py-2.5 rounded-2xl text-[14.5px] font-bold outline-none border transition-colors {app.lightMode
-                        ? 'bg-white border-zinc-200 focus:border-indigo-500 text-zinc-900 placeholder:text-zinc-400'
-                        : 'bg-white/[0.06] border-white/12 focus:border-indigo-400 text-white placeholder:text-white/35'}"
+                        ? 'bg-white border-zinc-200 focus:border-blue-500 text-zinc-900 placeholder:text-zinc-400'
+                        : 'bg-white/[0.06] border-white/12 focus:border-blue-400 text-white placeholder:text-white/35'}"
                 />
             </div>
 
@@ -254,8 +254,8 @@
                         disabled={busy || uploadingIcon}
                         placeholder="Emoji nebo URL obrázku…"
                         class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-2xl text-[13.5px] font-semibold outline-none border transition-colors {app.lightMode
-                            ? 'bg-white border-zinc-200 focus:border-indigo-500 text-zinc-900 placeholder:text-zinc-400'
-                            : 'bg-white/[0.06] border-white/12 focus:border-indigo-400 text-white placeholder:text-white/35'}"
+                            ? 'bg-white border-zinc-200 focus:border-blue-500 text-zinc-900 placeholder:text-zinc-400'
+                            : 'bg-white/[0.06] border-white/12 focus:border-blue-400 text-white placeholder:text-white/35'}"
                     />
                     <label
                         class="btn btn-secondary shrink-0 min-h-[44px] px-3.5 rounded-2xl text-[12.5px] font-black {busy || uploadingIcon ? 'pointer-events-none opacity-45' : ''}"
@@ -279,7 +279,7 @@
                             disabled={busy || uploadingIcon}
                             onclick={() => pickEmoji(preset)}
                             class="w-10 h-10 rounded-xl flex items-center justify-center text-[18px] shrink-0 transition-[transform,background-color] active:scale-90 {active
-                                ? 'bg-indigo-600 text-white ring-2 ring-indigo-400/50'
+                                ? 'bg-blue-600 text-white ring-2 ring-blue-400/50'
                                 : app.lightMode
                                   ? 'bg-white ring-1 ring-black/5 hover:bg-zinc-100'
                                   : 'bg-white/[0.06] ring-1 ring-white/10 hover:bg-white/12'}"

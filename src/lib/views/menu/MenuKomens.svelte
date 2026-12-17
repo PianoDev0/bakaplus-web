@@ -3,6 +3,7 @@
     import { waapiFade, waapiSlideIn } from '$lib/animationEngine';
     import { longPress } from '$lib/longPress';
     import { untrack, tick } from 'svelte';
+    import { normalizeSearch, stripHtml } from '$lib/utils/text';
 
     let searchQuery = $state('');
     let isTakingLong = $state(false);
@@ -26,16 +27,6 @@
             isTakingLong = false;
         }
     });
-
-    function stripHtml(html: string) {
-        if (!html) return '';
-        return html
-            .replace(/<br\s*\/?>/gi, ' ')
-            .replace(/<[^>]*>?/gm, ' ')
-            .replace(/&nbsp;/g, ' ')
-            .replace(/\s+/g, ' ')
-            .trim();
-    }
 
     function getPreview(msg: any) {
         return app.messageIndex[msg.id]?.plainPreview ?? stripHtml(msg.text);
@@ -92,18 +83,13 @@
         });
     }
 
-    function normalize(text: string) {
-        if (!text) return '';
-        return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    }
-
     function matchesSearch(msg: any, q: string) {
         const indexed = app.messageIndex[msg.id];
         if (indexed) return indexed.searchKey.includes(q);
         return (
-            normalize(msg.subject).includes(q) ||
-            normalize(msg.sender || msg.receiver).includes(q) ||
-            normalize(stripHtml(msg.text)).includes(q)
+            normalizeSearch(msg.subject).includes(q) ||
+            normalizeSearch(msg.sender || msg.receiver).includes(q) ||
+            normalizeSearch(stripHtml(msg.text)).includes(q)
         );
     }
 
@@ -160,7 +146,7 @@
         return isNaN(d.getTime()) ? '' : `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
     }
 
-    const normalizedQuery = $derived(searchQuery ? normalize(searchQuery) : '');
+    const normalizedQuery = $derived(searchQuery ? normalizeSearch(searchQuery) : '');
 
     const filteredReceived = $derived(
         app.chronologicMessages.filter((m: any) => {

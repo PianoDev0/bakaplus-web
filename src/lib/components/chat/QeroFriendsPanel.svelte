@@ -143,8 +143,8 @@
                 bind:value={friendCodeInput}
                 placeholder="Friend kód (např. ABCD-EFGH)"
                 class="flex-1 min-w-0 min-h-[40px] px-3 py-2 rounded-xl text-[13.5px] font-mono uppercase outline-none border {app.lightMode
-                    ? 'bg-slate-50 border-slate-200 text-slate-900 focus:border-indigo-500'
-                    : 'bg-black/25 border-white/10 text-white focus:border-indigo-500'}"
+                    ? 'bg-slate-50 border-slate-200 text-slate-900 focus:border-blue-500'
+                    : 'bg-black/25 border-white/10 text-white focus:border-blue-500'}"
             />
             <button
                 type="submit"
@@ -157,8 +157,8 @@
     </div>
 
     {#if qero.incomingRequests.length > 0}
-        <div class="rounded-2xl p-3 ring-1 ring-inset space-y-2 {app.lightMode ? 'bg-white ring-slate-200/90' : 'surface-card ring-indigo-500/25'}">
-            <h4 class="text-[11.5px] font-black uppercase tracking-wider text-indigo-400">
+        <div class="rounded-2xl p-3 ring-1 ring-inset space-y-2 {app.lightMode ? 'bg-white ring-slate-200/90' : 'surface-card ring-blue-500/25'}">
+            <h4 class="text-[11.5px] font-black uppercase tracking-wider text-blue-400">
                 Příchozí žádosti ({qero.incomingRequests.length})
             </h4>
             {#each qero.incomingRequests as req (req.id)}
@@ -167,7 +167,7 @@
                         {#if req.avatar}
                             <img src={req.avatar} alt={req.name} class="w-9 h-9 rounded-xl object-cover shrink-0" />
                         {:else}
-                            <div class="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-400 font-black text-xs flex items-center justify-center shrink-0">
+                            <div class="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-400 font-black text-xs flex items-center justify-center shrink-0">
                                 {initials(req.name)}
                             </div>
                         {/if}
@@ -245,7 +245,7 @@
                         {#if !contact.deleted && contact.avatarUrl}
                             <img src={contact.avatarUrl} alt={contact.name} class="w-10 h-10 rounded-xl object-cover" />
                         {:else}
-                            <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-400 font-black text-xs flex items-center justify-center">
+                            <div class="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 font-black text-xs flex items-center justify-center">
                                 {contact.deleted ? '×' : initials(contact.name)}
                             </div>
                         {/if}
@@ -274,7 +274,7 @@
                         <button
                             type="button"
                             onclick={() => openGlobalChatForContact(contact)}
-                            class="min-h-[36px] px-3 py-1.5 rounded-xl text-[12px] font-black bg-indigo-600 text-white active:scale-95 transition-transform"
+                            class="min-h-[36px] px-3 py-1.5 rounded-xl text-[12px] font-black bg-blue-600 text-white active:scale-95 transition-transform"
                         >
                             Chat
                         </button>

@@ -86,7 +86,7 @@
                             ? 'bg-white hover:bg-slate-50 text-zinc-900'
                             : 'bg-white/[0.07] hover:bg-white/15 text-white'}"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" class="text-indigo-400"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" class="text-blue-400"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>
                         <span>Odpovědět na zprávu</span>
                     </button>
                 {/if}

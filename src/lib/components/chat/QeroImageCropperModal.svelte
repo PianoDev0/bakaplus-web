@@ -253,7 +253,7 @@
                 <div
                     role="application"
                     aria-label="Oblast ořezu"
-                    class="relative overflow-hidden select-none touch-none cursor-grab active:cursor-grabbing ring-2 ring-indigo-500 shadow-lg bg-black {fileType === 'PROFILE_PICTURE' ? 'rounded-3xl' : 'rounded-2xl'}"
+                    class="relative overflow-hidden select-none touch-none cursor-grab active:cursor-grabbing ring-2 ring-blue-500 shadow-lg bg-black {fileType === 'PROFILE_PICTURE' ? 'rounded-3xl' : 'rounded-2xl'}"
                     style="width: {frameWidth}px; height: {frameHeight}px;"
                     ontouchstart={onTouchStart}
                     ontouchmove={onTouchMove}
@@ -284,7 +284,7 @@
                     step="0.02"
                     value={zoom}
                     oninput={(e) => updateZoom(Number((e.currentTarget as HTMLInputElement).value))}
-                    class="flex-1 h-7 accent-indigo-600 cursor-pointer"
+                    class="flex-1 h-7 accent-blue-600 cursor-pointer"
                 />
                 <span class="text-[12px] font-mono font-bold w-10 text-right {app.lightMode ? 'text-zinc-600' : 'text-white/65'}">
                     {zoom.toFixed(1)}×
@@ -304,7 +304,7 @@
                     type="button"
                     disabled={exporting || !naturalW}
                     onclick={handleConfirm}
-                    class="min-h-[46px] py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition-transform text-white text-[14px] font-black disabled:opacity-45"
+                    class="min-h-[46px] py-3 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 transition-transform text-white text-[14px] font-black disabled:opacity-45"
                 >
                     {exporting ? 'Ořezávám…' : 'Použít a nahrát'}
                 </button>

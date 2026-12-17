@@ -52,7 +52,7 @@
         </div>
 
         {#if status === 'loading'}
-            <div class="w-9 h-9 mx-auto border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+            <div class="w-9 h-9 mx-auto border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
             <p class="text-sm font-semibold opacity-75">{message}</p>
         {:else if status === 'success'}
             <div class="w-12 h-12 mx-auto rounded-full bg-emerald-500/15 text-emerald-400 ring-1 ring-inset ring-emerald-500/30 flex items-center justify-center">

@@ -17,6 +17,7 @@
         modalHandleClass,
         modalCloseBtnClass
     } from '$lib/modalStyles';
+    import { removeDiacritics, dedupeSchools, filterSchools } from '$lib/utils/text';
 
     let initialLightMode = false;
     let initialAmoledMode = true;
@@ -94,20 +95,7 @@
 
     const selectedLegacy = $derived(legacyCandidates[selectedLegacyIndex] || null);
 
-    function removeDiacriticsRoot(str: string): string {
-        return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    }
-
-    const filteredGuestSchools = $derived.by(() => {
-        if (guestSchoolSearch.length <= 2 || guestBaseUrl) return [];
-        const norm = removeDiacriticsRoot(guestSchoolSearch.toLowerCase());
-        const keywords = norm.split(/\s+/).filter(Boolean);
-        if (keywords.length === 0) return [];
-        return guestSchools.filter((s) => {
-            const base = removeDiacriticsRoot(`${s.Name || ''} ${s.City || ''}`.toLowerCase());
-            return keywords.every((kw) => base.includes(kw));
-        }).slice(0, 12);
-    });
+    const filteredGuestSchools = $derived(filterSchools(guestSchools, guestSchoolSearch, guestBaseUrl));
 
     async function ensureGuestSchoolsLoaded() {
         if (guestSchools.length > 0 || guestSchoolsLoading) return;
@@ -115,23 +103,14 @@
         try {
             const r = await fetch(`${API_BASE}/api/schools`);
             if (!r.ok) return;
-            const data = await r.json();
-            const unique = new Map();
-            for (const s of (Array.isArray(data) ? data : [])) {
-                if (!s.Url) continue;
-                const clean = String(s.Url).replace(/\/+$/, '').toLowerCase();
-                if (!unique.has(clean)) unique.set(clean, { ...s, Url: clean });
-            }
-            guestSchools = Array.from(unique.values());
+            guestSchools = dedupeSchools(await r.json());
         } catch {} finally {
             guestSchoolsLoading = false;
         }
     }
 
     function suggestUsername(raw: string): string {
-        const cleaned = String(raw || '')
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
+        const cleaned = removeDiacritics(String(raw || ''))
             .toLowerCase()
             .replace(/[^a-z0-9._-]+/g, '')
             .replace(/^[._-]+|[._-]+$/g, '');
@@ -230,6 +209,16 @@
     function resolvePostAuthTarget(): string {
         return nextPath || '/dashboard';
     }
+
+    const inputBoxClass = $derived(
+        `w-full ${lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-[#121215] ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl py-3.5 outline-none font-semibold transition-colors text-[13.5px] focus:ring-blue-500/50`
+    );
+    const migInputClass = $derived(
+        `w-full ${lightMode ? 'bg-zinc-50 ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-3.5 py-3 outline-none font-semibold text-[13px] focus:ring-blue-500/50`
+    );
+    const inputIconClass = $derived(
+        `absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none ${lightMode ? 'text-zinc-400' : 'text-white/30'} group-focus-within:text-blue-500 transition-colors`
+    );
 
     onMount(async () => {
         isNativeApp =
@@ -718,7 +707,7 @@
                 </span>
             </h1>
             <div class="mt-2.5 flex flex-col items-center gap-1">
-                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full {lightMode ? 'bg-indigo-500/10 text-indigo-600 ring-indigo-500/20' : 'bg-indigo-500/15 text-indigo-300 ring-indigo-500/25'} ring-1 ring-inset">
+                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full {lightMode ? 'bg-blue-500/10 text-blue-600 ring-blue-500/20' : 'bg-blue-500/15 text-blue-300 ring-blue-500/25'} ring-1 ring-inset">
                     Centrální účet Student+
                 </span>
                 {#if mode === 'login' || mode === 'register'}
@@ -755,7 +744,7 @@
                             class="w-full p-3 rounded-xl text-left flex items-center justify-between gap-3 ring-1 ring-inset transition-[transform,background-color] active:scale-[0.98] {lightMode ? 'bg-white hover:bg-zinc-50 ring-black/10 text-zinc-900' : 'bg-[#121215] hover:bg-white/[0.06] ring-white/10 text-white'}"
                         >
                             <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-9 h-9 rounded-lg flex items-center justify-center font-black text-sm shrink-0 bg-indigo-500/15 text-indigo-400 ring-1 ring-inset ring-indigo-500/25">
+                                <div class="w-9 h-9 rounded-lg flex items-center justify-center font-black text-sm shrink-0 bg-blue-500/15 text-blue-400 ring-1 ring-inset ring-blue-500/25">
                                     {(cAcc.displayName || cAcc.username || '?').charAt(0).toUpperCase()}
                                 </div>
                                 <div class="min-w-0">
@@ -765,7 +754,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <span class="text-[11px] font-black px-2.5 py-1 rounded-lg bg-indigo-600 text-white shrink-0">
+                            <span class="text-[11px] font-black px-2.5 py-1 rounded-lg bg-blue-600 text-white shrink-0">
                                 {switchingId === cAcc.userId ? 'Načítám...' : 'Otevřít'}
                             </span>
                         </button>
@@ -794,8 +783,8 @@
                                 onclick={() => selectLegacyCandidate(idx)}
                                 class="w-full p-2.5 rounded-xl text-left flex items-center justify-between gap-2 ring-1 ring-inset transition-colors {idx === selectedLegacyIndex
                                     ? lightMode
-                                        ? 'bg-indigo-50 ring-indigo-500/40 text-zinc-900'
-                                        : 'bg-indigo-500/15 ring-indigo-500/50 text-white'
+                                        ? 'bg-blue-50 ring-blue-500/40 text-zinc-900'
+                                        : 'bg-blue-500/15 ring-blue-500/50 text-white'
                                     : lightMode
                                       ? 'bg-zinc-50 ring-black/5 text-zinc-700'
                                       : 'bg-white/[0.03] ring-white/10 text-white/75'}"
@@ -837,60 +826,24 @@
                             Stávající Student+
                         </button>
                         <div
-                            class="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-lg transition-transform duration-200 ease-out left-1 bg-indigo-600"
+                            class="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-lg transition-transform duration-200 ease-out left-1 bg-blue-600"
                             style="transform: translateX({migrationAuthMode === 'login' ? '100%' : '0%'});"
                         ></div>
                     </div>
 
                     <form onsubmit={(e) => { e.preventDefault(); handleLegacyMigrate(); }} class="space-y-2.5">
                         {#if migrationAuthMode === 'login'}
-                            <input
-                                bind:value={identifier}
-                                autocapitalize="none"
-                                autocorrect="off"
-                                spellcheck="false"
-                                placeholder="E-mail nebo uživatelské jméno Student+"
-                                class="w-full {lightMode ? 'bg-zinc-50 ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-3.5 py-3 outline-none font-semibold text-[13px] focus:ring-indigo-500/50"
-                            />
+                            <input bind:value={identifier} autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="E-mail nebo uživatelské jméno Student+" class={migInputClass} />
                         {:else}
-                            <input
-                                bind:value={displayName}
-                                placeholder="Jméno (např. Pepa Novák)"
-                                class="w-full {lightMode ? 'bg-zinc-50 ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-3.5 py-3 outline-none font-semibold text-[13px] focus:ring-indigo-500/50"
-                            />
-                            <input
-                                bind:value={username}
-                                autocapitalize="none"
-                                autocorrect="off"
-                                spellcheck="false"
-                                placeholder="Uživatelské jméno Student+"
-                                class="w-full {lightMode ? 'bg-zinc-50 ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-3.5 py-3 outline-none font-semibold text-[13px] focus:ring-indigo-500/50"
-                            />
-                            <input
-                                type="email"
-                                bind:value={email}
-                                autocapitalize="none"
-                                autocorrect="off"
-                                spellcheck="false"
-                                placeholder="E-mail"
-                                class="w-full {lightMode ? 'bg-zinc-50 ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-3.5 py-3 outline-none font-semibold text-[13px] focus:ring-indigo-500/50"
-                            />
+                            <input bind:value={displayName} placeholder="Jméno (např. Pepa Novák)" class={migInputClass} />
+                            <input bind:value={username} autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Uživatelské jméno Student+" class={migInputClass} />
+                            <input type="email" bind:value={email} autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="E-mail" class={migInputClass} />
                         {/if}
 
-                        <input
-                            bind:value={password}
-                            type={showPassword ? 'text' : 'password'}
-                            placeholder={migrationAuthMode === 'login' ? 'Heslo účtu Student+' : 'Heslo k účtu Student+ (min. 6 znaků)'}
-                            class="w-full {lightMode ? 'bg-zinc-50 ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-3.5 py-3 outline-none font-semibold text-[13px] focus:ring-indigo-500/50"
-                        />
+                        <input bind:value={password} type={showPassword ? 'text' : 'password'} placeholder={migrationAuthMode === 'login' ? 'Heslo účtu Student+' : 'Heslo k účtu Student+ (min. 6 znaků)'} class={migInputClass} />
 
                         {#if migrationAuthMode === 'register'}
-                            <input
-                                bind:value={confirmPassword}
-                                type={showPassword ? 'text' : 'password'}
-                                placeholder="Potvrzení hesla Student+"
-                                class="w-full {lightMode ? 'bg-zinc-50 ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-3.5 py-3 outline-none font-semibold text-[13px] focus:ring-indigo-500/50"
-                            />
+                            <input bind:value={confirmPassword} type={showPassword ? 'text' : 'password'} placeholder="Potvrzení hesla Student+" class={migInputClass} />
                         {/if}
 
                         {#if selectedLegacy.needsSchoolPassword}
@@ -898,18 +851,13 @@
                                 <p class="text-[11px] font-bold {lightMode ? 'text-zinc-600' : 'text-white/60'} px-0.5">
                                     Ověření školního účtu (@{selectedLegacy.username}):
                                 </p>
-                                <input
-                                    bind:value={schoolPassword}
-                                    type={showPassword ? 'text' : 'password'}
-                                    placeholder="Školní heslo ({selectedLegacy.provider === 'edupage' ? 'EduPage' : 'Bakaláři'})"
-                                    class="w-full {lightMode ? 'bg-zinc-50 ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-black/30 ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-3.5 py-3 outline-none font-semibold text-[13px] focus:ring-indigo-500/50"
-                                />
+                                <input bind:value={schoolPassword} type={showPassword ? 'text' : 'password'} placeholder="Školní heslo ({selectedLegacy.provider === 'edupage' ? 'EduPage' : 'Bakaláři'})" class={migInputClass} />
                             </div>
                         {/if}
 
                         {#if migrationEduChoices.length > 0}
                             <div class="space-y-1.5 pt-1">
-                                <p class="text-[11px] font-bold text-indigo-400 px-0.5">Vyber profil EduPage:</p>
+                                <p class="text-[11px] font-bold text-blue-400 px-0.5">Vyber profil EduPage:</p>
                                 {#each migrationEduChoices as c (`${c.subdomain}_${c.userid}`)}
                                     <button
                                         type="button"
@@ -944,7 +892,7 @@
                         <button
                             type="submit"
                             disabled={isLoading}
-                            class="w-full py-3.5 text-white font-bold rounded-xl transition-[transform,background-color] active:scale-[0.98] disabled:opacity-45 bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-600/20 text-[13.5px]"
+                            class="w-full py-3.5 text-white font-bold rounded-xl transition-[transform,background-color] active:scale-[0.98] disabled:opacity-45 bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/20 text-[13.5px]"
                         >
                             {isLoading ? 'Převádím účet...' : 'Přenést účet do Student+'}
                         </button>
@@ -977,7 +925,7 @@
                 Registrace
             </button>
             <div
-                class="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-lg transition-transform duration-200 ease-out shadow-sm left-1 bg-indigo-600 shadow-indigo-600/25"
+                class="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-lg transition-transform duration-200 ease-out shadow-sm left-1 bg-blue-600 shadow-blue-600/25"
                 style="transform: translateX({mode === 'register' ? '100%' : '0%'});"
             ></div>
         </div>
@@ -987,7 +935,7 @@
             <button
                 type="button"
                 onclick={() => switchMode('login')}
-                class="text-[12px] font-bold text-indigo-400 hover:text-indigo-300 transition-colors"
+                class="text-[12px] font-bold text-blue-400 hover:text-blue-300 transition-colors"
             >
                 ← Zpět na přihlášení
             </button>
@@ -997,67 +945,45 @@
         <form onsubmit={(e) => { e.preventDefault(); handleSubmit(); }} class="space-y-3">
             {#if mode === 'login'}
                 <div in:fade={{ duration: 140 }} class="space-y-3">
-                    <div class="p-3 rounded-xl text-[11.5px] leading-snug ring-1 ring-inset flex items-start gap-2.5 {lightMode ? 'bg-indigo-50/90 text-indigo-950 ring-indigo-500/20' : 'bg-indigo-500/10 text-indigo-100 ring-indigo-500/25'}">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 mt-0.5 {lightMode ? 'text-indigo-600' : 'text-indigo-400'}">
+                    <div class="p-3 rounded-xl text-[11.5px] leading-snug ring-1 ring-inset flex items-start gap-2.5 {lightMode ? 'bg-blue-50/90 text-blue-950 ring-blue-500/20' : 'bg-blue-500/10 text-blue-100 ring-blue-500/25'}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 mt-0.5 {lightMode ? 'text-blue-600' : 'text-blue-400'}">
                             <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
                         </svg>
                         <div>
                             <p class="font-bold">Nejde o přihlášení do Bakalářů / EduPage</p>
-                            <p class="mt-0.5 {lightMode ? 'text-indigo-900/75' : 'text-indigo-200/75'}">
-                                Jsi tu poprvé? Nejprve se <button type="button" onclick={() => switchMode('register')} class="underline font-bold {lightMode ? 'text-indigo-700' : 'text-indigo-300'}">zaregistruj</button> a školu pak připojíš jedním klikem uvnitř, nebo zvol <em>Jednorázové přihlášení</em> níže.
+                            <p class="mt-0.5 {lightMode ? 'text-blue-900/75' : 'text-blue-200/75'}">
+                                Jsi tu poprvé? Nejprve se <button type="button" onclick={() => switchMode('register')} class="underline font-bold {lightMode ? 'text-blue-700' : 'text-blue-300'}">zaregistruj</button> a školu pak připojíš jedním klikem uvnitř, nebo zvol <em>Jednorázové přihlášení</em> níže.
                             </p>
                         </div>
                     </div>
                     <div class="relative group">
-                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none {lightMode ? 'text-zinc-400' : 'text-white/30'} group-focus-within:text-indigo-500 transition-colors">
+                        <div class={inputIconClass}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                         </div>
-                        <input
-                            bind:value={identifier}
-                            autocapitalize="none"
-                            autocorrect="off"
-                            spellcheck="false"
-                            placeholder="E-mail nebo jméno účtu Student+"
-                            class="w-full {lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-[#121215] ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl pl-11 pr-4 py-3.5 outline-none font-semibold transition-colors text-[13.5px] focus:ring-indigo-500/50"
-                        />
+                        <input bind:value={identifier} autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="E-mail nebo jméno účtu Student+" class="{inputBoxClass} pl-11 pr-4" />
                     </div>
                 </div>
             {:else if mode === 'forgot'}
                 <div in:fade={{ duration: 140 }} class="space-y-3">
                     {#if forgotStep === 'request'}
                         <div class="relative group">
-                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none {lightMode ? 'text-zinc-400' : 'text-white/30'} group-focus-within:text-indigo-500 transition-colors">
+                            <div class={inputIconClass}>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
                             </div>
-                            <input
-                                bind:value={identifier}
-                                autocapitalize="none"
-                                autocorrect="off"
-                                spellcheck="false"
-                                placeholder="E-mail nebo uživatelské jméno"
-                                class="w-full {lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-[#121215] ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl pl-11 pr-4 py-3.5 outline-none font-semibold transition-colors text-[13.5px] focus:ring-indigo-500/50"
-                            />
+                            <input bind:value={identifier} autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="E-mail nebo uživatelské jméno" class="{inputBoxClass} pl-11 pr-4" />
                         </div>
                     {:else}
                         {#if forgotInfo}
-                            <div class="p-3 rounded-xl text-[12px] font-semibold ring-1 ring-inset {lightMode ? 'bg-indigo-50 text-indigo-800 ring-indigo-500/20' : 'bg-indigo-500/10 text-indigo-200 ring-indigo-500/25'}">
+                            <div class="p-3 rounded-xl text-[12px] font-semibold ring-1 ring-inset {lightMode ? 'bg-blue-50 text-blue-800 ring-blue-500/20' : 'bg-blue-500/10 text-blue-200 ring-blue-500/25'}">
                                 {forgotInfo}
                                 {#if forgotDevCode}
-                                    <div class="mt-1.5 font-mono font-black text-indigo-400">Dev kód: {forgotDevCode}</div>
+                                    <div class="mt-1.5 font-mono font-black text-blue-400">Dev kód: {forgotDevCode}</div>
                                 {/if}
                             </div>
                         {/if}
                         <div class="relative group">
-                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none {lightMode ? 'text-zinc-400' : 'text-white/30'} group-focus-within:text-indigo-500 transition-colors">
-                                <span class="font-black text-[13px]">#</span>
-                            </div>
-                            <input
-                                bind:value={forgotCode}
-                                inputmode="numeric"
-                                maxlength="6"
-                                placeholder="6místný kód z e-mailu"
-                                class="w-full {lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-[#121215] ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl pl-11 pr-4 py-3.5 outline-none font-semibold tracking-widest transition-colors text-[13.5px] focus:ring-indigo-500/50"
-                            />
+                            <div class={inputIconClass}><span class="font-black text-[13px]">#</span></div>
+                            <input bind:value={forgotCode} inputmode="numeric" maxlength="6" placeholder="6místný kód z e-mailu" class="{inputBoxClass} pl-11 pr-4 tracking-widest" />
                         </div>
                     {/if}
                 </div>
@@ -1068,20 +994,8 @@
                     </div>
 
                     <div class="flex {lightMode ? 'bg-black/[0.05] ring-black/[0.07]' : 'bg-black/30 ring-white/10'} ring-1 ring-inset p-1 rounded-xl">
-                        <button
-                            type="button"
-                            onclick={() => { guestProvider = 'bakalari'; error = ''; guestEduChoices = []; }}
-                            class="flex-1 py-2 text-[12.5px] font-bold rounded-lg transition-colors {guestProvider === 'bakalari' ? 'bg-blue-600 text-white shadow-sm' : (lightMode ? 'text-zinc-500' : 'text-white/50')}"
-                        >
-                            Bakaláři
-                        </button>
-                        <button
-                            type="button"
-                            onclick={() => { guestProvider = 'edupage'; error = ''; guestEduChoices = []; showGuestEdupageSubdomain = false; guestEdupageSubdomain = ''; }}
-                            class="flex-1 py-2 text-[12.5px] font-bold rounded-lg transition-colors {guestProvider === 'edupage' ? 'bg-green-600 text-white shadow-sm' : (lightMode ? 'text-zinc-500' : 'text-white/50')}"
-                        >
-                            EduPage
-                        </button>
+                        <button type="button" onclick={() => { guestProvider = 'bakalari'; error = ''; guestEduChoices = []; }} class="flex-1 py-2 text-[12.5px] font-bold rounded-lg transition-colors {guestProvider === 'bakalari' ? 'bg-blue-600 text-white shadow-sm' : (lightMode ? 'text-zinc-500' : 'text-white/50')}">Bakaláři</button>
+                        <button type="button" onclick={() => { guestProvider = 'edupage'; error = ''; guestEduChoices = []; showGuestEdupageSubdomain = false; guestEdupageSubdomain = ''; }} class="flex-1 py-2 text-[12.5px] font-bold rounded-lg transition-colors {guestProvider === 'edupage' ? 'bg-green-600 text-white shadow-sm' : (lightMode ? 'text-zinc-500' : 'text-white/50')}">EduPage</button>
                     </div>
 
                     {#if guestProvider === 'bakalari'}
@@ -1095,23 +1009,13 @@
                                     <span class="text-[11px] font-bold text-blue-400 shrink-0">Změnit</span>
                                 </button>
                             {:else}
-                                <input
-                                    bind:value={guestSchoolSearch}
-                                    placeholder={guestSchoolsLoading ? 'Načítám seznam škol...' : 'Název/město školy nebo https://...'}
-                                    class="w-full {lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-[#121215] ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-4 py-3.5 outline-none font-semibold text-[13px] focus:ring-blue-500/50"
-                                />
+                                <input bind:value={guestSchoolSearch} placeholder={guestSchoolsLoading ? 'Načítám seznam škol...' : 'Název/město školy nebo https://...'} class="{inputBoxClass} px-4 text-[13px]" />
                                 {#if filteredGuestSchools.length > 0}
                                     <div class="mt-2 rounded-xl overflow-hidden shadow-xl max-h-44 overflow-y-auto no-scrollbar {lightMode ? 'bg-white ring-1 ring-black/10' : 'bg-[#1a1a1f] ring-1 ring-white/10'}">
                                         {#each filteredGuestSchools as school}
-                                            <button
-                                                type="button"
-                                                onclick={() => { guestBaseUrl = school.Url; guestSchoolSearch = school.Name; }}
-                                                class="w-full text-left px-3.5 py-2.5 border-b {lightMode ? 'border-black/5 hover:bg-black/5' : 'border-white/5 hover:bg-white/5'} last:border-0"
-                                            >
+                                            <button type="button" onclick={() => { guestBaseUrl = school.Url; guestSchoolSearch = school.Name; }} class="w-full text-left px-3.5 py-2.5 border-b {lightMode ? 'border-black/5 hover:bg-black/5' : 'border-white/5 hover:bg-white/5'} last:border-0">
                                                 <div class="font-bold text-[12.5px] truncate">{school.Name}</div>
-                                                {#if school.City}
-                                                    <div class="text-[11px] opacity-50 truncate">{school.City}</div>
-                                                {/if}
+                                                {#if school.City}<div class="text-[11px] opacity-50 truncate">{school.City}</div>{/if}
                                             </button>
                                         {/each}
                                     </div>
@@ -1120,44 +1024,23 @@
                         </div>
                     {:else if showGuestEdupageSubdomain}
                         <div transition:slide={{ duration: 150 }} class="space-y-1.5">
-                            <p class="text-[11px] font-bold {lightMode ? 'text-emerald-700' : 'text-emerald-400'} px-0.5">
-                                Vyžadována subdoména školy (např. nazevskoly.edupage.org):
-                            </p>
-                            <input
-                                bind:value={guestEdupageSubdomain}
-                                autocapitalize="none"
-                                autocorrect="off"
-                                spellcheck="false"
-                                placeholder="Subdoména školy (např. nazevskoly)"
-                                class="w-full {lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-[#121215] ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl px-4 py-3.5 outline-none font-semibold text-[13px] focus:ring-green-500/50"
-                            />
+                            <p class="text-[11px] font-bold {lightMode ? 'text-emerald-700' : 'text-emerald-400'} px-0.5">Vyžadována subdoména školy (např. nazevskoly.edupage.org):</p>
+                            <input bind:value={guestEdupageSubdomain} autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Subdoména školy (např. nazevskoly)" class="{inputBoxClass} px-4 text-[13px] focus:ring-green-500/50" />
                         </div>
                     {/if}
 
                     <div class="relative group">
-                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none {lightMode ? 'text-zinc-400' : 'text-white/30'} group-focus-within:text-indigo-500 transition-colors">
+                        <div class={inputIconClass}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                         </div>
-                        <input
-                            bind:value={identifier}
-                            autocapitalize="none"
-                            autocorrect="off"
-                            spellcheck="false"
-                            placeholder={guestProvider === 'edupage' ? 'Přihlašovací jméno / e-mail' : 'Uživatelské jméno'}
-                            class="w-full {lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-[#121215] ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl pl-11 pr-4 py-3.5 outline-none font-semibold transition-colors text-[13.5px] focus:ring-indigo-500/50"
-                        />
+                        <input bind:value={identifier} autocapitalize="none" autocorrect="off" spellcheck="false" placeholder={guestProvider === 'edupage' ? 'Přihlašovací jméno / e-mail' : 'Uživatelské jméno'} class="{inputBoxClass} pl-11 pr-4" />
                     </div>
 
                     {#if guestEduChoices.length > 0}
                         <div class="space-y-1.5 p-3 rounded-xl ring-1 ring-inset {lightMode ? 'bg-emerald-50 ring-emerald-500/25' : 'bg-emerald-500/5 ring-emerald-500/25'}">
                             <p class="text-[11.5px] font-bold {lightMode ? 'text-emerald-800' : 'text-emerald-300'}">Vyber profil EduPage:</p>
                             {#each guestEduChoices as c}
-                                <button
-                                    type="button"
-                                    disabled={isLoading}
-                                    onclick={() => handleOnetimeSubmit({ selectedSubdomain: c.edupage, selectedUserId: c.userid })}
-                                    class="w-full p-2.5 rounded-lg text-left flex items-center justify-between gap-2 {lightMode ? 'bg-white hover:bg-emerald-100/60 ring-black/10' : 'bg-black/30 hover:bg-white/10 ring-white/10'} ring-1 ring-inset active:scale-[0.98] transition-[transform,background-color]"
-                                >
+                                <button type="button" disabled={isLoading} onclick={() => handleOnetimeSubmit({ selectedSubdomain: c.edupage, selectedUserId: c.userid })} class="w-full p-2.5 rounded-lg text-left flex items-center justify-between gap-2 {lightMode ? 'bg-white hover:bg-emerald-100/60 ring-black/10' : 'bg-black/30 hover:bg-white/10 ring-white/10'} ring-1 ring-inset active:scale-[0.98] transition-[transform,background-color]">
                                     <div class="min-w-0">
                                         <div class="text-[12.5px] font-black truncate">{c.name}</div>
                                         <div class="text-[10.5px] opacity-60 truncate">{c.portalUrl}{c.className ? ` · ${c.className}` : ''} · {c.typ}</div>
@@ -1171,57 +1054,36 @@
             {:else}
                 <div in:fade={{ duration: 140 }} class="space-y-3">
                     <div class="relative group">
-                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none {lightMode ? 'text-zinc-400' : 'text-white/30'} group-focus-within:text-indigo-500 transition-colors">
+                        <div class={inputIconClass}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                         </div>
-                        <input
-                            bind:value={displayName}
-                            placeholder="Jméno (např. Pepa Novák)"
-                            class="w-full {lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-[#121215] ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl pl-11 pr-4 py-3.5 outline-none font-semibold transition-colors text-[13.5px] focus:ring-indigo-500/50"
-                        />
+                        <input bind:value={displayName} placeholder="Jméno (např. Pepa Novák)" class="{inputBoxClass} pl-11 pr-4" />
                     </div>
 
                     <div class="relative group">
-                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none {lightMode ? 'text-zinc-400' : 'text-white/30'} group-focus-within:text-indigo-500 transition-colors">
-                            <span class="font-black text-[15px]">@</span>
-                        </div>
-                        <input
-                            bind:value={username}
-                            autocapitalize="none"
-                            autocorrect="off"
-                            spellcheck="false"
-                            placeholder="Přezdívka / uživatelské jméno v Student+ (min. 3 znaky)"
-                            class="w-full {lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-[#121215] ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl pl-11 pr-4 py-3.5 outline-none font-semibold transition-colors text-[13.5px] focus:ring-indigo-500/50"
-                        />
+                        <div class={inputIconClass}><span class="font-black text-[15px]">@</span></div>
+                        <input bind:value={username} autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Přezdívka / uživatelské jméno v Student+ (min. 3 znaky)" class="{inputBoxClass} pl-11 pr-4" />
                     </div>
 
                     <div class="relative group">
-                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none {lightMode ? 'text-zinc-400' : 'text-white/30'} group-focus-within:text-indigo-500 transition-colors">
+                        <div class={inputIconClass}>
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
                         </div>
-                        <input
-                            type="email"
-                            bind:value={email}
-                            autocapitalize="none"
-                            autocorrect="off"
-                            spellcheck="false"
-                            placeholder="E-mail"
-                            class="w-full {lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-[#121215] ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl pl-11 pr-4 py-3.5 outline-none font-semibold transition-colors text-[13.5px] focus:ring-indigo-500/50"
-                        />
+                        <input type="email" bind:value={email} autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="E-mail" class="{inputBoxClass} pl-11 pr-4" />
                     </div>
                 </div>
             {/if}
 
             {#if mode !== 'forgot' || forgotStep === 'confirm'}
             <div class="relative group">
-                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none {lightMode ? 'text-zinc-400' : 'text-white/30'} group-focus-within:text-indigo-500 transition-colors">
+                <div class={inputIconClass}>
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 </div>
                 <input
                     bind:value={password}
                     type={showPassword ? 'text' : 'password'}
                     placeholder={mode === 'login' ? 'Heslo k účtu Student+' : (mode === 'onetime' ? 'Heslo ke školnímu účtu' : (mode === 'forgot' ? 'Nové heslo (min. 6 znaků)' : 'Nové heslo pro Student+ (min. 6 znaků)'))}
-                    class="w-full {lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-[#121215] ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl pl-11 pr-12 py-3.5 outline-none font-semibold transition-colors text-[13.5px] focus:ring-indigo-500/50"
+                    class="{inputBoxClass} pl-11 pr-12"
                 />
                 {#if password}
                     <button
@@ -1242,27 +1104,16 @@
 
             {#if mode === 'login'}
                 <div class="flex justify-end px-1">
-                    <button
-                        type="button"
-                        onclick={() => switchMode('forgot')}
-                        class="text-[12px] font-bold {lightMode ? 'text-indigo-600 hover:text-indigo-500' : 'text-indigo-400 hover:text-indigo-300'} transition-colors"
-                    >
-                        Zapomenuté heslo?
-                    </button>
+                    <button type="button" onclick={() => switchMode('forgot')} class="text-[12px] font-bold {lightMode ? 'text-blue-600 hover:text-blue-500' : 'text-blue-400 hover:text-blue-300'} transition-colors">Zapomenuté heslo?</button>
                 </div>
             {/if}
 
             {#if mode === 'register' || (mode === 'forgot' && forgotStep === 'confirm')}
                 <div in:slide={{ duration: 150 }} class="relative group">
-                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none {lightMode ? 'text-zinc-400' : 'text-white/30'} group-focus-within:text-indigo-500 transition-colors">
+                    <div class={inputIconClass}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                     </div>
-                    <input
-                        bind:value={confirmPassword}
-                        type={showPassword ? 'text' : 'password'}
-                        placeholder="Potvrzení hesla"
-                        class="w-full {lightMode ? 'bg-white ring-black/10 text-zinc-900 placeholder:text-zinc-400' : 'bg-[#121215] ring-white/10 text-white placeholder:text-white/30'} ring-1 ring-inset rounded-xl pl-11 pr-4 py-3.5 outline-none font-semibold transition-colors text-[13.5px] focus:ring-indigo-500/50"
-                    />
+                    <input bind:value={confirmPassword} type={showPassword ? 'text' : 'password'} placeholder="Potvrzení hesla" class="{inputBoxClass} pl-11 pr-4" />
                 </div>
             {/if}
 
@@ -1280,7 +1131,7 @@
             <button
                 type="submit"
                 disabled={isLoading}
-                class="w-full py-4 text-white font-bold rounded-xl mt-2 transition-[transform,background-color] active:scale-[0.98] disabled:opacity-45 disabled:scale-100 shadow-lg text-[14px] flex items-center justify-center gap-2.5 bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/20"
+                class="w-full py-4 text-white font-bold rounded-xl mt-2 transition-[transform,background-color] active:scale-[0.98] disabled:opacity-45 disabled:scale-100 shadow-lg text-[14px] flex items-center justify-center gap-2.5 bg-blue-600 hover:bg-blue-500 shadow-blue-600/20"
             >
                 {#if isLoading}
                     <svg class="animate-spin text-white w-4 h-4 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3.5"></circle><path class="opacity-85" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
@@ -1314,13 +1165,13 @@
                         : 'bg-white/[0.04] hover:bg-white/[0.08] text-white/75 ring-white/10'}"
                 >
                     <span class="flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-400 shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-400 shrink-0">
                             <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
                             <path d="M12 18h.01" />
                         </svg>
                         <span>Stáhnout Android aplikaci</span>
                     </span>
-                    <span class="px-2 py-0.5 rounded-md text-[10.5px] font-black {lightMode ? 'bg-indigo-50 text-indigo-700' : 'bg-indigo-500/15 text-indigo-300'}">
+                    <span class="px-2 py-0.5 rounded-md text-[10.5px] font-black {lightMode ? 'bg-blue-50 text-blue-700' : 'bg-blue-500/15 text-blue-300'}">
                         APK &amp; návod →
                     </span>
                 </a>
@@ -1391,7 +1242,7 @@
 
             <div class="space-y-2.5 text-[12.5px] leading-relaxed">
                 <div class="p-3.5 rounded-2xl ring-1 ring-inset flex gap-3 {lightMode ? 'bg-white/90 text-zinc-600 ring-black/[0.07]' : 'bg-white/[0.04] text-white/70 ring-white/[0.08]'}">
-                    <span class="w-6 h-6 rounded-lg bg-indigo-500/15 text-indigo-400 font-black text-[12px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <span class="w-6 h-6 rounded-lg bg-blue-500/15 text-blue-400 font-black text-[12px] flex items-center justify-center shrink-0 mt-0.5">1</span>
                     <div>
                         <p class="font-bold {lightMode ? 'text-zinc-900' : 'text-white'}">Jeden centrální účet pro vše</p>
                         <p class="mt-0.5">Pod jedním přihlášením do Student+ si spravuješ propojené školy (Bakaláři / EduPage), jídelnu Strava.cz i předvolby napříč zařízeními.</p>

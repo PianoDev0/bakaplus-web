@@ -28,7 +28,7 @@ self.addEventListener('fetch', (event) => {
     if (url.origin !== self.location.origin) return;
     if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/__qero_proxy/')) return;
 
-    if (url.pathname.startsWith('/_app/immutable/')) {
+    if (url.pathname.startsWith('/_app/immutable/') || url.pathname.startsWith('/fonts/')) {
         event.respondWith(
             caches.open(ASSET_CACHE).then(async (cache) => {
                 const cached = await cache.match(req);

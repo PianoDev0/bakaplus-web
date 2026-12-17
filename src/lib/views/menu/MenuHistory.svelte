@@ -1,6 +1,7 @@
 <script lang="ts">
     import { app } from '$lib/store.svelte';
     import { waapiFade, waapiExpandIn, haptic } from '$lib/animationEngine';
+    import { getSubjectMeta } from '$lib/utils/subjects';
 
     function toggleHistorySubject(subj: string) {
         haptic('tick');
@@ -31,41 +32,14 @@
 {:else}
     <div class="space-y-3 mt-2 no-blur-list" in:waapiFade>
         {#each Object.entries(app.teachingHistory) as [subj, hours] (subj)}
-            {@const n = subj.toLowerCase()}
-            {@const iconStyle =
-                (n.includes('mat') || n.includes('fyz')) ? { bg: 'bg-blue-500/10', text: 'text-blue-500', ring: 'ring-blue-500/20', icon: 'calculator' } :
-                (n.includes('čes') || n.includes('lit') || n.includes('jazyk')) ? { bg: 'bg-red-500/10', text: 'text-red-500', ring: 'ring-red-500/20', icon: 'book' } :
-                (n.includes('děj') || n.includes('his')) ? { bg: 'bg-amber-500/10', text: 'text-amber-500', ring: 'ring-amber-500/20', icon: 'history' } :
-                (n.includes('ang') || n.includes('něm') || n.includes('rus') || n.includes('fra') || n.includes('špa')) ? { bg: 'bg-green-500/10', text: 'text-green-500', ring: 'ring-green-500/20', icon: 'globe' } :
-                (n.includes('bio') || n.includes('přír') || n.includes('pří') || n.includes('che')) ? { bg: 'bg-emerald-500/10', text: 'text-emerald-500', ring: 'ring-emerald-500/20', icon: 'leaf' } :
-                (n.includes('inf') || n.includes('výp') || n.includes('it')) ? { bg: 'bg-purple-500/10', text: 'text-purple-500', ring: 'ring-purple-500/20', icon: 'code' } :
-                (n.includes('tě') || n.includes('tv') || n.includes('spor')) ? { bg: 'bg-orange-500/10', text: 'text-orange-500', ring: 'ring-orange-500/20', icon: 'activity' } :
-                (n.includes('zem')) ? { bg: 'bg-cyan-500/10', text: 'text-cyan-500', ring: 'ring-cyan-500/20', icon: 'map' } :
-                { bg: 'bg-blue-500/10', text: 'text-blue-500', ring: 'ring-blue-500/20', icon: 'book' }
-            }
+            {@const iconStyle = getSubjectMeta(subj, app.lightMode)}
 
             <div class="{app.lightMode ? 'bg-white rounded-xl shadow-sm ring-1 ring-inset ring-black/5' : 'surface-card'} overflow-hidden {app.expandedHistorySubject === subj ? 'ring-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.2)]' : ''} transition-colors duration-200 relative">
 
                 <button onclick={() => toggleHistorySubject(subj)} class="w-full p-4 text-left flex justify-between items-center active:bg-black/5 transition-colors relative z-10">
                     <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 icon-squircle {iconStyle.bg} {iconStyle.text} flex items-center justify-center ring-1 ring-inset {iconStyle.ring} shadow-inner shrink-0">
-                            {#if iconStyle.icon === 'calculator'}
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
-                            {:else if iconStyle.icon === 'history'}
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
-                            {:else if iconStyle.icon === 'globe'}
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
-                            {:else if iconStyle.icon === 'leaf'}
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19.2 2.96c.5 1.06 1.06 2.17 1.06 4.04 0 5-4 9-9 9Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6"/></svg>
-                            {:else if iconStyle.icon === 'code'}
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-                            {:else if iconStyle.icon === 'activity'}
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-                            {:else if iconStyle.icon === 'map'}
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
-                            {:else}
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-                            {/if}
+                        <div class="w-10 h-10 icon-squircle {iconStyle.bg} {iconStyle.text} flex items-center justify-center shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={iconStyle.iconPath}/></svg>
                         </div>
                         <div>
                             <h3 class="text-[clamp(15px,4vw,18px)] font-black tracking-tight {app.lightMode ? 'text-black' : 'text-white'}">{subj}</h3>

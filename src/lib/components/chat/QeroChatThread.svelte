@@ -648,7 +648,7 @@
                         {#if !contact?.deleted && contact?.avatarUrl}
                             <img src={contact.avatarUrl} alt={contact.name} class="w-9 h-9 rounded-xl object-cover" />
                         {:else}
-                            <div class="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-400 border border-indigo-500/25 flex items-center justify-center font-black text-xs">
+                            <div class="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-400 border border-blue-500/25 flex items-center justify-center font-black text-xs">
                                 {contact?.deleted ? '×' : initials(contact?.name || chat.name)}
                             </div>
                         {/if}
@@ -663,7 +663,7 @@
                                 {contact?.deleted ? 'Smazaný uživatel' : contact?.name || chat.name}
                             </span>
                             <span class="text-[12px] font-bold text-[var(--app-text-subtle)]">/</span>
-                            <span class="inline-flex items-center gap-1 text-[12.5px] font-extrabold truncate text-indigo-400">
+                            <span class="inline-flex items-center gap-1 text-[12.5px] font-extrabold truncate text-blue-400">
                                 {#if chat.icon && !isHttpUrl(chat.icon)}
                                     <span>{chat.icon}</span>
                                 {:else if !chat.icon}
@@ -674,7 +674,7 @@
                         </div>
                         <p class="text-[11px] font-semibold truncate text-[var(--app-text-muted)]">
                             {#if remoteTyping}
-                                <span class="text-indigo-400 font-bold">píše…</span>
+                                <span class="text-blue-400 font-bold">píše…</span>
                             {:else if locked}
                                 {lockReason}
                             {:else if contact?.statusText}
@@ -704,7 +704,7 @@
                         aria-expanded={showChannelsBar}
                         onclick={toggleChannelsBar}
                         class="relative w-9 h-9 rounded-xl flex md:hidden items-center justify-center shrink-0 transition-colors active:scale-95 {showChannelsBar
-                            ? 'bg-indigo-600 text-white'
+                            ? 'bg-blue-600 text-white'
                             : 'bg-[var(--app-surface)] hover:bg-[var(--app-surface-hover)] text-[var(--app-text-muted)] border border-[var(--app-border)]'}"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" class="transition-transform duration-150 {showChannelsBar ? 'rotate-180' : ''}">
@@ -735,7 +735,7 @@
                                     }
                                 }}
                                 class="shrink-0 min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-bold transition-colors {isCurrent
-                                    ? 'bg-indigo-600 text-white shadow-xs'
+                                    ? 'bg-blue-600 text-white shadow-xs'
                                     : 'bg-[var(--app-surface)] text-[var(--app-text-muted)] hover:bg-[var(--app-surface-hover)] border border-[var(--app-border)]'}"
                             >
                                 {#if ch.icon}
@@ -758,8 +758,8 @@
                             aria-label="Nový kanál s přítelem"
                             onclick={() => { haptic('tick'); qero.openCreateChannelModal(contact); }}
                             class="shrink-0 min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[12.5px] font-bold {app.lightMode
-                                ? 'bg-indigo-50 text-indigo-600'
-                                : 'bg-indigo-500/15 text-indigo-300'}"
+                                ? 'bg-blue-50 text-blue-600'
+                                : 'bg-blue-500/15 text-blue-300'}"
                         >
                             + Kanál
                         </button>
@@ -826,7 +826,7 @@
                         {#if curSwipeX > 4}
                             <div
                                 class="absolute left-1 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center pointer-events-none transition-colors {curSwipeX >= SWIPE_THRESHOLD
-                                    ? 'bg-indigo-600 text-white scale-110'
+                                    ? 'bg-blue-600 text-white scale-110'
                                     : app.lightMode ? 'bg-slate-200 text-slate-600' : 'bg-white/15 text-white/75'}"
                                 style="opacity: {Math.min(1, curSwipeX / SWIPE_THRESHOLD)};"
                             >
@@ -860,7 +860,7 @@
                             }}
                             style="transform: translate3d({curSwipeX}px, 0, 0); transition: {curSwipeX > 0 ? 'none' : 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)'};"
                             class="max-w-[85%] sm:max-w-[74%] text-left rounded-2xl px-3.5 py-2.5 text-[13.5px] leading-snug cursor-pointer {isMine
-                                ? 'bg-indigo-600 text-white rounded-br-md'
+                                ? 'bg-blue-600 text-white rounded-br-md'
                                 : 'bg-[var(--app-surface)] text-[var(--app-text)] border border-[var(--app-border)] rounded-bl-md'} {isHighlighted || isContextTarget ? 'ring-2 ring-amber-400 shadow-lg shadow-amber-400/20' : ''}"
                         >
                             {#if msg.replyTo}
@@ -881,7 +881,7 @@
                                     }}
                                     class="mb-1.5 px-2.5 py-1.5 rounded-xl border-l-2 text-[11.5px] {isMine
                                         ? 'bg-black/25 border-white/65 text-white/90'
-                                        : 'bg-[var(--app-surface-sub)] border-indigo-500 text-[var(--app-text-muted)]'}"
+                                        : 'bg-[var(--app-surface-sub)] border-blue-500 text-[var(--app-text-muted)]'}"
                                 >
                                     {#if msg.replyTo.deleted}
                                         <span class="italic opacity-75">Původní zpráva byla smazána</span>
@@ -917,9 +917,9 @@
                 <div class="flex items-start" in:waapiFade>
                     <div class="rounded-2xl rounded-bl-md px-3.5 py-2.5 bg-[var(--app-surface)] border border-[var(--app-border)]">
                         <div class="flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce"></span>
-                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce [animation-delay:150ms]"></span>
-                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce [animation-delay:300ms]"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-bounce"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-bounce [animation-delay:150ms]"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-bounce [animation-delay:300ms]"></span>
                         </div>
                     </div>
                 </div>
@@ -940,7 +940,7 @@
                         <polyline points="19 12 12 19 5 12" />
                     </svg>
                     {#if unseenWhileScrolledUp > 0}
-                        <span class="absolute -top-1.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center shadow-sm">
+                        <span class="absolute -top-1.5 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center shadow-sm">
                             {unseenWhileScrolledUp > 99 ? '99+' : unseenWhileScrolledUp}
                         </span>
                     {/if}
@@ -958,9 +958,9 @@
                 class="shrink-0 border-t border-[var(--app-border)] bg-[var(--app-bar-bg)]/95 px-3 md:px-4 pt-2 pb-[max(0.5rem,var(--sab))] md:pb-2 space-y-1.5"
             >
                 {#if replyingTo || editingMsg}
-                    <div class="rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 bg-indigo-500/10 border border-indigo-500/30 text-[var(--app-text)]">
+                    <div class="rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 bg-blue-500/10 border border-blue-500/30 text-[var(--app-text)]">
                         <div class="min-w-0">
-                            <span class="block text-[10.5px] font-black text-indigo-400">
+                            <span class="block text-[10.5px] font-black text-blue-400">
                                 {editingMsg ? 'Upravuješ zprávu' : `Odpověď pro ${authorLabel(replyingTo?.authorId || null)}`}
                             </span>
                             <p class="text-[11.5px] truncate text-[var(--app-text-muted)]">
@@ -978,7 +978,7 @@
                     </div>
                 {/if}
 
-                <div class="rounded-2xl p-1.5 flex items-end gap-2 bg-[var(--app-surface)] border border-[var(--app-border)] focus-within:border-indigo-500/60 transition-colors">
+                <div class="rounded-2xl p-1.5 flex items-end gap-2 bg-[var(--app-surface)] border border-[var(--app-border)] focus-within:border-blue-500/60 transition-colors">
                     <textarea
                         bind:this={draftInputRef}
                         bind:value={draft}
