@@ -1,14 +1,16 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
     import { app, type ContextMenuItem } from '$lib/store.svelte';
     import { haptic } from '$lib/animationEngine';
     import { longPress } from '$lib/longPress';
 
     let dismissVerifyBanner = $state(false);
 
-    function parseMinutes(tStr: string) {
-        if (!tStr) return 0;
-        const [h, m] = tStr.split(':').map(Number);
-        return h * 60 + m;
+    function parseMinutes(tStr: string): number | null {
+        if (!tStr) return null;
+        const m = String(tStr).trim().match(/^(\d{1,2}):(\d{2})/);
+        if (!m) return null;
+        return Number(m[1]) * 60 + Number(m[2]);
     }
 
     function formatBusTime(iso?: string): string {
@@ -34,8 +36,33 @@
         app.loadingTimetable || (app.loading && (!app.data || !app.displayDays || app.displayDays.length === 0))
     );
 
-    const now = new Date();
-    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    let nowMs = $state(Date.now());
+    const nowDate = $derived(new Date(nowMs));
+    const nowMinutes = $derived(nowDate.getHours() * 60 + nowDate.getMinutes() + nowDate.getSeconds() / 60);
+
+    onMount(() => {
+        const syncClock = () => {
+            nowMs = Date.now();
+        };
+        const onVis = () => {
+            if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+                syncClock();
+            }
+        };
+        syncClock();
+        const timer = setInterval(() => {
+            if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+                syncClock();
+            }
+        }, 5000);
+        document.addEventListener('visibilitychange', onVis);
+        window.addEventListener('focus', syncClock);
+        return () => {
+            clearInterval(timer);
+            document.removeEventListener('visibilitychange', onVis);
+            window.removeEventListener('focus', syncClock);
+        };
+    });
 
     function openHourDetailFromDay(day: any, hour: any) {
         const dayValidHours = (day.groupedHours || [])
@@ -401,7 +428,7 @@
                     {:else if app.displayDays && app.displayDays.length > 0}
                         <div class="w-full flex-1 min-h-0 flex flex-col gap-1.5">
                         {#each app.displayDays as day}
-                            {@const isToday = app.isSameDay(day.date, now)}
+                            {@const isToday = app.isSameDay(day.date, nowDate)}
                             <div class="w-full flex-1 min-h-0 flex flex-col items-center justify-center rounded-xl relative {isToday ? (app.lightMode ? 'bg-blue-50 text-blue-600 border-2 border-blue-500/35' : 'bg-blue-500/18 text-blue-400 border-2 border-blue-500/40') : (app.lightMode ? 'bg-slate-100/90 text-slate-700 border border-slate-200/80' : 'bg-black/20 text-white/60 border border-white/10')}">
                                 {#if isToday}
                                     <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
@@ -454,7 +481,7 @@
                             {/each}
                         {:else if app.displayDays && app.displayDays.length > 0}
                             {#each app.displayDays as day}
-                            {@const isToday = app.isSameDay(day.date, now)}
+                            {@const isToday = app.isSameDay(day.date, nowDate)}
 
                             <div class="flex items-stretch gap-1.5 w-full flex-1 min-h-0">
                                 {#if day.isHoliday || !day.groupedHours || day.groupedHours.length === 0}
@@ -477,7 +504,8 @@
                                             {@const hasNotice = Boolean(hour.notice && hour.notice.trim() && hour.notice.trim() !== (hour.theme || '').trim())}
                                             {@const startMin = parseMinutes(hour.beginTime)}
                                             {@const endMin = parseMinutes(hour.endTime)}
-                                            {@const isCurrentHour = isToday && startMin && endMin && (nowMinutes >= startMin && nowMinutes <= endMin)}
+                                            {@const isCurrentHour = isToday && startMin !== null && endMin !== null && endMin > startMin && nowMinutes >= startMin && nowMinutes < endMin}
+                                            {@const hourProgress = isCurrentHour ? Math.max(0, Math.min(100, ((nowMinutes - startMin!) / (endMin! - startMin!)) * 100)) : 0}
 
                                             <button
                                                 use:longPress={() => openHourContextMenu(day, hour, hTask)}
@@ -485,9 +513,18 @@
                                                     haptic('light');
                                                     openHourDetailFromDay(day, hour);
                                                 }}
-                                                class="relative flex-1 flex flex-col justify-between items-center w-full h-full overflow-hidden transition-transform active:scale-95 {app.getHourStyle(hour)} {absMeta && !hour.change && !app.isHourCanceled(hour) ? absMeta.tintClass : ''} rounded-xl {group.length > 1 ? 'p-1' : 'py-1 px-0.5'} {isCurrentHour ? 'ring-2 ring-red-500/80' : ''}">
+                                                class="relative flex-1 flex flex-col justify-between items-center w-full h-full overflow-hidden transition-transform active:scale-95 {app.getHourStyle(hour)} {absMeta && !hour.change && !app.isHourCanceled(hour) ? absMeta.tintClass : ''} rounded-xl {group.length > 1 ? 'p-1' : 'py-1 px-0.5'} {isCurrentHour ? 'ring-1 ring-inset ring-red-500/40' : ''}">
                                                 {#if isCurrentHour}
-                                                <div class="absolute left-0 top-1 bottom-1 w-1 bg-red-500 rounded-r-full z-20"></div>
+                                                <div
+                                                    class="absolute left-0 top-0 bottom-0 pointer-events-none z-0 transition-[width] duration-700 ease-linear {app.lightMode ? 'bg-red-500/[0.06]' : 'bg-red-500/[0.08]'}"
+                                                    style="width: {hourProgress.toFixed(2)}%;"
+                                                ></div>
+                                                <div
+                                                    class="absolute top-1 bottom-1 -translate-x-1/2 pointer-events-none z-0 border-l-[1.5px] border-dashed transition-[left] duration-700 ease-linear {app.lightMode ? 'border-red-500/70' : 'border-red-400/75'}"
+                                                    style="left: clamp(2px, {hourProgress.toFixed(2)}%, calc(100% - 2px));"
+                                                >
+                                                    <span class="absolute -top-[1px] -left-[3.5px] w-1.5 h-1.5 rounded-full bg-red-500 shadow-[0_0_6px_rgba(239,68,68,0.65)]"></span>
+                                                </div>
                                                 {/if}
                                                 {#if absMeta}
                                                 <div class="absolute inset-x-0 bottom-0 h-[3px] {absMeta.barClass} opacity-90 pointer-events-none"></div>
@@ -503,16 +540,16 @@
                                                 </div>
                                                 {/if}
                                                 {#if group.length === 1}
-                                                <div class="w-full flex justify-center items-center gap-0.5 leading-none mt-1 shrink-0 opacity-60 px-0.5">
+                                                <div class="relative z-10 w-full flex justify-center items-center gap-0.5 leading-none mt-1 shrink-0 opacity-60 px-0.5">
                                                     <span class="text-[clamp(7px,1.9vw,8.5px)] font-bold tracking-tighter truncate">{hour.beginTime}</span>
                                                     <span class="text-[7px] opacity-40">-</span>
                                                     <span class="text-[clamp(7px,1.9vw,8.5px)] font-bold tracking-tighter truncate">{hour.endTime}</span>
                                                 </div>
                                                 {/if}
-                                                <div class="flex-1 flex items-center justify-center min-h-0 w-full px-0.5">
+                                                <div class="relative z-10 flex-1 flex items-center justify-center min-h-0 w-full px-0.5">
                                                     <span class="{group.length > 1 ? 'text-[11px]' : 'text-[clamp(13px,3.2vw,15px)]'} font-bold truncate w-full text-center leading-tight">{app.getTileSubject(hour)}</span>
                                                 </div>
-                                                {#if group.length === 1}<div class="w-full flex justify-center leading-none mb-1 shrink-0"><span class="text-[clamp(9.5px,2.2vw,11px)] font-medium truncate max-w-full opacity-60 px-0.5">{hour.room && !app.isHourCanceled(hour) ? hour.room : '\u00A0'}</span></div>{/if}
+                                                {#if group.length === 1}<div class="relative z-10 w-full flex justify-center leading-none mb-1 shrink-0"><span class="text-[clamp(9.5px,2.2vw,11px)] font-medium truncate max-w-full opacity-60 px-0.5">{hour.room && !app.isHourCanceled(hour) ? hour.room : '\u00A0'}</span></div>{/if}
                                             </button>
                                             {/each}
                                         </div>
