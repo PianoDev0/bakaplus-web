@@ -90,6 +90,8 @@
     let amoledMode = $state(initialAmoledMode);
     let showPrivacyInfo = $state(false);
     let addCentralMode = $state(false);
+    let showManualAuth = $state(false);
+    let isAccountPickerView = $derived(!addCentralMode && !migrationMode && app.centralAccounts.length > 0 && !showManualAuth);
     let nextPath = $state('');
     let switchingId = $state<string | null>(null);
     let isNativeApp = $state(false);
@@ -253,6 +255,7 @@
         const rawMode = params.get('mode') || '';
         if (rawMode === 'register' || rawMode === 'onetime') {
             mode = rawMode;
+            showManualAuth = true;
             if (rawMode === 'onetime') void ensureGuestSchoolsLoaded();
         }
         const rawNext = params.get('next') || '';
@@ -467,6 +470,7 @@
                 app.removeCentralAccount(cAcc.userId);
                 error = `Platnost relace pro @${cAcc.username} vypršela, přihlaste se prosím heslem.`;
                 identifier = cAcc.username || cAcc.email || '';
+                showManualAuth = true;
                 switchingId = null;
                 return;
             }
@@ -734,7 +738,11 @@
                 <span class="text-[11px] font-bold px-2.5 py-1 rounded-full {lightMode ? 'bg-blue-500/10 text-blue-600 ring-blue-500/20' : 'bg-blue-500/15 text-blue-300 ring-blue-500/25'} ring-1 ring-inset">
                     Centrální účet Student+
                 </span>
-                {#if mode === 'login' || mode === 'register'}
+                {#if isAccountPickerView}
+                    <p class="text-[11.5px] font-medium leading-snug max-w-[300px] mt-1 {lightMode ? 'text-zinc-500' : 'text-white/50'}">
+                        Vyber uložený účet nebo se přihlas jiným účtem.
+                    </p>
+                {:else if mode === 'login' || mode === 'register'}
                     <p class="text-[11.5px] font-medium leading-snug max-w-[300px] mt-1 {lightMode ? 'text-zinc-500' : 'text-white/50'}">
                         {#if mode === 'login'}
                             Přihlašuješ se účtem <strong class="{lightMode ? 'text-zinc-800' : 'text-white/85'}">Student+</strong>, ne přímo heslem ze školy.
@@ -754,42 +762,14 @@
             >
                 ← Zpět do přehledu
             </button>
-        {:else if app.centralAccounts.length > 0}
-            <div class="space-y-2">
-                <p class="text-[11px] font-black uppercase tracking-wider px-1 {lightMode ? 'text-zinc-500' : 'text-white/45'}">
-                    Uložené účty Student+
-                </p>
-                <div class="space-y-1.5">
-                    {#each app.centralAccounts as cAcc (cAcc.userId)}
-                        <button
-                            type="button"
-                            disabled={Boolean(switchingId)}
-                            onclick={() => handleQuickPickCentral(cAcc)}
-                            class="w-full p-3 rounded-xl text-left flex items-center justify-between gap-3 ring-1 ring-inset transition-[transform,background-color] active:scale-[0.98] {lightMode ? 'bg-white hover:bg-zinc-50 ring-black/10 text-zinc-900' : 'bg-[#121215] hover:bg-white/[0.06] ring-white/10 text-white'}"
-                        >
-                            <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-9 h-9 rounded-lg flex items-center justify-center font-black text-sm shrink-0 bg-blue-500/15 text-blue-400 ring-1 ring-inset ring-blue-500/25">
-                                    {(cAcc.displayName || cAcc.username || '?').charAt(0).toUpperCase()}
-                                </div>
-                                <div class="min-w-0">
-                                    <div class="flex items-center gap-1.5 min-w-0">
-                                        <span class="text-[13.5px] font-black truncate">{cAcc.displayName || cAcc.username}</span>
-                                        {#if app.primaryCentralUserId === cAcc.userId}
-                                            <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded ring-1 ring-inset shrink-0 {lightMode ? 'bg-zinc-900/[0.06] text-zinc-700 ring-zinc-900/12' : 'bg-white/[0.08] text-white/75 ring-white/15'}">Primární</span>
-                                        {/if}
-                                    </div>
-                                    <div class="text-[11px] font-semibold {lightMode ? 'text-zinc-500' : 'text-white/45'} truncate">
-                                        @{cAcc.username}{cAcc.linkedSchool ? ` · ${cAcc.linkedSchool.provider === 'edupage' ? 'EduPage' : 'Bakaláři'}` : ''}
-                                    </div>
-                                </div>
-                            </div>
-                            <span class="text-[11px] font-black px-2.5 py-1 rounded-lg bg-blue-600 text-white shrink-0">
-                                {switchingId === cAcc.userId ? 'Načítám...' : 'Otevřít'}
-                            </span>
-                        </button>
-                    {/each}
-                </div>
-            </div>
+        {:else if !migrationMode && app.centralAccounts.length > 0 && showManualAuth}
+            <button
+                type="button"
+                onclick={() => { showManualAuth = false; error = ''; switchMode('login'); }}
+                class="w-full py-2.5 px-3.5 rounded-xl text-[12.5px] font-bold flex items-center justify-center gap-2 {lightMode ? 'bg-black/[0.05] text-zinc-700 hover:bg-black/10 ring-black/10' : 'bg-white/[0.06] text-white/80 hover:bg-white/10 ring-white/10'} ring-1 ring-inset active:scale-[0.98] transition-[transform,background-color]"
+            >
+                ← Zpět na uložené účty ({app.centralAccounts.length})
+            </button>
         {/if}
 
         {#if migrationMode && selectedLegacy}
@@ -935,6 +915,77 @@
                 >
                     Přeskočit a přihlásit se ručně
                 </button>
+            </div>
+        {:else if isAccountPickerView}
+            <div in:fade={{ duration: 150 }} class="space-y-3.5">
+                <div class="space-y-2">
+                    <p class="text-[11px] font-black uppercase tracking-wider px-1 {lightMode ? 'text-zinc-500' : 'text-white/45'}">
+                        Uložené účty Student+
+                    </p>
+                    <div class="space-y-2">
+                        {#each app.centralAccounts as cAcc (cAcc.userId)}
+                            <button
+                                type="button"
+                                disabled={Boolean(switchingId)}
+                                onclick={() => handleQuickPickCentral(cAcc)}
+                                class="w-full p-3.5 rounded-2xl text-left flex items-center justify-between gap-3 ring-1 ring-inset transition-[transform,background-color] active:scale-[0.98] {lightMode ? 'bg-white hover:bg-zinc-50 ring-black/10 text-zinc-900 shadow-xs' : 'bg-[#121215] hover:bg-white/[0.06] ring-white/10 text-white'}"
+                            >
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-10 h-10 rounded-xl flex items-center justify-center font-black text-base shrink-0 bg-blue-500/15 text-blue-400 ring-1 ring-inset ring-blue-500/25">
+                                        {(cAcc.displayName || cAcc.username || '?').charAt(0).toUpperCase()}
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5 min-w-0">
+                                            <span class="text-[14px] font-black truncate">{cAcc.displayName || cAcc.username}</span>
+                                            {#if app.primaryCentralUserId === cAcc.userId}
+                                                <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded ring-1 ring-inset shrink-0 {lightMode ? 'bg-zinc-900/[0.06] text-zinc-700 ring-zinc-900/12' : 'bg-white/[0.08] text-white/75 ring-white/15'}">Primární</span>
+                                            {/if}
+                                        </div>
+                                        <div class="text-[11.5px] font-semibold {lightMode ? 'text-zinc-500' : 'text-white/45'} truncate mt-0.5">
+                                            @{cAcc.username}{cAcc.linkedSchool ? ` · ${cAcc.linkedSchool.provider === 'edupage' ? 'EduPage' : 'Bakaláři'}` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                                {#if switchingId === cAcc.userId}
+                                    <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg ring-1 ring-inset shrink-0 inline-flex items-center gap-1.5 {lightMode ? 'bg-black/[0.04] text-zinc-600 ring-black/10' : 'bg-white/[0.06] text-white/70 ring-white/10'}">
+                                        <svg class="w-3 h-3 animate-spin opacity-70" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"/><path class="opacity-85" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"/></svg>
+                                        <span>Načítám...</span>
+                                    </span>
+                                {:else}
+                                    <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 {lightMode ? 'bg-black/[0.04] text-zinc-500' : 'bg-white/[0.06] text-white/60'}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                                    </span>
+                                {/if}
+                            </button>
+                        {/each}
+                    </div>
+                </div>
+
+                {#if error}
+                    <div transition:fade={{ duration: 150 }} class="{lightMode ? 'text-red-700 bg-red-500/10 ring-red-500/25' : 'text-red-400 bg-red-500/10 ring-red-500/20'} ring-1 ring-inset p-3 rounded-xl text-[12px] text-center font-bold">
+                        {error}
+                    </div>
+                {/if}
+
+                <div class="space-y-2 pt-1">
+                    <button
+                        type="button"
+                        onclick={() => { showManualAuth = true; error = ''; switchMode('login'); }}
+                        class="w-full py-3.5 px-4 text-white font-bold rounded-xl transition-[transform,background-color] active:scale-[0.98] shadow-lg text-[13.5px] flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 shadow-blue-600/20"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span>Přihlásit se jiným účtem</span>
+                    </button>
+                    <button
+                        type="button"
+                        onclick={() => { showManualAuth = true; switchMode('onetime'); }}
+                        class="w-full py-3 px-4 rounded-xl font-bold text-[13px] transition-[transform,background-color] active:scale-[0.98] ring-1 ring-inset flex items-center justify-center gap-2 {lightMode
+                            ? 'bg-zinc-200/80 hover:bg-zinc-200 text-zinc-700 ring-black/10'
+                            : 'bg-white/[0.07] hover:bg-white/[0.11] text-white/75 ring-white/10'}"
+                    >
+                        <span>Jednorázové přihlášení (bez účtu)</span>
+                    </button>
+                </div>
             </div>
         {:else}
         {#if mode === 'login' || mode === 'register'}
