@@ -152,8 +152,13 @@
         return { columns, rows };
     });
 
+    const skeletonColCount = $derived(timetableGrid.columns.length > 0 ? timetableGrid.columns.length : 7);
+    const hasGrid = $derived(showTimetableSkeleton || (timetableGrid.columns.length > 0 && timetableGrid.rows.length > 0));
+    const gridCols = $derived(showTimetableSkeleton ? skeletonColCount : timetableGrid.columns.length);
+    const gridRows = $derived(showTimetableSkeleton ? 5 : timetableGrid.rows.length);
+
     const colSizePx = $derived.by(() => {
-        const rowsCount = timetableGrid.rows.length || 5;
+        const rowsCount = showTimetableSkeleton ? 5 : (timetableGrid.rows.length || 5);
         if (wrapperHeight > 120) {
             return Math.max(54, Math.min(92, Math.floor((wrapperHeight - 34 - rowsCount * 6) / rowsCount)));
         }
@@ -550,9 +555,10 @@
 
                 <div class="timetable-days-col w-10 shrink-0 flex flex-col gap-1.5 h-full z-10">
                     {#if showTimetableSkeleton}
-                        <div class="h-[34px] shrink-0 rounded-lg {app.lightMode ? 'bg-slate-100/70 border border-slate-200/70' : 'bg-white/[0.02] border border-white/[0.06]'} flex items-center justify-center">
+                        <div class="h-[34px] shrink-0 rounded-lg {app.lightMode ? 'bg-slate-100/70 border border-slate-200/70' : 'bg-white/[0.03] border border-white/[0.07]'} flex items-center justify-center">
                             <div class="w-4 h-2 rounded-full skeleton border-0 opacity-50"></div>
                         </div>
+                        <div class="w-full flex-1 min-h-0 flex flex-col gap-1.5">
                         {#each ['Po', 'Út', 'St', 'Čt', 'Pá'] as dayName}
                             <div class="w-full flex-1 min-h-0 flex flex-col items-center justify-center rounded-xl {app.lightMode ? 'bg-slate-100/90 text-slate-600 border border-slate-200/80' : 'bg-black/20 text-white/60 border border-white/10'}">
                                 <h3 class="text-[clamp(11px,3vw,13px)] font-bold tracking-tight">{dayName}</h3>
@@ -561,6 +567,7 @@
                                 {/if}
                             </div>
                         {/each}
+                        </div>
                     {:else if app.displayDays && app.displayDays.length > 0}
                         <div class="h-[34px] shrink-0 rounded-lg {app.lightMode ? 'bg-slate-100/70 text-slate-400 border border-slate-200/70' : 'bg-white/[0.03] text-white/35 border border-white/[0.07]'} flex items-center justify-center">
                             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
@@ -600,29 +607,38 @@
                 >
                     <div
                         id="timetable-capture-area"
-                        class="relative h-full w-max min-w-full {showTimetableSkeleton ? 'flex flex-col gap-1.5 skeleton-group' : (timetableGrid.columns.length > 0 && timetableGrid.rows.length > 0 ? 'grid gap-1.5' : 'flex flex-col gap-1.5')}"
-                        style={!showTimetableSkeleton && timetableGrid.columns.length > 0 && timetableGrid.rows.length > 0
-                            ? `--tt-col: ${colSizePx}px; grid-template-columns: repeat(${timetableGrid.columns.length}, var(--tt-col)); grid-template-rows: 34px repeat(${timetableGrid.rows.length}, minmax(0, 1fr));`
+                        class="relative h-full w-max min-w-full {hasGrid ? 'grid gap-1.5' : 'flex flex-col gap-1.5'} {showTimetableSkeleton ? 'skeleton-group' : ''}"
+                        style={hasGrid
+                            ? `--tt-col: ${colSizePx}px; grid-template-columns: repeat(${gridCols}, var(--tt-col)); grid-template-rows: 34px repeat(${gridRows}, minmax(0, 1fr));`
                             : undefined}
                     >
                         {#if showTimetableSkeleton}
-                            <div class="grid grid-cols-7 gap-1.5 h-[34px] shrink-0 w-full min-w-[28rem]">
-                                {#each Array(7) as _}
-                                    <div class="h-full rounded-lg flex flex-col items-center justify-center gap-1 {app.lightMode ? 'bg-slate-100/70 border border-slate-200/70' : 'bg-white/[0.03] border border-white/[0.07]'}">
-                                        <div class="w-3 h-2 rounded-full skeleton border-0"></div>
-                                        <div class="w-9 h-1.5 rounded-full skeleton border-0 opacity-60"></div>
+                            {#each Array(skeletonColCount) as _, colIdx}
+                                <div
+                                    style="grid-row: 1; grid-column: {colIdx + 1};"
+                                    class="h-[34px] rounded-lg px-1 flex flex-col items-center justify-center gap-1 leading-none border {app.lightMode ? 'bg-slate-100/80 border-slate-200/80' : 'bg-white/[0.03] border-white/[0.08]'}"
+                                >
+                                    <div class="w-3 h-2 rounded-full skeleton border-0"></div>
+                                    <div class="w-9 h-1.5 rounded-full skeleton border-0 opacity-60"></div>
+                                </div>
+                            {/each}
+                            {#each Array(5) as _, dayIdx}
+                                {#each Array(skeletonColCount) as __, colIdx}
+                                    <div
+                                        style="grid-row: {dayIdx + 2}; grid-column: {colIdx + 1};"
+                                        class="w-full h-full flex flex-col justify-between items-center rounded-xl py-1 px-0.5 border {app.lightMode ? 'bg-slate-100/70 border-slate-200/70' : 'bg-white/[0.03] border-white/10'} min-w-0 min-h-0"
+                                    >
+                                        <div class="h-[11px] mt-0.5 shrink-0 flex items-center justify-center w-full px-1">
+                                            <div class="w-6 h-1.5 rounded-full skeleton border-0 opacity-45"></div>
+                                        </div>
+                                        <div class="flex-1 flex items-center justify-center min-h-0 w-full px-0.5">
+                                            <div class="w-[52%] h-3.5 rounded-full skeleton border-0"></div>
+                                        </div>
+                                        <div class="mb-0.5 shrink-0 w-full flex justify-center">
+                                            <div class="w-[38%] h-2 rounded-full skeleton border-0 opacity-60"></div>
+                                        </div>
                                     </div>
                                 {/each}
-                            </div>
-                            {#each Array(5) as _}
-                            <div class="grid grid-cols-7 gap-1.5 w-full min-w-[28rem] flex-1 min-h-0">
-                                {#each Array(7) as _}
-                                <div class="h-full flex flex-col justify-center items-center gap-1.5 rounded-xl py-1 px-1 min-w-0 min-h-0 {app.lightMode ? 'bg-slate-100/70 border border-slate-200/70' : 'bg-white/[0.03] border border-white/10'}">
-                                    <div class="w-[55%] h-3.5 rounded-full skeleton border-0"></div>
-                                    <div class="w-[40%] h-2 rounded-full skeleton border-0 opacity-60"></div>
-                                </div>
-                                {/each}
-                            </div>
                             {/each}
                         {:else if timetableGrid.rows.length > 0 && timetableGrid.columns.length > 0}
                             {#each timetableGrid.columns as col, colIdx (col.key)}
