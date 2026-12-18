@@ -3,6 +3,12 @@
     import { qero } from '$lib/qero/qero.svelte';
     import { haptic } from '$lib/animationEngine';
 
+    interface Props {
+        showLogout?: boolean;
+    }
+
+    let { showLogout = false }: Props = $props();
+
     const hideInChatThread = $derived(app.isChatViewOpen && Boolean(qero.activeChat));
     const isMenuSub = $derived(app.activeTab === 'menu' && app.menuView !== 'main');
 </script>
@@ -24,7 +30,7 @@
                 aria-hidden={isMenuSub}
                 tabindex={isMenuSub ? -1 : 0}
                 onclick={() => { haptic('light'); app.showAccountSwitcher = true; }}
-                class="btn btn-secondary h-[38px] min-h-0 px-2.5 justify-start max-w-[calc(100vw-115px)] sm:max-w-[220px] text-left group shrink-0 transition-opacity duration-150 {isMenuSub ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'}"
+                class="btn btn-secondary h-[38px] min-h-0 px-2.5 justify-start {showLogout ? 'max-w-[calc(100vw-115px)]' : 'max-w-[calc(100vw-84px)]'} sm:max-w-[220px] text-left group shrink-0 transition-opacity duration-150 {isMenuSub ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'}"
             >
                 <div class="w-6 h-6 icon-squircle mu-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
@@ -65,13 +71,15 @@
             >
                 <svg class="{(app.isReloading || app.isResumeRefreshing) ? 'animate-spin' : ''}" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
             </button>
-            <button
-                aria-label="Odhlásit"
-                onclick={() => { haptic('medium'); app.logoutCentralAccount('Odhlášeno ze Student+'); }}
-                class="btn btn-secondary btn-icon relative before:absolute before:-inset-1 before:content-[''] hover:bg-red-500/15 hover:text-red-400 hover:border-red-500/30 text-[var(--app-text-muted)]"
-            >
-                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            </button>
+            {#if showLogout}
+                <button
+                    aria-label="Opustit demo"
+                    onclick={() => { haptic('medium'); app.logoutCentralAccount('Odhlášeno ze Student+'); }}
+                    class="btn btn-secondary btn-icon relative before:absolute before:-inset-1 before:content-[''] hover:bg-red-500/15 hover:text-red-400 hover:border-red-500/30 text-[var(--app-text-muted)]"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                </button>
+            {/if}
         </div>
     </div>
 </header>

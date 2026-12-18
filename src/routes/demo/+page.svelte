@@ -723,7 +723,7 @@
 </svelte:head>
 
 <Toasts />
-<Header />
+<Header showLogout />
 
 {#if showDemoPill && !(app.isChatViewOpen && Boolean(qero.activeChat))}
     <div
