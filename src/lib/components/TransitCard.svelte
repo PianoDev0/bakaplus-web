@@ -36,6 +36,8 @@
     let noMoreLater = $state(false);
     let listSeq = 0;
     let listScrollEl = $state<HTMLDivElement | null>(null);
+    let dragOffsetY = $state(0);
+    let isPullingVertical = $state(false);
 
     function resetLoadedLists() {
         listSeq++;
@@ -46,6 +48,8 @@
         noMoreEarlier = false;
         noMoreLater = false;
         expandedConnKey = null;
+        dragOffsetY = 0;
+        isPullingVertical = false;
     }
 
     function closeModal() {
@@ -91,7 +95,6 @@
         return Array.from(merged.values()).sort((a, b) => connBoardTs(a) - connBoardTs(b));
     });
 
-    const nearestKey = $derived(baseConnections[0] ? getConnKey(baseConnections[0]) : '');
     const activeIdosUrl = $derived(app.transitIdosUrl);
     const isInitialLoading = $derived(app.transitLoading && allConnections.length === 0);
 
@@ -195,6 +198,108 @@
         if (listScrollEl.scrollTop + listScrollEl.clientHeight >= listScrollEl.scrollHeight - 48) {
             void loadLaterConnections();
         }
+    }
+
+    function verticalListPull(node: HTMLElement) {
+        let startX = 0;
+        let startY = 0;
+        let startTime = 0;
+        let mode: 'none' | 'pull' | 'scroll' = 'none';
+        let pullDir: -1 | 1 = 1;
+        let lastRawDy = 0;
+
+        function onTouchStart(e: TouchEvent) {
+            if (e.touches.length !== 1 || loadingEarlier || loadingLater) return;
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            startTime = performance.now();
+            mode = 'none';
+            lastRawDy = 0;
+            dragOffsetY = 0;
+            isPullingVertical = false;
+        }
+
+        function onTouchMove(e: TouchEvent) {
+            if (e.touches.length !== 1 || mode === 'scroll') return;
+            const dx = e.touches[0].clientX - startX;
+            const dy = e.touches[0].clientY - startY;
+
+            if (mode === 'none') {
+                if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    mode = 'scroll';
+                    return;
+                }
+                const atTop = node.scrollTop <= 2;
+                const atBottom = node.scrollTop + node.clientHeight >= node.scrollHeight - 2;
+                if (dy > 0 && atTop) {
+                    mode = 'pull';
+                    pullDir = 1;
+                } else if (dy < 0 && atBottom) {
+                    mode = 'pull';
+                    pullDir = -1;
+                } else {
+                    mode = 'scroll';
+                    return;
+                }
+            }
+
+            if (mode === 'pull') {
+                if (e.cancelable) e.preventDefault();
+                e.stopPropagation();
+                isPullingVertical = true;
+                const clampedDy = pullDir > 0 ? Math.max(0, dy) : Math.min(0, dy);
+                lastRawDy = clampedDy;
+                const blocked = (clampedDy > 0 && !canGoEarlier) || (clampedDy < 0 && noMoreLater);
+                const damped = clampedDy * (blocked ? 0.16 : 0.42);
+                dragOffsetY = Math.max(-88, Math.min(88, damped));
+            }
+        }
+
+        function onTouchEnd(e: TouchEvent) {
+            if (mode !== 'pull') {
+                mode = 'none';
+                isPullingVertical = false;
+                dragOffsetY = 0;
+                return;
+            }
+            e.stopPropagation();
+            const touch = e.changedTouches[0];
+            const rawDy = touch ? (pullDir > 0 ? Math.max(0, touch.clientY - startY) : Math.min(0, touch.clientY - startY)) : lastRawDy;
+            const elapsed = Math.max(16, performance.now() - startTime);
+            const velocity = Math.abs(rawDy) / elapsed;
+            mode = 'none';
+            isPullingVertical = false;
+            dragOffsetY = 0;
+
+            if (Math.abs(rawDy) > 54 || (Math.abs(rawDy) > 26 && velocity > 0.35)) {
+                if (rawDy > 0) {
+                    void loadEarlierConnections();
+                } else {
+                    void loadLaterConnections();
+                }
+            }
+        }
+
+        function onTouchCancel() {
+            mode = 'none';
+            isPullingVertical = false;
+            dragOffsetY = 0;
+        }
+
+        node.addEventListener('touchstart', onTouchStart, { passive: true });
+        node.addEventListener('touchmove', onTouchMove, { passive: false });
+        node.addEventListener('touchend', onTouchEnd, { passive: true });
+        node.addEventListener('touchcancel', onTouchCancel, { passive: true });
+
+        return {
+            destroy() {
+                node.removeEventListener('touchstart', onTouchStart);
+                node.removeEventListener('touchmove', onTouchMove);
+                node.removeEventListener('touchend', onTouchEnd);
+                node.removeEventListener('touchcancel', onTouchCancel);
+            }
+        };
     }
 
     $effect(() => {
@@ -302,9 +407,26 @@
 
             <div
                 bind:this={listScrollEl}
+                data-no-swipe
+                use:verticalListPull
                 onscroll={handleListScroll}
-                class="flex-auto min-h-0 overflow-y-auto no-scrollbar pr-0.5 space-y-2.5"
+                class="relative flex-auto min-h-0 overflow-y-auto overscroll-y-contain no-scrollbar pr-0.5 touch-pan-y"
             >
+                {#if isPullingVertical && Math.abs(dragOffsetY) > 10}
+                    <div class="pointer-events-none absolute inset-x-0 {dragOffsetY > 0 ? 'top-1.5' : 'bottom-1.5'} flex justify-center z-20">
+                        <span class="px-3 py-1 rounded-full text-[11px] font-black shadow-sm {app.lightMode ? 'bg-sky-600 text-white' : 'bg-sky-500 text-white'}">
+                            {#if dragOffsetY > 0}
+                                {!canGoEarlier ? 'Nejdřívější spoje' : (dragOffsetY > 22 ? '↑ Uvolni pro dřívější' : '↓ Táhni pro dřívější')}
+                            {:else}
+                                {noMoreLater ? 'Žádné další spoje' : (dragOffsetY < -22 ? '↓ Uvolni pro další spoje' : '↑ Táhni pro další spoje')}
+                            {/if}
+                        </span>
+                    </div>
+                {/if}
+                <div
+                    class="space-y-2.5 {isPullingVertical ? '' : 'transition-transform duration-200 ease-out'}"
+                    style="transform: translate3d(0, {dragOffsetY}px, 0);"
+                >
                 {#if isInitialLoading}
                     {#each Array(3) as _}
                         <div class="p-3.5 rounded-xl {app.lightMode ? 'bg-white ring-black/[0.07]' : 'bg-black/25 ring-white/[0.07]'} ring-1 ring-inset space-y-2.5">
@@ -334,7 +456,6 @@
                         {@const transitLegs = (conn.legs || []).filter((l: any) => !l.isWalk)}
                         {@const allLegs = conn.legs || []}
                         {@const isExpanded = expandedConnKey === connKey}
-                        {@const isNearest = connKey === nearestKey}
                         {@const countdown = getCountdownInfo(conn.firstBoardTime || conn.startTime, app.transitNowMs)}
                         <div class="rounded-xl {app.lightMode ? 'bg-white ring-black/[0.07] shadow-xs' : 'bg-black/25 ring-white/[0.07]'} ring-1 ring-inset overflow-hidden transition-colors {isExpanded ? (app.lightMode ? 'ring-sky-500/40' : 'ring-sky-400/35') : ''}">
                             <button
@@ -354,9 +475,6 @@
                                         <span class="text-[11.5px] font-semibold {app.lightMode ? 'text-zinc-500' : 'text-white/50'}">
                                             {conn.durationMin} min{conn.transfers > 0 ? ` · ${conn.transfers} přest.` : ' · přímý'}
                                         </span>
-                                        {#if isNearest && !countdown.departed}
-                                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold {app.lightMode ? 'bg-sky-500/12 text-sky-700' : 'bg-sky-500/15 text-sky-300'}">Nejbližší</span>
-                                        {/if}
                                     </div>
                                     <div class="flex items-center gap-1.5 shrink-0">
                                         <span class="text-[12px] font-bold {countdown.departed ? (app.lightMode ? 'text-zinc-400' : 'text-white/40') : (app.lightMode ? 'text-emerald-600' : 'text-emerald-400')}">
@@ -485,6 +603,7 @@
                         <span>{loadingLater ? 'Hledám další spoje...' : 'Další spoje'}</span>
                     </button>
                 {/if}
+                </div>
             </div>
 
             <div class="flex items-center justify-between gap-2 pt-2 border-t {app.lightMode ? 'border-black/5' : 'border-white/10'} shrink-0">
