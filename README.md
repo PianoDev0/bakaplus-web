@@ -1,6 +1,6 @@
 # Student+ Frontend
 
-Webový a WebView klient pro **[Student+](https://baka.hyperlandia.cz)** — rychlé rozhraní pro školní systémy **Bakaláři** a **EduPage**, jídelnu **Strava.cz** / **EduPage Jídelna**, dopravní spoje a integrovaný **Qero** chat.
+Webový a WebView klient pro **[Student+](https://baka.hyperlandia.cz/download)** — rychlé rozhraní pro školní systémy **Bakaláři** a **EduPage**, jídelnu **Strava.cz** / **EduPage Jídelna**, dopravní spoje a integrovaný **Qero** chat.
 
 ---
 
@@ -66,3 +66,9 @@ npm run preview
 ## Související repozitáře
 
 * **Android aplikace:** [PianoDev0/BakaPlus](https://github.com/PianoDev0/BakaPlus)
+
+---
+
+## Licence
+
+Tento projekt je licencován pod licencí **MIT** — podrobnosti viz [LICENSE](LICENSE).
