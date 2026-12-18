@@ -64,6 +64,131 @@
         };
     });
 
+    function formatPeriodLabel(raw: string): string {
+        const s = String(raw || '').trim();
+        if (!s) return '';
+        return /^\d+$/.test(s) ? `${s}.` : s;
+    }
+
+    function formatShortClock(tStr: string): string {
+        const s = String(tStr || '').trim().slice(0, 5);
+        return s.replace(/^0(\d:)/, '$1');
+    }
+
+    function getGroupColKey(group: any[], idx: number): string {
+        const h = group?.[0];
+        if (!h) return `i:${idx}`;
+        const bt = String(h.beginTime || '').trim().slice(0, 5);
+        if (bt) return `t:${bt}`;
+        const rawCap = String(h.caption ?? '').trim();
+        if (rawCap) return `c:${rawCap}`;
+        return `i:${idx}`;
+    }
+
+    type TimetableColumn = {
+        key: string;
+        label: string;
+        beginTime: string;
+        endTime: string;
+        startMin: number | null;
+        endMin: number | null;
+        sortOrder: number;
+    };
+
+    const timetableGrid = $derived.by(() => {
+        const days = app.displayDays || [];
+        const colMap = new Map<string, TimetableColumn>();
+
+        for (const day of days) {
+            if (day.isHoliday || !Array.isArray(day.groupedHours)) continue;
+            day.groupedHours.forEach((group: any[], idx: number) => {
+                const h = group?.[0];
+                if (!h) return;
+                const bt = String(h.beginTime || '').trim().slice(0, 5);
+                const et = String(h.endTime || '').trim().slice(0, 5);
+                const startMin = parseMinutes(bt);
+                const endMin = parseMinutes(et);
+                const key = getGroupColKey(group, idx);
+                const rawCap = String(h.caption ?? '').trim();
+                const fallbackCap = rawCap || (h.hour != null ? String(h.hour) : String(idx));
+                const existing = colMap.get(key);
+                if (existing) {
+                    if (!h.isEmpty && rawCap) existing.label = formatPeriodLabel(rawCap);
+                    if (!existing.endTime && et) {
+                        existing.endTime = et;
+                        existing.endMin = endMin;
+                    }
+                } else {
+                    colMap.set(key, {
+                        key,
+                        label: formatPeriodLabel(fallbackCap),
+                        beginTime: bt,
+                        endTime: et,
+                        startMin,
+                        endMin,
+                        sortOrder: startMin ?? 10000 + idx
+                    });
+                }
+            });
+        }
+
+        const columns = Array.from(colMap.values()).sort((a, b) => a.sortOrder - b.sortOrder);
+        const colIndexMap = new Map(columns.map((c, idx) => [c.key, idx]));
+        const rows = days.map((day: any) => {
+            if (day.isHoliday || !Array.isArray(day.groupedHours) || day.groupedHours.length === 0) {
+                return { day, cells: [] as (any[] | null)[] };
+            }
+            const cells: (any[] | null)[] = Array(columns.length).fill(null);
+            day.groupedHours.forEach((group: any[], idx: number) => {
+                const colIdx = colIndexMap.get(getGroupColKey(group, idx));
+                if (colIdx !== undefined) {
+                    cells[colIdx] = group;
+                }
+            });
+            return { day, cells };
+        });
+
+        return { columns, rows };
+    });
+
+    const hasTodayRow = $derived(
+        app.timetableType !== 'permanent' &&
+            (app.displayDays || []).some((d: any) => d?.date && app.isSameDay(d.date, nowDate))
+    );
+
+    const globalTimeline = $derived.by(() => {
+        if (!hasTodayRow) return null;
+        const cols = timetableGrid.columns;
+        const count = cols.length;
+        if (count === 0) return null;
+        const gapPx = 6;
+        const totalGapPx = Math.max(0, count - 1) * gapPx;
+
+        for (let i = 0; i < count; i++) {
+            const col = cols[i];
+            if (col.startMin !== null && col.endMin !== null && col.endMin > col.startMin) {
+                if (nowMinutes >= col.startMin && nowMinutes < col.endMin) {
+                    const p = Math.max(0, Math.min(1, (nowMinutes - col.startMin) / (col.endMin - col.startMin)));
+                    const ratio = (i + p) / count;
+                    const leftCss = `clamp(2px, (100% - ${totalGapPx}px) * ${ratio.toFixed(5)} + ${(i * gapPx).toFixed(2)}px, calc(100% - 2px))`;
+                    return { activeColIdx: i, leftCss };
+                }
+            }
+            if (i < count - 1) {
+                const next = cols[i + 1];
+                if (col.endMin !== null && next.startMin !== null && next.startMin > col.endMin) {
+                    if (nowMinutes >= col.endMin && nowMinutes < next.startMin) {
+                        const b = Math.max(0, Math.min(1, (nowMinutes - col.endMin) / (next.startMin - col.endMin)));
+                        const ratio = (i + 1) / count;
+                        const leftCss = `clamp(2px, (100% - ${totalGapPx}px) * ${ratio.toFixed(5)} + ${((i + b) * gapPx).toFixed(2)}px, calc(100% - 2px))`;
+                        return { activeColIdx: -1, leftCss };
+                    }
+                }
+            }
+        }
+        return null;
+    });
+
     function openHourDetailFromDay(day: any, hour: any) {
         const dayValidHours = (day.groupedHours || [])
             .flatMap((g: any) => g)
@@ -417,6 +542,9 @@
 
                 <div class="timetable-days-col w-10 shrink-0 flex flex-col gap-1.5 h-full z-10">
                     {#if showTimetableSkeleton}
+                        <div class="h-[34px] shrink-0 rounded-lg {app.lightMode ? 'bg-slate-100/70 border border-slate-200/70' : 'bg-white/[0.02] border border-white/[0.06]'} flex items-center justify-center">
+                            <div class="w-4 h-2 rounded-full skeleton border-0 opacity-50"></div>
+                        </div>
                         {#each ['Po', 'Út', 'St', 'Čt', 'Pá'] as dayName}
                             <div class="w-full flex-1 min-h-0 flex flex-col items-center justify-center rounded-xl {app.lightMode ? 'bg-slate-100/90 text-slate-600 border border-slate-200/80' : 'bg-black/20 text-white/60 border border-white/10'}">
                                 <h3 class="text-[clamp(11px,3vw,13px)] font-bold tracking-tight">{dayName}</h3>
@@ -426,6 +554,9 @@
                             </div>
                         {/each}
                     {:else if app.displayDays && app.displayDays.length > 0}
+                        <div class="h-[34px] shrink-0 rounded-lg {app.lightMode ? 'bg-slate-100/70 text-slate-400 border border-slate-200/70' : 'bg-white/[0.03] text-white/35 border border-white/[0.07]'} flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+                        </div>
                         <div class="w-full flex-1 min-h-0 flex flex-col gap-1.5">
                         {#each app.displayDays as day}
                             {@const isToday = app.isSameDay(day.date, nowDate)}
@@ -458,105 +589,141 @@
                     }}
                     class="timetable-scroll-wrap flex-1 h-full overflow-x-auto overflow-y-hidden no-scrollbar relative rounded-xl -mr-1.5 pr-1.5"
                 >
-                    <div id="timetable-capture-area" class="flex flex-col gap-1.5 h-full w-max min-w-full {showTimetableSkeleton ? 'skeleton-group' : ''}">
+                    <div
+                        id="timetable-capture-area"
+                        class="relative h-full w-max min-w-full {showTimetableSkeleton ? 'flex flex-col gap-1.5 skeleton-group' : (timetableGrid.columns.length > 0 && timetableGrid.rows.length > 0 ? 'grid gap-1.5' : 'flex flex-col gap-1.5')}"
+                        style={!showTimetableSkeleton && timetableGrid.columns.length > 0 && timetableGrid.rows.length > 0
+                            ? `grid-template-columns: repeat(${timetableGrid.columns.length}, minmax(3.85rem, 1fr)); grid-template-rows: 34px repeat(${timetableGrid.rows.length}, minmax(0, 1fr));`
+                            : undefined}
+                    >
                         {#if showTimetableSkeleton}
-                            {#each Array(5) as _}
-                            <div class="flex items-stretch gap-1.5 w-full flex-1 min-h-0">
+                            <div class="grid grid-cols-7 gap-1.5 h-[34px] shrink-0 w-full min-w-[28rem]">
                                 {#each Array(7) as _}
-                                <div class="h-full aspect-square shrink-0 flex flex-col justify-between items-center rounded-xl py-1 px-1 min-w-0 min-h-0 {app.lightMode ? 'bg-slate-100/70 border border-slate-200/70' : 'bg-white/[0.03] border border-white/10'}">
-                                    <div class="w-full flex justify-center items-center gap-0.5 mt-1 px-1">
-                                        <div class="w-[40%] h-2 rounded-full skeleton border-0"></div>
-                                        <div class="w-[10%] h-2 rounded-full skeleton border-0 opacity-50"></div>
-                                        <div class="w-[40%] h-2 rounded-full skeleton border-0"></div>
+                                    <div class="h-full rounded-lg flex flex-col items-center justify-center gap-1 {app.lightMode ? 'bg-slate-100/70 border border-slate-200/70' : 'bg-white/[0.03] border border-white/[0.07]'}">
+                                        <div class="w-3 h-2 rounded-full skeleton border-0"></div>
+                                        <div class="w-9 h-1.5 rounded-full skeleton border-0 opacity-60"></div>
                                     </div>
-                                    <div class="flex-1 flex items-center justify-center w-full px-1.5">
-                                        <div class="w-[70%] h-3.5 rounded-full skeleton border-0"></div>
-                                    </div>
-                                    <div class="w-full flex justify-center mb-0.5 px-1">
-                                        <div class="w-[50%] h-2 rounded-full skeleton border-0 opacity-60"></div>
-                                    </div>
+                                {/each}
+                            </div>
+                            {#each Array(5) as _}
+                            <div class="grid grid-cols-7 gap-1.5 w-full min-w-[28rem] flex-1 min-h-0">
+                                {#each Array(7) as _}
+                                <div class="h-full flex flex-col justify-center items-center gap-1.5 rounded-xl py-1 px-1 min-w-0 min-h-0 {app.lightMode ? 'bg-slate-100/70 border border-slate-200/70' : 'bg-white/[0.03] border border-white/10'}">
+                                    <div class="w-[55%] h-3.5 rounded-full skeleton border-0"></div>
+                                    <div class="w-[40%] h-2 rounded-full skeleton border-0 opacity-60"></div>
                                 </div>
                                 {/each}
                             </div>
                             {/each}
-                        {:else if app.displayDays && app.displayDays.length > 0}
-                            {#each app.displayDays as day}
-                            {@const isToday = app.isSameDay(day.date, nowDate)}
+                        {:else if timetableGrid.rows.length > 0 && timetableGrid.columns.length > 0}
+                            {#each timetableGrid.columns as col, colIdx (col.key)}
+                                {@const isColActive = globalTimeline?.activeColIdx === colIdx}
+                                <div
+                                    style="grid-row: 1; grid-column: {colIdx + 1};"
+                                    class="h-[34px] rounded-lg px-1 flex flex-col items-center justify-center leading-none border {isColActive
+                                        ? (app.lightMode ? 'bg-red-500/10 border-red-500/30 text-red-600' : 'bg-red-500/14 border-red-400/35 text-red-300')
+                                        : (app.lightMode ? 'bg-slate-100/80 border-slate-200/80 text-slate-600' : 'bg-white/[0.03] border-white/[0.08] text-white/65')}"
+                                >
+                                    <span class="text-[11px] font-black tracking-tight">{col.label}</span>
+                                    {#if col.beginTime}
+                                        <span class="text-[8.5px] font-semibold opacity-70 whitespace-nowrap mt-0.5 tabular-nums">
+                                            {formatShortClock(col.beginTime)}{col.endTime ? `–${formatShortClock(col.endTime)}` : ''}
+                                        </span>
+                                    {/if}
+                                </div>
+                            {/each}
 
-                            <div class="flex items-stretch gap-1.5 w-full flex-1 min-h-0">
+                            {#if globalTimeline}
+                                <div
+                                    class="absolute top-0 bottom-0 -translate-x-1/2 pointer-events-none z-20 transition-[left] duration-700 ease-linear"
+                                    style="left: {globalTimeline.leftCss};"
+                                >
+                                    <div class="h-full w-0 border-l-[1.5px] border-dashed {app.lightMode ? 'border-red-500/65' : 'border-red-400/75'} relative">
+                                        <span class="absolute top-[2px] -left-[4px] w-[7px] h-[7px] rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]"></span>
+                                    </div>
+                                </div>
+                            {/if}
+
+                            {#each timetableGrid.rows as row, dayIdx}
+                                {@const day = row.day}
+                                {@const isToday = app.isSameDay(day.date, nowDate)}
+                                {@const gridRow = dayIdx + 2}
+
                                 {#if day.isHoliday || !day.groupedHours || day.groupedHours.length === 0}
-                            {@const isReditelske = (day.description || '').toLowerCase().includes('ředitelské')}
-                            <div class="flex-1 flex items-center justify-center rounded-xl border {isReditelske ? (app.lightMode ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-700' : 'bg-green-500/20 border-green-500/40 text-green-400 opacity-90') : (app.lightMode ? 'bg-slate-50/80 border-dashed border-slate-200 text-slate-500' : 'border-dashed border-white/10 opacity-50')}">
-                                <span class="text-[clamp(11px,3vw,13px)] font-bold px-4 text-center">{day.description || 'Volno'}</span>
-                            </div>
+                                    {@const isReditelske = (day.description || '').toLowerCase().includes('ředitelské')}
+                                    <div
+                                        style="grid-row: {gridRow}; grid-column: 1 / -1;"
+                                        class="w-full h-full flex items-center justify-center rounded-xl border {isReditelske ? (app.lightMode ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-700' : 'bg-green-500/20 border-green-500/40 text-green-400 opacity-90') : (app.lightMode ? 'bg-slate-50/80 border-dashed border-slate-200 text-slate-500' : 'border-dashed border-white/10 opacity-50')}"
+                                    >
+                                        <span class="text-[clamp(11px,3vw,13px)] font-bold px-4 text-center">{day.description || 'Volno'}</span>
+                                    </div>
                                 {:else}
-                                    {#each day.groupedHours as group}
-                                        {#if group.length === 1 && group[0].isEmpty}
-                                        <div class="h-full aspect-square shrink-0 rounded-xl border border-dashed {app.lightMode ? 'border-slate-200 text-slate-400 bg-slate-50/50' : 'border-white/10 opacity-20'} flex flex-col items-center justify-center min-w-0 min-h-0">
-                                            <div class="flex gap-1 text-[clamp(9px,2vw,10px)] font-semibold {app.lightMode ? 'opacity-60' : 'opacity-40'}"><span>{group[0].beginTime}</span></div>
-                                        </div>
+                                    {#each row.cells as group, colIdx}
+                                        {@const col = timetableGrid.columns[colIdx]}
+                                        {#if !group || (group.length === 1 && group[0].isEmpty)}
+                                            <div
+                                                style="grid-row: {gridRow}; grid-column: {colIdx + 1};"
+                                                class="w-full h-full rounded-xl border border-dashed {app.lightMode ? 'border-slate-200/80 bg-slate-50/40' : 'border-white/[0.08] opacity-25'} min-w-0 min-h-0"
+                                            ></div>
                                         {:else}
-                                        <div class="h-full {group.length === 1 ? 'aspect-square' : 'min-w-[4rem] w-full max-w-[5.5rem]'} shrink-0 flex flex-col gap-1 min-w-0 min-h-0">
-                                            {#each group as hour}
-                                            {@const hTask = app.getTaskForHour(hour, day.dateStr || day.date)}
-                                            {@const hAbsence = app.getAbsenceForHour(hour, day.dateStr || day.date)}
-                                            {@const absMeta = hAbsence ? app.getAbsenceBadgeMeta(hAbsence) : null}
-                                            {@const hasNotice = Boolean(hour.notice && hour.notice.trim() && hour.notice.trim() !== (hour.theme || '').trim())}
-                                            {@const startMin = parseMinutes(hour.beginTime)}
-                                            {@const endMin = parseMinutes(hour.endTime)}
-                                            {@const isCurrentHour = isToday && startMin !== null && endMin !== null && endMin > startMin && nowMinutes >= startMin && nowMinutes < endMin}
-                                            {@const hourProgress = isCurrentHour ? Math.max(0, Math.min(100, ((nowMinutes - startMin!) / (endMin! - startMin!)) * 100)) : 0}
+                                            <div
+                                                style="grid-row: {gridRow}; grid-column: {colIdx + 1};"
+                                                class="w-full h-full flex flex-col gap-1 min-w-0 min-h-0"
+                                            >
+                                                {#each group as hour}
+                                                {@const hTask = app.getTaskForHour(hour, day.dateStr || day.date)}
+                                                {@const hAbsence = app.getAbsenceForHour(hour, day.dateStr || day.date)}
+                                                {@const absMeta = hAbsence ? app.getAbsenceBadgeMeta(hAbsence) : null}
+                                                {@const hasNotice = Boolean(hour.notice && hour.notice.trim() && hour.notice.trim() !== (hour.theme || '').trim())}
+                                                {@const startMin = parseMinutes(hour.beginTime)}
+                                                {@const endMin = parseMinutes(hour.endTime)}
+                                                {@const isCurrentHour = isToday && startMin !== null && endMin !== null && endMin > startMin && nowMinutes >= startMin && nowMinutes < endMin}
+                                                {@const hourProgress = isCurrentHour ? Math.max(0, Math.min(100, ((nowMinutes - startMin!) / (endMin! - startMin!)) * 100)) : 0}
+                                                {@const hasCustomTime = Boolean(hour.beginTime && col?.beginTime && (String(hour.beginTime).slice(0, 5) !== col.beginTime || (hour.endTime && col.endTime && String(hour.endTime).slice(0, 5) !== col.endTime)))}
 
-                                            <button
-                                                use:longPress={() => openHourContextMenu(day, hour, hTask)}
-                                                onclick={() => {
-                                                    haptic('light');
-                                                    openHourDetailFromDay(day, hour);
-                                                }}
-                                                class="relative flex-1 flex flex-col justify-between items-center w-full h-full overflow-hidden transition-transform active:scale-95 {app.getHourStyle(hour)} {absMeta && !hour.change && !app.isHourCanceled(hour) ? absMeta.tintClass : ''} rounded-xl {group.length > 1 ? 'p-1' : 'py-1 px-0.5'} {isCurrentHour ? 'ring-1 ring-inset ring-red-500/40' : ''}">
-                                                {#if isCurrentHour}
-                                                <div
-                                                    class="absolute left-0 top-0 bottom-0 pointer-events-none z-0 transition-[width] duration-700 ease-linear {app.lightMode ? 'bg-red-500/[0.06]' : 'bg-red-500/[0.08]'}"
-                                                    style="width: {hourProgress.toFixed(2)}%;"
-                                                ></div>
-                                                <div
-                                                    class="absolute top-1 bottom-1 -translate-x-1/2 pointer-events-none z-0 border-l-[1.5px] border-dashed transition-[left] duration-700 ease-linear {app.lightMode ? 'border-red-500/70' : 'border-red-400/75'}"
-                                                    style="left: clamp(2px, {hourProgress.toFixed(2)}%, calc(100% - 2px));"
-                                                >
-                                                    <span class="absolute -top-[1px] -left-[3.5px] w-1.5 h-1.5 rounded-full bg-red-500 shadow-[0_0_6px_rgba(239,68,68,0.65)]"></span>
-                                                </div>
-                                                {/if}
-                                                {#if absMeta}
-                                                <div class="absolute inset-x-0 bottom-0 h-[3px] {absMeta.barClass} opacity-90 pointer-events-none"></div>
-                                                <span
-                                                    title="{absMeta.label}{hAbsence.reason ? ` · ${hAbsence.reason}` : ''}"
-                                                    class="absolute bottom-[4px] right-[3px] px-1 rounded-[4px] text-[7px] font-black leading-[11px] ring-1 ring-inset {absMeta.chipClass} z-10 pointer-events-none"
-                                                >{absMeta.short}</span>
-                                                {/if}
-                                                {#if hTask || hasNotice}
-                                                <div class="absolute top-1 right-1 flex items-center gap-0.5 z-10">
-                                                    {#if hasNotice}<span title="Poznámka k hodině" class="w-1.5 h-1.5 bg-sky-400 rounded-full border {app.lightMode ? 'border-white' : 'border-black/50'}"></span>{/if}
-                                                    {#if hTask}<span title="Domácí úkol" class="w-1.5 h-1.5 bg-orange-500 rounded-full border {app.lightMode ? 'border-white' : 'border-black/50'}"></span>{/if}
-                                                </div>
-                                                {/if}
-                                                {#if group.length === 1}
-                                                <div class="relative z-10 w-full flex justify-center items-center gap-0.5 leading-none mt-1 shrink-0 opacity-60 px-0.5">
-                                                    <span class="text-[clamp(7px,1.9vw,8.5px)] font-bold tracking-tighter truncate">{hour.beginTime}</span>
-                                                    <span class="text-[7px] opacity-40">-</span>
-                                                    <span class="text-[clamp(7px,1.9vw,8.5px)] font-bold tracking-tighter truncate">{hour.endTime}</span>
-                                                </div>
-                                                {/if}
-                                                <div class="relative z-10 flex-1 flex items-center justify-center min-h-0 w-full px-0.5">
-                                                    <span class="{group.length > 1 ? 'text-[11px]' : 'text-[clamp(13px,3.2vw,15px)]'} font-bold truncate w-full text-center leading-tight">{app.getTileSubject(hour)}</span>
-                                                </div>
-                                                {#if group.length === 1}<div class="relative z-10 w-full flex justify-center leading-none mb-1 shrink-0"><span class="text-[clamp(9.5px,2.2vw,11px)] font-medium truncate max-w-full opacity-60 px-0.5">{hour.room && !app.isHourCanceled(hour) ? hour.room : '\u00A0'}</span></div>{/if}
-                                            </button>
-                                            {/each}
-                                        </div>
+                                                <button
+                                                    use:longPress={() => openHourContextMenu(day, hour, hTask)}
+                                                    onclick={() => {
+                                                        haptic('light');
+                                                        openHourDetailFromDay(day, hour);
+                                                    }}
+                                                    class="relative flex-1 flex flex-col justify-between items-center w-full h-full overflow-hidden transition-transform active:scale-95 {app.getHourStyle(hour)} {absMeta && !hour.change && !app.isHourCanceled(hour) ? absMeta.tintClass : ''} rounded-xl {group.length > 1 ? 'p-1' : 'py-1 px-0.5'} {isCurrentHour ? 'ring-1 ring-inset ring-red-500/45' : ''}">
+                                                    {#if isCurrentHour}
+                                                    <div
+                                                        class="absolute left-0 top-0 bottom-0 pointer-events-none z-0 transition-[width] duration-700 ease-linear {app.lightMode ? 'bg-red-500/[0.06]' : 'bg-red-500/[0.08]'}"
+                                                        style="width: {hourProgress.toFixed(2)}%;"
+                                                    ></div>
+                                                    {/if}
+                                                    {#if absMeta}
+                                                    <div class="absolute inset-x-0 bottom-0 h-[3px] {absMeta.barClass} opacity-90 pointer-events-none"></div>
+                                                    <span
+                                                        title="{absMeta.label}{hAbsence.reason ? ` · ${hAbsence.reason}` : ''}"
+                                                        class="absolute bottom-[4px] right-[3px] px-1 rounded-[4px] text-[7px] font-black leading-[11px] ring-1 ring-inset {absMeta.chipClass} z-10 pointer-events-none"
+                                                    >{absMeta.short}</span>
+                                                    {/if}
+                                                    {#if hTask || hasNotice}
+                                                    <div class="absolute top-1 right-1 flex items-center gap-0.5 z-10">
+                                                        {#if hasNotice}<span title="Poznámka k hodině" class="w-1.5 h-1.5 bg-sky-400 rounded-full border {app.lightMode ? 'border-white' : 'border-black/50'}"></span>{/if}
+                                                        {#if hTask}<span title="Domácí úkol" class="w-1.5 h-1.5 bg-orange-500 rounded-full border {app.lightMode ? 'border-white' : 'border-black/50'}"></span>{/if}
+                                                    </div>
+                                                    {/if}
+                                                    {#if group.length === 1}
+                                                    <div class="relative z-10 w-full flex justify-center leading-none mt-0.5 shrink-0 px-0.5 h-[10px]">
+                                                        {#if hasCustomTime}
+                                                            <span class="text-[7.5px] font-bold opacity-65 whitespace-nowrap">{formatShortClock(hour.beginTime)}{hour.endTime ? `–${formatShortClock(hour.endTime)}` : ''}</span>
+                                                        {/if}
+                                                    </div>
+                                                    {/if}
+                                                    <div class="relative z-10 flex-1 flex items-center justify-center min-h-0 w-full px-0.5">
+                                                        <span class="{group.length > 1 ? 'text-[11px]' : 'text-[clamp(13px,3.2vw,15px)]'} font-bold truncate w-full text-center leading-tight">{app.getTileSubject(hour)}</span>
+                                                    </div>
+                                                    {#if group.length === 1}<div class="relative z-10 w-full flex justify-center leading-none mb-0.5 shrink-0"><span class="text-[clamp(9.5px,2.2vw,11px)] font-medium truncate max-w-full opacity-60 px-0.5">{hour.room && !app.isHourCanceled(hour) ? hour.room : '\u00A0'}</span></div>{/if}
+                                                </button>
+                                                {/each}
+                                            </div>
                                         {/if}
                                     {/each}
                                 {/if}
-                            </div>
                             {/each}
                         {:else if app.timetableError}
                             <div class="flex-1 flex flex-col items-center justify-center gap-3 py-8 px-4 text-center">
