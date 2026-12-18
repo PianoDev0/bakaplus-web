@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { untrack } from 'svelte';
+    import { tick, untrack } from 'svelte';
     import { app } from '$lib/store.svelte';
     import {
         haptic,
@@ -27,30 +27,29 @@
         return swipeToDismiss ? swipeToDismiss(node, onClose) : undefined;
     }
 
-    let expandedConnIndex = $state<number | null>(null);
-    let windowOffset = $state(0);
-    let shiftedPages = $state<Record<number, { connections: any[]; idosUrl: string; label: string }>>({});
-    let windowLoading = $state(false);
-    let windowError = $state('');
-    let windowSeq = 0;
-
-    let dragOffsetY = $state(0);
-    let isPullingVertical = $state(false);
+    let expandedConnKey = $state<string | null>(null);
+    let earlierConnections = $state<any[]>([]);
+    let laterConnections = $state<any[]>([]);
+    let loadingEarlier = $state(false);
+    let loadingLater = $state(false);
+    let noMoreEarlier = $state(false);
+    let noMoreLater = $state(false);
+    let listSeq = 0;
     let listScrollEl = $state<HTMLDivElement | null>(null);
 
-    function resetShiftedWindows() {
-        windowSeq++;
-        windowOffset = 0;
-        shiftedPages = {};
-        windowLoading = false;
-        windowError = '';
-        expandedConnIndex = null;
-        dragOffsetY = 0;
-        isPullingVertical = false;
+    function resetLoadedLists() {
+        listSeq++;
+        earlierConnections = [];
+        laterConnections = [];
+        loadingEarlier = false;
+        loadingLater = false;
+        noMoreEarlier = false;
+        noMoreLater = false;
+        expandedConnKey = null;
     }
 
     function closeModal() {
-        resetShiftedWindows();
+        resetLoadedLists();
         app.showTransitModal = false;
     }
 
@@ -65,238 +64,137 @@
     const activeFromStop = $derived(isMorning ? app.transitConfig.toStop : app.transitConfig.fromStop);
     const activeToStop = $derived(isMorning ? app.transitConfig.fromStop : app.transitConfig.toStop);
     const baseConnections = $derived(app.getUpcomingTransitConnections());
-    const visibleConnections = $derived(
-        windowOffset === 0 ? baseConnections : (shiftedPages[windowOffset]?.connections || [])
-    );
-    const activeWindowLabel = $derived(
-        windowOffset === 0 ? app.transitContextLabel : (shiftedPages[windowOffset]?.label || app.transitContextLabel)
-    );
-    const activeIdosUrl = $derived(
-        windowOffset !== 0 ? (shiftedPages[windowOffset]?.idosUrl || app.transitIdosUrl) : app.transitIdosUrl
-    );
-    const isAnyLoading = $derived(windowOffset === 0 ? app.transitLoading : windowLoading);
 
     function connBoardTs(conn: any): number {
         const ts = new Date(conn?.firstBoardTime || conn?.startTime || '').getTime();
         return isNaN(ts) ? 0 : ts;
     }
 
+    function getConnKey(conn: any): string {
+        const lines = Array.isArray(conn?.legs)
+            ? conn.legs.map((l: any) => l?.line || '').filter(Boolean).join(',')
+            : '';
+        return `${conn?.firstBoardTime || conn?.startTime || ''}|${conn?.endTime || ''}|${lines}`;
+    }
+
+    const allConnections = $derived.by(() => {
+        const merged = new Map<string, any>();
+        for (const c of earlierConnections) {
+            merged.set(getConnKey(c), c);
+        }
+        for (const c of baseConnections) {
+            merged.set(getConnKey(c), c);
+        }
+        for (const c of laterConnections) {
+            merged.set(getConnKey(c), c);
+        }
+        return Array.from(merged.values()).sort((a, b) => connBoardTs(a) - connBoardTs(b));
+    });
+
+    const nearestKey = $derived(baseConnections[0] ? getConnKey(baseConnections[0]) : '');
+    const activeIdosUrl = $derived(app.transitIdosUrl);
+    const isInitialLoading = $derived(app.transitLoading && allConnections.length === 0);
+
     const canGoEarlier = $derived.by(() => {
-        if (windowOffset > 0) return true;
-        const first = visibleConnections[0];
+        if (noMoreEarlier) return false;
+        const first = allConnections[0];
         const firstTs = first ? connBoardTs(first) : 0;
         return firstTs > Date.now() + 2 * 60_000;
     });
 
-    function fmtHm(ms: number): string {
-        const d = new Date(ms);
-        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    }
-
-    async function shiftTransitWindow(direction: -1 | 1) {
-        if (windowLoading) return;
-        const nextOffset = windowOffset + direction;
-        windowError = '';
-        expandedConnIndex = null;
-
-        if (nextOffset === 0) {
-            haptic('tick');
-            windowOffset = 0;
-            return;
-        }
-
-        if (shiftedPages[nextOffset]) {
-            haptic('tick');
-            windowOffset = nextOffset;
-            return;
-        }
-
-        const current = visibleConnections;
-        const boardTimes = current.map(connBoardTs).filter((ts) => ts > 0).sort((a, b) => a - b);
-        const targetInfo = app.computeTransitDepartureTarget(app.transitMode);
-        const baseTargetMs = new Date(targetInfo.iso).getTime() || Date.now();
-        const limit = Math.max(1, Number(app.transitConfig.maxResults ?? 4));
-        const seq = ++windowSeq;
-
-        if (direction > 0) {
-            const lastTs = boardTimes[boardTimes.length - 1] || (baseTargetMs + windowOffset * 60 * 60_000);
-            const queryMs = Math.max(Date.now(), lastTs + 60_000);
-            windowOffset = nextOffset;
-            windowLoading = true;
-            haptic('tick');
-            const res = await app.fetchTransitConnectionsAt(new Date(queryMs).toISOString(), false, limit);
-            if (seq !== windowSeq) return;
-            windowLoading = false;
-            if (!res.ok) {
-                windowError = res.error || 'Pozdější spoje se nepodařilo načíst.';
-                return;
-            }
-            shiftedPages = {
-                ...shiftedPages,
-                [nextOffset]: {
-                    connections: res.connections,
-                    idosUrl: res.idosUrl,
-                    label: `Pozdější · od ${fmtHm(queryMs)}`
-                }
-            };
-            return;
-        }
-
-        const firstTs = boardTimes[0] || (baseTargetMs + windowOffset * 60 * 60_000);
+    async function loadEarlierConnections() {
+        if (loadingEarlier || noMoreEarlier || allConnections.length === 0) return;
+        const firstTs = connBoardTs(allConnections[0]);
         const minNowMs = Date.now();
         if (firstTs <= minNowMs + 2 * 60_000) {
+            noMoreEarlier = true;
             app.addToast('Žádné dřívější spoje už dnes nejedou', 'info');
             return;
         }
 
-        const prevOffset = nextOffset;
-        windowOffset = prevOffset;
-        windowLoading = true;
-        haptic('tick');
-
+        const seq = ++listSeq;
+        const limit = Math.max(4, Number(app.transitConfig.maxResults ?? 4));
         const queryStartMs = Math.max(minNowMs, firstTs - 90 * 60_000);
+        const existingKeys = new Set(allConnections.map(getConnKey));
+        const prevTop = listScrollEl?.scrollTop || 0;
+        const prevHeight = listScrollEl?.scrollHeight || 0;
+
+        loadingEarlier = true;
+        haptic('tick');
         const res = await app.fetchTransitConnectionsAt(
             new Date(queryStartMs).toISOString(),
             false,
             Math.max(8, limit * 2)
         );
-        if (seq !== windowSeq) return;
-        windowLoading = false;
+        if (seq !== listSeq) return;
+        loadingEarlier = false;
 
         if (!res.ok) {
-            windowError = res.error || 'Dřívější spoje se nepodařilo načíst.';
+            app.addToast(res.error || 'Dřívější spoje se nepodařilo načíst.', 'error');
             return;
         }
 
         const strictEarlier = res.connections
             .filter((c: any) => {
                 const ts = connBoardTs(c);
-                return ts > 0 && ts < firstTs;
+                return ts > 0 && ts < firstTs && !existingKeys.has(getConnKey(c));
             })
             .sort((a: any, b: any) => connBoardTs(a) - connBoardTs(b));
 
         const slice = strictEarlier.slice(-limit);
         if (slice.length === 0) {
-            windowOffset = nextOffset + 1;
+            noMoreEarlier = true;
             app.addToast('Žádné dřívější spoje před tímto spojem', 'info');
             return;
         }
 
-        const firstShownTs = connBoardTs(slice[0]) || queryStartMs;
-        shiftedPages = {
-            ...shiftedPages,
-            [prevOffset]: {
-                connections: slice,
-                idosUrl: res.idosUrl,
-                label: `Dřívější · od ${fmtHm(firstShownTs)}`
-            }
-        };
+        earlierConnections = [...slice, ...earlierConnections];
+        await tick();
+        if (listScrollEl && prevTop > 16) {
+            listScrollEl.scrollTop = prevTop + (listScrollEl.scrollHeight - prevHeight);
+        }
     }
 
-    function scrollListToTop() {
-        if (listScrollEl) listScrollEl.scrollTop = 0;
+    async function loadLaterConnections() {
+        if (loadingLater || noMoreLater || allConnections.length === 0) return;
+        const lastTs = connBoardTs(allConnections[allConnections.length - 1]);
+        const queryMs = Math.max(Date.now(), lastTs + 60_000);
+        const limit = Math.max(5, Number(app.transitConfig.maxResults ?? 4) + 1);
+        const existingKeys = new Set(allConnections.map(getConnKey));
+        const seq = ++listSeq;
+
+        loadingLater = true;
+        haptic('tick');
+        const res = await app.fetchTransitConnectionsAt(new Date(queryMs).toISOString(), false, limit);
+        if (seq !== listSeq) return;
+        loadingLater = false;
+
+        if (!res.ok) {
+            app.addToast(res.error || 'Další spoje se nepodařilo načíst.', 'error');
+            return;
+        }
+
+        const nextItems = res.connections
+            .filter((c: any) => {
+                const ts = connBoardTs(c);
+                return ts >= lastTs && !existingKeys.has(getConnKey(c));
+            })
+            .sort((a: any, b: any) => connBoardTs(a) - connBoardTs(b));
+
+        if (nextItems.length === 0) {
+            noMoreLater = true;
+            app.addToast('Další spoje už dnes nejedou', 'info');
+            return;
+        }
+
+        laterConnections = [...laterConnections, ...nextItems];
     }
 
-    function verticalWindowSwipe(node: HTMLElement) {
-        let startX = 0;
-        let startY = 0;
-        let startTime = 0;
-        let mode: 'none' | 'pull' | 'scroll' = 'none';
-        let pullDir: -1 | 1 = 1;
-        let lastRawDy = 0;
-
-        function onTouchStart(e: TouchEvent) {
-            if (e.touches.length !== 1 || windowLoading) return;
-            startX = e.touches[0].clientX;
-            startY = e.touches[0].clientY;
-            startTime = performance.now();
-            mode = 'none';
-            lastRawDy = 0;
-            dragOffsetY = 0;
-            isPullingVertical = false;
+    function handleListScroll() {
+        if (!listScrollEl || loadingLater || noMoreLater || laterConnections.length === 0 || allConnections.length >= 24) return;
+        if (listScrollEl.scrollTop + listScrollEl.clientHeight >= listScrollEl.scrollHeight - 48) {
+            void loadLaterConnections();
         }
-
-        function onTouchMove(e: TouchEvent) {
-            if (e.touches.length !== 1 || mode === 'scroll') return;
-            const dx = e.touches[0].clientX - startX;
-            const dy = e.touches[0].clientY - startY;
-
-            if (mode === 'none') {
-                if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-                if (Math.abs(dx) > Math.abs(dy)) {
-                    mode = 'scroll';
-                    return;
-                }
-                const atTop = node.scrollTop <= 2;
-                const atBottom = node.scrollTop + node.clientHeight >= node.scrollHeight - 2;
-                if (dy > 0 && atTop) {
-                    mode = 'pull';
-                    pullDir = 1;
-                } else if (dy < 0 && atBottom) {
-                    mode = 'pull';
-                    pullDir = -1;
-                } else {
-                    mode = 'scroll';
-                    return;
-                }
-            }
-
-            if (mode === 'pull') {
-                if (e.cancelable) e.preventDefault();
-                e.stopPropagation();
-                isPullingVertical = true;
-                const clampedDy = pullDir > 0 ? Math.max(0, dy) : Math.min(0, dy);
-                lastRawDy = clampedDy;
-                const blockedEarlier = clampedDy > 0 && !canGoEarlier;
-                const damped = clampedDy * (blockedEarlier ? 0.16 : 0.42);
-                dragOffsetY = Math.max(-88, Math.min(88, damped));
-            }
-        }
-
-        function onTouchEnd(e: TouchEvent) {
-            if (mode !== 'pull') {
-                mode = 'none';
-                isPullingVertical = false;
-                dragOffsetY = 0;
-                return;
-            }
-            e.stopPropagation();
-            const touch = e.changedTouches[0];
-            const rawDy = touch ? (pullDir > 0 ? Math.max(0, touch.clientY - startY) : Math.min(0, touch.clientY - startY)) : lastRawDy;
-            const elapsed = Math.max(16, performance.now() - startTime);
-            const velocity = Math.abs(rawDy) / elapsed;
-            mode = 'none';
-            isPullingVertical = false;
-            dragOffsetY = 0;
-
-            if (Math.abs(rawDy) > 54 || (Math.abs(rawDy) > 26 && velocity > 0.35)) {
-                if (rawDy > 0) {
-                    void shiftTransitWindow(-1).then(scrollListToTop);
-                } else {
-                    void shiftTransitWindow(1).then(scrollListToTop);
-                }
-            }
-        }
-
-        function onTouchCancel() {
-            mode = 'none';
-            isPullingVertical = false;
-            dragOffsetY = 0;
-        }
-
-        node.addEventListener('touchstart', onTouchStart, { passive: true });
-        node.addEventListener('touchmove', onTouchMove, { passive: false });
-        node.addEventListener('touchend', onTouchEnd, { passive: true });
-        node.addEventListener('touchcancel', onTouchCancel, { passive: true });
-
-        return {
-            destroy() {
-                node.removeEventListener('touchstart', onTouchStart);
-                node.removeEventListener('touchmove', onTouchMove);
-                node.removeEventListener('touchend', onTouchEnd);
-                node.removeEventListener('touchcancel', onTouchCancel);
-            }
-        };
     }
 
     $effect(() => {
@@ -313,7 +211,7 @@
             });
         } else {
             untrack(() => {
-                resetShiftedWindows();
+                resetLoadedLists();
             });
         }
     });
@@ -337,13 +235,6 @@
             onclick={(e) => e.stopPropagation()}
             onkeydown={(e) => {
                 if (e.key === 'Escape') closeModal();
-                else if (e.key === 'ArrowUp') {
-                    e.preventDefault();
-                    void shiftTransitWindow(-1).then(scrollListToTop);
-                } else if (e.key === 'ArrowDown') {
-                    e.preventDefault();
-                    void shiftTransitWindow(1).then(scrollListToTop);
-                }
             }}
             in:waapiSheetIn
             out:waapiSheetOut
@@ -380,7 +271,7 @@
                     {#if app.transitConfig.morningEnabled}
                         <button
                             type="button"
-                            onclick={() => { haptic('tick'); resetShiftedWindows(); app.transitModeManual = true; app.transitMode = 'morning'; }}
+                            onclick={() => { haptic('tick'); resetLoadedLists(); app.transitModeManual = true; app.transitMode = 'morning'; }}
                             class="seg-btn sm:flex-initial px-3.5 {app.transitMode === 'morning' ? 'is-active' : ''}"
                         >
                             Do školy
@@ -388,73 +279,33 @@
                     {/if}
                     <button
                         type="button"
-                        onclick={() => { haptic('tick'); resetShiftedWindows(); app.transitModeManual = true; app.transitMode = 'after_school'; }}
+                        onclick={() => { haptic('tick'); resetLoadedLists(); app.transitModeManual = true; app.transitMode = 'after_school'; }}
                         class="seg-btn sm:flex-initial px-3.5 {app.transitMode === 'after_school' ? 'is-active' : ''}"
                     >
                         Po škole
                     </button>
                     <button
                         type="button"
-                        onclick={() => { haptic('tick'); resetShiftedWindows(); app.transitModeManual = true; app.transitMode = 'now'; }}
+                        onclick={() => { haptic('tick'); resetLoadedLists(); app.transitModeManual = true; app.transitMode = 'now'; }}
                         class="seg-btn sm:flex-initial px-3.5 {app.transitMode === 'now' ? 'is-active' : ''}"
                     >
                         Teď
                     </button>
                 </div>
 
-                {#if activeWindowLabel}
-                    <div class="flex items-center gap-1.5 px-1">
-                        <span class="text-[11.5px] font-semibold {app.lightMode ? 'text-zinc-500' : 'text-white/50'}">
-                            {activeWindowLabel}
-                        </span>
-                        {#if windowOffset !== 0}
-                            <button
-                                type="button"
-                                onclick={() => { haptic('tick'); resetShiftedWindows(); }}
-                                class="text-[10.5px] font-bold px-1.5 py-0.5 rounded-md {app.lightMode ? 'bg-sky-500/12 text-sky-700 hover:bg-sky-500/20' : 'bg-sky-500/15 text-sky-300 hover:bg-sky-500/25'} transition-colors"
-                            >
-                                Zpět
-                            </button>
-                        {/if}
-                    </div>
+                {#if app.transitContextLabel}
+                    <span class="text-[11.5px] font-semibold px-1 {app.lightMode ? 'text-zinc-500' : 'text-white/50'}">
+                        {app.transitContextLabel}
+                    </span>
                 {/if}
             </div>
 
             <div
                 bind:this={listScrollEl}
-                data-no-swipe
-                use:verticalWindowSwipe
-                class="relative flex-auto min-h-0 overflow-y-auto overscroll-y-contain no-scrollbar pr-0.5 touch-pan-y"
+                onscroll={handleListScroll}
+                class="flex-auto min-h-0 overflow-y-auto no-scrollbar pr-0.5 space-y-2.5"
             >
-                {#if isPullingVertical && Math.abs(dragOffsetY) > 10}
-                    <div class="pointer-events-none absolute inset-x-0 {dragOffsetY > 0 ? 'top-1.5' : 'bottom-1.5'} flex justify-center z-20">
-                        <span class="px-3 py-1 rounded-full text-[11px] font-black shadow-sm {app.lightMode ? 'bg-sky-600 text-white' : 'bg-sky-500 text-white'}">
-                            {#if dragOffsetY > 0}
-                                {!canGoEarlier ? 'Nejdřívější spoje' : (dragOffsetY > 22 ? '↑ Uvolni pro dřívější' : '↓ Táhni pro dřívější')}
-                            {:else}
-                                {dragOffsetY < -22 ? '↓ Uvolni pro pozdější' : '↑ Táhni pro pozdější'}
-                            {/if}
-                        </span>
-                    </div>
-                {/if}
-                <div
-                    class="space-y-2.5 {isPullingVertical ? '' : 'transition-transform duration-200 ease-out'}"
-                    style="transform: translate3d(0, {dragOffsetY}px, 0);"
-                >
-                {#if !(isAnyLoading && (windowOffset !== 0 || visibleConnections.length === 0))}
-                    <button
-                        type="button"
-                        disabled={windowLoading || !canGoEarlier}
-                        onclick={() => void shiftTransitWindow(-1).then(scrollListToTop)}
-                        class="w-full py-1.5 px-3 rounded-xl text-[11.5px] font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-35 {app.lightMode
-                            ? 'bg-black/[0.04] hover:bg-black/[0.08] text-zinc-600'
-                            : 'bg-white/[0.05] hover:bg-white/[0.1] text-white/70'}"
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
-                        <span>{canGoEarlier ? 'Dřívější spoje' : 'Nejdřívější spoje'}</span>
-                    </button>
-                {/if}
-                {#if isAnyLoading && (windowOffset !== 0 || visibleConnections.length === 0)}
+                {#if isInitialLoading}
                     {#each Array(3) as _}
                         <div class="p-3.5 rounded-xl {app.lightMode ? 'bg-white ring-black/[0.07]' : 'bg-black/25 ring-white/[0.07]'} ring-1 ring-inset space-y-2.5">
                             <div class="flex justify-between items-center">
@@ -464,11 +315,26 @@
                             <div class="h-3 w-3/4 rounded-full skeleton border-0 opacity-60"></div>
                         </div>
                     {/each}
-                {:else if visibleConnections.length > 0}
-                    {#each visibleConnections as conn, i (`${conn.firstBoardTime || conn.startTime || ''}|${conn.endTime || ''}|${i}`)}
+                {:else if allConnections.length > 0}
+                    {#if canGoEarlier || loadingEarlier}
+                        <button
+                            type="button"
+                            disabled={loadingEarlier}
+                            onclick={() => void loadEarlierConnections()}
+                            class="w-full py-1.5 px-3 rounded-xl text-[11.5px] font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 {app.lightMode
+                                ? 'bg-black/[0.04] hover:bg-black/[0.08] text-zinc-600'
+                                : 'bg-white/[0.05] hover:bg-white/[0.1] text-white/70'}"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                            <span>{loadingEarlier ? 'Hledám předchozí...' : 'Předchozí spoje'}</span>
+                        </button>
+                    {/if}
+                    {#each allConnections as conn (`${getConnKey(conn)}`)}
+                        {@const connKey = getConnKey(conn)}
                         {@const transitLegs = (conn.legs || []).filter((l: any) => !l.isWalk)}
                         {@const allLegs = conn.legs || []}
-                        {@const isExpanded = expandedConnIndex === i}
+                        {@const isExpanded = expandedConnKey === connKey}
+                        {@const isNearest = connKey === nearestKey}
                         {@const countdown = getCountdownInfo(conn.firstBoardTime || conn.startTime, app.transitNowMs)}
                         <div class="rounded-xl {app.lightMode ? 'bg-white ring-black/[0.07] shadow-xs' : 'bg-black/25 ring-white/[0.07]'} ring-1 ring-inset overflow-hidden transition-colors {isExpanded ? (app.lightMode ? 'ring-sky-500/40' : 'ring-sky-400/35') : ''}">
                             <button
@@ -476,7 +342,7 @@
                                 aria-expanded={isExpanded}
                                 onclick={() => {
                                     haptic('tick');
-                                    expandedConnIndex = isExpanded ? null : i;
+                                    expandedConnKey = isExpanded ? null : connKey;
                                 }}
                                 class="w-full p-3.5 text-left space-y-2 transition-colors {app.lightMode ? 'hover:bg-black/[0.02]' : 'hover:bg-white/[0.02]'}"
                             >
@@ -488,6 +354,9 @@
                                         <span class="text-[11.5px] font-semibold {app.lightMode ? 'text-zinc-500' : 'text-white/50'}">
                                             {conn.durationMin} min{conn.transfers > 0 ? ` · ${conn.transfers} přest.` : ' · přímý'}
                                         </span>
+                                        {#if isNearest && !countdown.departed}
+                                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold {app.lightMode ? 'bg-sky-500/12 text-sky-700' : 'bg-sky-500/15 text-sky-300'}">Nejbližší</span>
+                                        {/if}
                                     </div>
                                     <div class="flex items-center gap-1.5 shrink-0">
                                         <span class="text-[12px] font-bold {countdown.departed ? (app.lightMode ? 'text-zinc-400' : 'text-white/40') : (app.lightMode ? 'text-emerald-600' : 'text-emerald-400')}">
@@ -599,34 +468,33 @@
                 {:else}
                     <div class="p-5 rounded-xl text-center {app.lightMode ? 'bg-white ring-black/[0.07]' : 'bg-black/25 ring-white/[0.07]'} ring-1 ring-inset">
                         <p class="text-[13px] font-semibold {app.lightMode ? 'text-zinc-500' : 'text-white/60'}">
-                            {(windowOffset === 0 ? app.transitError : windowError) || 'V zvoleném čase nebyly nalezeny žádné spoje.'}
+                            {app.transitError || 'V zvoleném čase nebyly nalezeny žádné spoje.'}
                         </p>
                     </div>
                 {/if}
-                {#if !(isAnyLoading && (windowOffset !== 0 || visibleConnections.length === 0))}
+                {#if allConnections.length > 0 && !noMoreLater}
                     <button
                         type="button"
-                        disabled={windowLoading}
-                        onclick={() => void shiftTransitWindow(1).then(scrollListToTop)}
-                        class="w-full py-1.5 px-3 rounded-xl text-[11.5px] font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-35 {app.lightMode
+                        disabled={loadingLater}
+                        onclick={() => void loadLaterConnections()}
+                        class="w-full py-2 px-3 rounded-xl text-[11.5px] font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 {app.lightMode
                             ? 'bg-black/[0.04] hover:bg-black/[0.08] text-zinc-600'
                             : 'bg-white/[0.05] hover:bg-white/[0.1] text-white/70'}"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-                        <span>Pozdější spoje</span>
+                        <span>{loadingLater ? 'Hledám další spoje...' : 'Další spoje'}</span>
                     </button>
                 {/if}
-                </div>
             </div>
 
             <div class="flex items-center justify-between gap-2 pt-2 border-t {app.lightMode ? 'border-black/5' : 'border-white/10'} shrink-0">
                 <div class="flex items-center gap-2">
                     <button
                         type="button"
-                        onclick={() => { haptic('tick'); resetShiftedWindows(); app.fetchTransitConnections(true); }}
+                        onclick={() => { haptic('tick'); resetLoadedLists(); app.fetchTransitConnections(true); }}
                         class="btn btn-secondary btn-sm"
                     >
-                        {isAnyLoading ? 'Hledám...' : 'Aktualizovat'}
+                        {app.transitLoading ? 'Hledám...' : 'Aktualizovat'}
                     </button>
                     <button
                         type="button"
