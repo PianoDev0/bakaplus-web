@@ -37,7 +37,9 @@
     );
 
     let nowMs = $state(Date.now());
-    let wrapperHeight = $state(0);
+    let slotHeight = $state(0);
+    let wrapperWidth = $state(0);
+    let winHeight = $state(0);
     const nowDate = $derived(new Date(nowMs));
     const nowMinutes = $derived(nowDate.getHours() * 60 + nowDate.getMinutes() + nowDate.getSeconds() / 60);
 
@@ -157,10 +159,19 @@
     const gridCols = $derived(showTimetableSkeleton ? skeletonColCount : timetableGrid.columns.length);
     const gridRows = $derived(showTimetableSkeleton ? 5 : timetableGrid.rows.length);
 
+    const isShortLandscape = $derived(winHeight > 0 && winHeight <= 540);
+    const daysRowCount = $derived(showTimetableSkeleton ? 5 : (app.displayDays?.length || 0));
+
     const colSizePx = $derived.by(() => {
         const rowsCount = showTimetableSkeleton ? 5 : (timetableGrid.rows.length || 5);
-        if (wrapperHeight > 120) {
-            return Math.max(54, Math.min(92, Math.floor((wrapperHeight - 34 - rowsCount * 6) / rowsCount)));
+        const availH = isShortLandscape ? 370 : (slotHeight > 120 ? slotHeight - 12 : 0);
+        if (availH > 120) {
+            const byHeight = Math.floor((availH - 34 - rowsCount * 6) / rowsCount);
+            const byWidth = !isShortLandscape && wrapperWidth >= 480 && gridCols > 0
+                ? Math.floor((wrapperWidth - Math.max(0, gridCols - 1) * 6) / gridCols)
+                : byHeight;
+            const fitCap = wrapperWidth >= 480 ? Math.min(132, Math.max(68, byWidth)) : 120;
+            return Math.max(48, Math.min(fitCap, byHeight));
         }
         return 62;
     });
@@ -369,6 +380,8 @@
     }
 </script>
 
+<svelte:window bind:innerHeight={winHeight} />
+
 <div class="dashboard-shell col-start-1 row-start-1 w-full h-full flex flex-col max-w-4xl mx-auto overflow-hidden z-10">
     <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.75rem);"></div>
 
@@ -551,31 +564,35 @@
                 </div>
             {/if}
 
-            <div class="timetable-card flex-1 min-w-0 min-h-0 overflow-hidden {app.lightMode ? 'bg-white ring-slate-200/90 shadow-[0_4px_16px_rgba(15,23,42,0.04)]' : 'bg-zinc-900/40 ring-white/20 shadow-sm'} rounded-xl ring-1 ring-inset flex relative p-1.5 gap-1.5">
+            <div bind:clientHeight={slotHeight} class="flex-1 min-w-0 min-h-0 flex flex-col">
+            <div
+                style={hasGrid ? `--tt-col: ${colSizePx}px;` : undefined}
+                class="timetable-card {hasGrid && !isShortLandscape ? 'h-fit max-h-full' : 'flex-1'} min-w-0 min-h-0 overflow-hidden {app.lightMode ? 'bg-white ring-slate-200/90 shadow-[0_4px_16px_rgba(15,23,42,0.04)]' : 'bg-zinc-900/40 ring-white/20 shadow-sm'} rounded-xl ring-1 ring-inset flex relative p-1.5 gap-1.5"
+            >
 
-                <div class="timetable-days-col w-10 shrink-0 flex flex-col gap-1.5 h-full z-10">
+                <div
+                    class="timetable-days-col w-10 shrink-0 {daysRowCount > 0 && hasGrid ? 'grid gap-1.5' : 'flex flex-col gap-1.5 h-full'} z-10"
+                    style={daysRowCount > 0 && hasGrid ? `grid-template-rows: 34px repeat(${daysRowCount}, var(--tt-col));` : undefined}
+                >
                     {#if showTimetableSkeleton}
                         <div class="h-[34px] shrink-0 rounded-lg {app.lightMode ? 'bg-slate-100/70 border border-slate-200/70' : 'bg-white/[0.03] border border-white/[0.07]'} flex items-center justify-center">
                             <div class="w-4 h-2 rounded-full skeleton border-0 opacity-50"></div>
                         </div>
-                        <div class="w-full flex-1 min-h-0 flex flex-col gap-1.5">
                         {#each ['Po', 'Út', 'St', 'Čt', 'Pá'] as dayName}
-                            <div class="w-full flex-1 min-h-0 flex flex-col items-center justify-center rounded-xl {app.lightMode ? 'bg-slate-100/90 text-slate-600 border border-slate-200/80' : 'bg-black/20 text-white/60 border border-white/10'}">
+                            <div class="w-full h-full min-h-0 flex flex-col items-center justify-center rounded-xl {app.lightMode ? 'bg-slate-100/90 text-slate-600 border border-slate-200/80' : 'bg-black/20 text-white/60 border border-white/10'}">
                                 <h3 class="text-[clamp(11px,3vw,13px)] font-bold tracking-tight">{dayName}</h3>
                                 {#if app.timetableType !== 'permanent'}
                                 <div class="w-4 h-2 rounded-full skeleton border-0 mt-0.5 opacity-50"></div>
                                 {/if}
                             </div>
                         {/each}
-                        </div>
                     {:else if app.displayDays && app.displayDays.length > 0}
                         <div class="h-[34px] shrink-0 rounded-lg {app.lightMode ? 'bg-slate-100/70 text-slate-400 border border-slate-200/70' : 'bg-white/[0.03] text-white/35 border border-white/[0.07]'} flex items-center justify-center">
                             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
                         </div>
-                        <div class="w-full flex-1 min-h-0 flex flex-col gap-1.5">
                         {#each app.displayDays as day}
                             {@const isToday = !!day.date && app.isSameDay(day.date, nowDate)}
-                            <div class="w-full flex-1 min-h-0 flex flex-col items-center justify-center rounded-xl relative {isToday ? (app.lightMode ? 'bg-blue-50 text-blue-600 border-2 border-blue-500/35' : 'bg-blue-500/18 text-blue-400 border-2 border-blue-500/40') : (app.lightMode ? 'bg-slate-100/90 text-slate-700 border border-slate-200/80' : 'bg-black/20 text-white/60 border border-white/10')}">
+                            <div class="w-full h-full min-h-0 flex flex-col items-center justify-center rounded-xl relative {isToday ? (app.lightMode ? 'bg-blue-50 text-blue-600 border-2 border-blue-500/35' : 'bg-blue-500/18 text-blue-400 border-2 border-blue-500/40') : (app.lightMode ? 'bg-slate-100/90 text-slate-700 border border-slate-200/80' : 'bg-black/20 text-white/60 border border-white/10')}">
                                 {#if isToday}
                                     <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
                                 {/if}
@@ -585,7 +602,6 @@
                                 {/if}
                             </div>
                         {/each}
-                        </div>
                     {:else}
                         <div class="flex-1 w-full rounded-xl"></div>
                     {/if}
@@ -593,7 +609,7 @@
 
                 <div
                     id="timetable-wrapper"
-                    bind:clientHeight={wrapperHeight}
+                    bind:clientWidth={wrapperWidth}
                     onwheel={(e) => {
                         const el = e.currentTarget;
                         const card = el.parentElement;
@@ -603,13 +619,13 @@
                             e.preventDefault();
                         }
                     }}
-                    class="timetable-scroll-wrap flex-1 h-full overflow-x-auto overflow-y-hidden no-scrollbar relative rounded-xl -mr-1.5 pr-1.5"
+                    class="timetable-scroll-wrap flex-1 {hasGrid && !isShortLandscape ? '' : 'h-full'} overflow-x-auto overflow-y-hidden no-scrollbar relative rounded-xl -mr-1.5 pr-1.5"
                 >
                     <div
                         id="timetable-capture-area"
-                        class="relative h-full w-max min-w-full {hasGrid ? 'grid gap-1.5' : 'flex flex-col gap-1.5'} {showTimetableSkeleton ? 'skeleton-group' : ''}"
+                        class="relative w-max min-w-full {hasGrid ? 'grid gap-1.5' : 'flex flex-col gap-1.5 h-full'} {showTimetableSkeleton ? 'skeleton-group' : ''}"
                         style={hasGrid
-                            ? `--tt-col: ${colSizePx}px; grid-template-columns: repeat(${gridCols}, var(--tt-col)); grid-template-rows: 34px repeat(${gridRows}, minmax(0, 1fr));`
+                            ? `grid-template-columns: repeat(${gridCols}, var(--tt-col)); grid-template-rows: 34px repeat(${gridRows}, var(--tt-col));`
                             : undefined}
                     >
                         {#if showTimetableSkeleton}
@@ -770,6 +786,7 @@
                         {/if}
                     </div>
                 </div>
+            </div>
             </div>
         </div>
 
