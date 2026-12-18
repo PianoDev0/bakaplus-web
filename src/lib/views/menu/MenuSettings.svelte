@@ -204,6 +204,22 @@
         `w-full ${app.lightMode ? 'bg-white border-slate-200 text-zinc-900' : 'bg-black/35 border-white/10 text-white'} border rounded-lg px-3 py-2 text-xs font-bold outline-none focus:border-blue-500`
     );
 
+    function notifyToggle(on: boolean, onMsg: string, offMsg: string) {
+        app.addToast(on ? onMsg : offMsg, on ? 'success' : 'info');
+    }
+
+    const autoLoginStatusDesc = $derived.by(() => {
+        if (!app.canUseAutoLogin()) {
+            return 'Pro automatické přihlášení je třeba zvolit primární účet';
+        }
+        if (app.autoLoginEnabled) {
+            const target = (app.centralAccounts || []).find((a) => a.userId === app.primaryCentralUserId) || app.centralAccounts?.[0];
+            const uname = target?.username || app.centralUser?.username || '';
+            return uname ? `Aktivní pro účet @${uname}` : 'Při spuštění rovnou přihlásit účet';
+        }
+        return 'Při spuštění aplikace se zobrazí výběr účtu';
+    });
+
     const widgetRows = [
         {
             icon: 'M4 9h4v11H4V9zm12 4h4v7h-4v-7zm-6-9h4v16h-4V4z',
@@ -211,7 +227,12 @@
             desc: 'Dlaždice celkového průměru známek',
             label: 'Přepnout widget průměru',
             get: () => app.dashboardWidgets.average,
-            toggle: () => { haptic('tick'); app.setDashboardWidget('average', !app.dashboardWidgets.average); }
+            toggle: () => {
+                haptic('tick');
+                const next = !app.dashboardWidgets.average;
+                app.setDashboardWidget('average', next);
+                notifyToggle(next, 'Widget Průměr zobrazen', 'Widget Průměr skryt');
+            }
         },
         {
             icon: 'M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-2 14-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z',
@@ -219,7 +240,12 @@
             desc: 'Dlaždice s počtem nesplněných úkolů',
             label: 'Přepnout widget úkolů',
             get: () => app.dashboardWidgets.homeworks,
-            toggle: () => { haptic('tick'); app.setDashboardWidget('homeworks', !app.dashboardWidgets.homeworks); }
+            toggle: () => {
+                haptic('tick');
+                const next = !app.dashboardWidgets.homeworks;
+                app.setDashboardWidget('homeworks', next);
+                notifyToggle(next, 'Widget Úkoly zobrazen', 'Widget Úkoly skryt');
+            }
         }
     ];
 
@@ -230,7 +256,12 @@
             desc: 'Přepínání mezi aktuálním týdnem a stálým rozvrhem',
             label: 'Přepnout tlačítko Stálý rozvrh',
             get: () => app.dashboardWidgets.permanentTimetableBtn,
-            toggle: () => { haptic('tick'); app.setDashboardWidget('permanentTimetableBtn', !app.dashboardWidgets.permanentTimetableBtn); }
+            toggle: () => {
+                haptic('tick');
+                const next = !app.dashboardWidgets.permanentTimetableBtn;
+                app.setDashboardWidget('permanentTimetableBtn', next);
+                notifyToggle(next, 'Tlačítko Stálý rozvrh zobrazeno', 'Tlačítko Stálý rozvrh skryto');
+            }
         },
         {
             icon: 'M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z',
@@ -238,7 +269,12 @@
             desc: 'Export rozvrhu jako obrázek přímo z Přehledu',
             label: 'Přepnout tlačítko Stáhnout rozvrh',
             get: () => app.dashboardWidgets.downloadTimetableBtn,
-            toggle: () => { haptic('tick'); app.setDashboardWidget('downloadTimetableBtn', !app.dashboardWidgets.downloadTimetableBtn); }
+            toggle: () => {
+                haptic('tick');
+                const next = !app.dashboardWidgets.downloadTimetableBtn;
+                app.setDashboardWidget('downloadTimetableBtn', next);
+                notifyToggle(next, 'Tlačítko Stáhnout rozvrh zobrazeno', 'Tlačítko Stáhnout rozvrh skryto');
+            }
         },
         {
             icon: 'M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z',
@@ -255,19 +291,31 @@
             icon: 'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
             title: 'Nové známky',
             get: () => app.notifMarks,
-            toggle: () => { app.notifMarks = !app.notifMarks; app.saveCurrentAccountNotificationPrefs(); }
+            toggle: () => {
+                app.notifMarks = !app.notifMarks;
+                app.saveCurrentAccountNotificationPrefs();
+                notifyToggle(app.notifMarks, 'Upozornění na nové známky zapnuta', 'Upozornění na nové známky vypnuta');
+            }
         },
         {
             icon: 'M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
             title: 'Domácí úkoly',
             get: () => app.notifTasks,
-            toggle: () => { app.notifTasks = !app.notifTasks; app.saveCurrentAccountNotificationPrefs(); }
+            toggle: () => {
+                app.notifTasks = !app.notifTasks;
+                app.saveCurrentAccountNotificationPrefs();
+                notifyToggle(app.notifTasks, 'Upozornění na úkoly zapnuta', 'Upozornění na úkoly vypnuta');
+            }
         },
         {
             icon: 'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z',
             title: 'Zprávy v Komens',
             get: () => app.notifMessages,
-            toggle: () => { app.notifMessages = !app.notifMessages; app.saveCurrentAccountNotificationPrefs(); }
+            toggle: () => {
+                app.notifMessages = !app.notifMessages;
+                app.saveCurrentAccountNotificationPrefs();
+                notifyToggle(app.notifMessages, 'Upozornění na zprávy Komens zapnuta', 'Upozornění na zprávy Komens vypnuta');
+            }
         }
     ];
 </script>
@@ -438,7 +486,11 @@
                 'Světlý režim',
                 'Světlé barvy aplikace',
                 app.lightMode,
-                () => { app.lightMode = !app.lightMode; app.saveSettings(); },
+                () => {
+                    app.lightMode = !app.lightMode;
+                    app.saveSettings();
+                    notifyToggle(app.lightMode, 'Světlý režim zapnut', 'Tmavý režim zapnut');
+                },
                 'Přepnout světlý režim'
             )}
             {#if !app.lightMode}
@@ -447,7 +499,11 @@
                     'AMOLED režim',
                     'Čistě černý režim',
                     app.amoledMode,
-                    () => { app.amoledMode = !app.amoledMode; app.saveSettings(); },
+                    () => {
+                        app.amoledMode = !app.amoledMode;
+                        app.saveSettings();
+                        notifyToggle(app.amoledMode, 'AMOLED režim zapnut', 'AMOLED režim vypnut');
+                    },
                     'Přepnout AMOLED režim'
                 )}
             {/if}
@@ -456,7 +512,11 @@
                 'Barevné známky',
                 'Zvýrazní známky barvou podle hodnoty',
                 app.colorMarks,
-                () => { app.colorMarks = !app.colorMarks; app.saveSettings(); },
+                () => {
+                    app.colorMarks = !app.colorMarks;
+                    app.saveSettings();
+                    notifyToggle(app.colorMarks, 'Barevné známky zapnuty', 'Barevné známky vypnuty');
+                },
                 'Přepnout barevné známky'
             )}
             {@render toggleRow(
@@ -477,7 +537,7 @@
                 </div>
                 <div class="seg-group">
                     {#each [['dashboard', 'Přehled'], ['marks', 'Známky'], ['homeworks', 'Úkoly']] as [id, label]}
-                        <button onclick={() => { app.defaultTab = id; app.saveSettings(); }} class="seg-btn {app.defaultTab === id ? 'is-active' : ''}">{label}</button>
+                        <button onclick={() => { app.defaultTab = id; app.saveSettings(); app.addToast(`Výchozí obrazovka: ${label}`, 'info'); }} class="seg-btn {app.defaultTab === id ? 'is-active' : ''}">{label}</button>
                     {/each}
                 </div>
             </div>
@@ -486,7 +546,14 @@
                 'Nejnovější známky první',
                 'Výchozí rozložení pro známky',
                 app.defaultMarksView === 'recent',
-                () => { app.defaultMarksView = app.defaultMarksView === 'recent' ? 'subjects' : 'recent'; app.saveSettings(); },
+                () => {
+                    app.defaultMarksView = app.defaultMarksView === 'recent' ? 'subjects' : 'recent';
+                    app.saveSettings();
+                    app.addToast(
+                        app.defaultMarksView === 'recent' ? 'Výchozí pohled: Nejnovější známky' : 'Výchozí pohled: Předměty',
+                        'info'
+                    );
+                },
                 'Přepnout výchozí pohled známek'
             )}
         </div>
@@ -529,8 +596,11 @@
                                         app.addToast('Vyber zastávky v sekci Spoje', 'info');
                                         app.switchTab('menu', 'transit');
                                     } else {
+                                        app.addToast('Widget Spoje zobrazen', 'success');
                                         void app.fetchTransitConnections(true);
                                     }
+                                } else {
+                                    app.addToast('Widget Spoje skryt', 'info');
                                 }
                             }}
                             class="toggle-switch {app.transitConfig.enabled ? 'is-on' : ''}"
@@ -553,7 +623,11 @@
                 'Bodové známky v průměru',
                 'Zahrnout testy v % do celkového průměru',
                 app.includePointMarks,
-                () => { app.includePointMarks = !app.includePointMarks; app.saveSettings(); }
+                () => {
+                    app.includePointMarks = !app.includePointMarks;
+                    app.saveSettings();
+                    notifyToggle(app.includePointMarks, 'Bodové známky zahrnuty v průměru', 'Bodové známky vyřazeny z průměru');
+                }
             )}
             <div class="p-3.5 sm:p-4 flex justify-between items-center gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
@@ -563,7 +637,7 @@
                         <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Váha nově přidané simulované známky</p>
                     </div>
                 </div>
-                <input type="number" min="1" max="100" bind:value={app.defaultSimWeight} onchange={() => app.saveSettings()} class="w-16 bg-black/30 p-2.5 rounded-lg text-center font-black text-white outline-none ring-1 ring-inset ring-white/10 appearance-none" />
+                <input type="number" min="1" max="100" bind:value={app.defaultSimWeight} onchange={() => { app.saveSettings(); app.addToast(`Výchozí váha simulátoru: ${app.defaultSimWeight}`, 'info'); }} class="w-16 bg-black/30 p-2.5 rounded-lg text-center font-black text-white outline-none ring-1 ring-inset ring-white/10 appearance-none" />
             </div>
         </div>
     </div>
@@ -576,14 +650,31 @@
                 'Skrýt jméno uživatele',
                 'Rozmaže jméno v hlavičce proti nechtěným pohledům',
                 app.blurName,
-                () => { app.blurName = !app.blurName; app.isNameBlurred = app.blurName; app.saveSettings(); }
+                () => {
+                    app.blurName = !app.blurName;
+                    app.isNameBlurred = app.blurName;
+                    app.saveSettings();
+                    notifyToggle(app.blurName, 'Skrytí jména zapnuto', 'Skrytí jména vypnuto');
+                }
             )}
             {@render toggleRow(
                 'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z',
                 'Rozostření známek',
                 'Skryje hodnotu známek dokud na ni nekliknete',
                 app.privacyBlur,
-                () => { app.privacyBlur = !app.privacyBlur; app.isPrivacyBlurred = app.privacyBlur; app.saveSettings(); }
+                () => {
+                    app.privacyBlur = !app.privacyBlur;
+                    app.isPrivacyBlurred = app.privacyBlur;
+                    app.saveSettings();
+                    notifyToggle(app.privacyBlur, 'Rozostření známek zapnuto', 'Rozostření známek vypnuto');
+                }
+            )}
+            {@render toggleRow(
+                'M11 7L9.6 8.4l2.6 2.6H2v2h10.2l-2.6 2.6L11 17l5-5-5-5zm9 12h-8v2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-8v2h8v14z',
+                'Automatické přihlašování',
+                autoLoginStatusDesc,
+                app.autoLoginEnabled && app.canUseAutoLogin(),
+                () => app.toggleAutoLogin()
             )}
             {#if app.isBiometricSupported}
                 {@render toggleRow(
@@ -643,6 +734,7 @@
                                     }
                                     app.saveCurrentAccountNotificationPrefs();
                                     if (app.notifNextLesson) app.checkNextLessonNotification();
+                                    notifyToggle(app.notifNextLesson, 'Oznámení o další hodině zapnuto', 'Oznámení o další hodině vypnuto');
                                 }}
                                 class="toggle-switch {app.notifNextLesson ? 'is-on' : ''}"
                             ><div class="toggle-thumb"></div></button>
@@ -658,6 +750,7 @@
                                                 app.notifNextLessonMinutes = mins;
                                                 app.saveCurrentAccountNotificationPrefs();
                                                 app.checkNextLessonNotification();
+                                                app.addToast(`Předstih upozornění: ${mins} min`, 'info');
                                             }}
                                             class="btn btn-xs {app.notifNextLessonMinutes === mins ? 'btn-primary' : 'btn-secondary'}"
                                         >{mins} min</button>
@@ -673,6 +766,7 @@
                                                 app.notifNextLessonMinutes = app.normalizeNextLessonMinutes(app.notifNextLessonMinutes);
                                                 app.saveCurrentAccountNotificationPrefs();
                                                 app.checkNextLessonNotification();
+                                                app.addToast(`Předstih upozornění: ${app.notifNextLessonMinutes} min`, 'info');
                                             }}
                                             class="w-12 {app.lightMode ? 'bg-slate-100 text-slate-900 ring-slate-300/80' : 'bg-black/30 text-white ring-white/10'} px-1.5 py-1 rounded-lg text-center font-black text-[12px] outline-none ring-1 ring-inset appearance-none"
                                         />
@@ -690,14 +784,18 @@
                                 <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Upozornit pouze na známky s touto nebo vyšší váhou</p>
                             </div>
                         </div>
-                        <input type="number" min="1" max="100" bind:value={app.notifWeightThreshold} onchange={() => app.saveCurrentAccountNotificationPrefs()} class="w-16 bg-black/30 p-2.5 rounded-lg text-center font-black text-white outline-none ring-1 ring-inset ring-white/10 appearance-none" />
+                        <input type="number" min="1" max="100" bind:value={app.notifWeightThreshold} onchange={() => { app.saveCurrentAccountNotificationPrefs(); app.addToast(`Minimální váha oznámení: ${app.notifWeightThreshold}`, 'info'); }} class="w-16 bg-black/30 p-2.5 rounded-lg text-center font-black text-white outline-none ring-1 ring-inset ring-white/10 appearance-none" />
                     </div>
                     {@render toggleRow(
                         'M12.34 2.02C6.59 1.82 2 6.42 2 12c0 5.52 4.48 10 10 10 3.71 0 6.93-2.02 8.66-5.02-7.51-.25-12.09-8.43-8.32-14.96z',
                         'Noční klid',
                         'Ztišit upozornění mezi 22:00 a 06:00',
                         app.notifQuietHours,
-                        () => { app.notifQuietHours = !app.notifQuietHours; app.saveCurrentAccountNotificationPrefs(); }
+                        () => {
+                            app.notifQuietHours = !app.notifQuietHours;
+                            app.saveCurrentAccountNotificationPrefs();
+                            notifyToggle(app.notifQuietHours, 'Noční klid zapnut (22:00–06:00)', 'Noční klid vypnut');
+                        }
                     )}
                 </div>
             </div>
@@ -820,7 +918,7 @@
                                 { id: 'menu', label: 'Jen v Menu' },
                                 { id: 'hidden', label: 'Skryto' }
                             ] as opt (opt.id)}
-                                <button type="button" onclick={() => { haptic('tick'); app.setChatPlacement(opt.id as any, { silent: true }); }} class="seg-btn {app.chatPlacement === opt.id ? 'is-active' : ''}">
+                                <button type="button" onclick={() => { haptic('tick'); app.setChatPlacement(opt.id as any); }} class="seg-btn {app.chatPlacement === opt.id ? 'is-active' : ''}">
                                     {opt.label}
                                 </button>
                             {/each}
@@ -852,7 +950,7 @@
         </div>
 
         <div>
-            <h2 class="text-[11px] font-black uppercase tracking-wider text-red-500 px-1 mb-2.5">Právo na výmaz (GDPR)</h2>
+            <h2 class="text-[11px] font-black uppercase tracking-wider text-red-500 px-1 mb-2.5">Kontrola nad daty</h2>
             <div class="bg-red-500/[0.06] rounded-xl ring-1 ring-inset ring-red-500/20 p-4 sm:p-5 space-y-3">
                 {#if !showDeleteConfirm}
                     <div class="space-y-1">

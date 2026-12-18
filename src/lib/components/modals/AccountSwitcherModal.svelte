@@ -57,8 +57,8 @@
             token: app.getSessionToken(),
             linkedSchool: app.linkedSchool
         }] : [])}
-    <div role="presentation" class="{MODAL_BACKDROP_CLASS} z-[9000]" onclick={() => app.showAccountSwitcher = false} in:waapiFade out:waapiFadeOut>
-        <div use:swipeToDismiss={() => app.showAccountSwitcher = false} role="presentation" class="w-full max-w-md md:max-w-xl lg:max-w-2xl {modalSheetClass(app.lightMode, app.amoledMode)} p-5 sm:p-6 pb-[calc(var(--sab)+1.25rem)] sm:pb-6 flex flex-col gap-3.5 text-left rounded-t-[28px] sm:rounded-[28px] transform-gpu" onclick={e => e.stopPropagation()} in:waapiSheetIn out:waapiSheetOut>
+    <div role="presentation" class="{MODAL_BACKDROP_CLASS} z-[9000]" onclick={() => app.closeAccountSwitcher()} in:waapiFade out:waapiFadeOut>
+        <div use:swipeToDismiss={() => app.closeAccountSwitcher()} role="presentation" class="w-full max-w-md md:max-w-xl lg:max-w-2xl {modalSheetClass(app.lightMode, app.amoledMode)} p-5 sm:p-6 pb-[calc(var(--sab)+1.25rem)] sm:pb-6 flex flex-col gap-3.5 text-left rounded-t-[28px] sm:rounded-[28px] transform-gpu" onclick={e => e.stopPropagation()} in:waapiSheetIn out:waapiSheetOut>
             <div class="{modalHandleClass(app.lightMode)} -mt-1 mb-0.5"></div>
 
             <div class="flex justify-between items-center pb-2.5 border-b {app.lightMode ? 'border-black/[0.06]' : 'border-white/[0.06]'}">
@@ -83,7 +83,7 @@
                     >
                         Odhlásit se
                     </button>
-                    <button aria-label="Zavřít" onclick={() => app.showAccountSwitcher = false} class="btn btn-secondary btn-icon">
+                    <button aria-label="Zavřít" onclick={() => app.closeAccountSwitcher()} class="btn btn-secondary btn-icon">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                     </button>
                 </div>
@@ -108,6 +108,26 @@
                     </button>
                 </div>
             {:else}
+            {@const hasPrimary = Boolean(app.primaryCentralUserId && centralList.some((a) => a.userId === app.primaryCentralUserId))}
+            {#if centralList.length > 1 && !hasPrimary}
+                <div class="rounded-xl p-3 ring-1 ring-inset flex items-center justify-between gap-2.5 {app.lightMode ? 'bg-zinc-900/[0.04] ring-zinc-900/10 text-zinc-800' : 'bg-white/[0.05] ring-white/12 text-white/90'}">
+                    <div class="min-w-0 space-y-0.5">
+                        <div class="text-[12px] font-black">Vyber primární účet</div>
+                        <p class="text-[11px] font-medium leading-snug {app.lightMode ? 'text-zinc-600' : 'text-white/60'}">
+                            Pro automatické přihlášení je třeba zvolit primární účet.
+                        </p>
+                    </div>
+                    {#if app.centralUser?.id}
+                        <button
+                            type="button"
+                            onclick={() => app.setPrimaryCentralAccount(app.centralUser!.id)}
+                            class="btn btn-xs btn-secondary shrink-0"
+                        >
+                            Aktivní
+                        </button>
+                    {/if}
+                </div>
+            {/if}
             <div class="space-y-2 max-h-[38vh] overflow-y-auto no-scrollbar smooth-scroll overscroll-contain p-0.5">
                 {#each centralList as cAcc (cAcc.userId)}
                     {@const isActive = cAcc.userId === app.centralUser?.id}
@@ -163,15 +183,16 @@
                                 {#if isPrimary}
                                     {#if centralList.length > 1}
                                         <button
+                                            type="button"
                                             aria-label="Zrušit primární účet"
                                             onclick={(e) => { e.stopPropagation(); app.unsetPrimaryCentralAccount(e); }}
-                                            class="text-[11px] font-black {app.lightMode ? 'text-amber-700 bg-amber-500/15 ring-amber-500/30' : 'text-amber-400 bg-amber-500/10 ring-amber-500/25'} ring-1 ring-inset px-2.5 py-1 rounded-lg transition-transform active:scale-95 flex items-center gap-1"
+                                            class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg ring-1 ring-inset transition-transform active:scale-95 {app.lightMode ? 'bg-zinc-900/[0.06] text-zinc-700 ring-zinc-900/12 hover:bg-zinc-900/[0.1]' : 'bg-white/[0.08] text-white/80 ring-white/15 hover:bg-white/[0.12]'}"
                                         >
-                                            <span>★ Primární</span>
-                                            <span class="opacity-40 ml-0.5">✕</span>
+                                            <span>Primární</span>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" class="opacity-50"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                                         </button>
                                     {:else}
-                                        <span class="text-[11px] font-black {app.lightMode ? 'text-amber-700 bg-amber-500/15 ring-amber-500/30' : 'text-amber-400/90 bg-amber-500/10 ring-amber-500/20'} ring-1 ring-inset px-2.5 py-1 rounded-lg cursor-default">★ Primární</span>
+                                        <span class="inline-flex items-center text-[11px] font-bold px-2.5 py-1 rounded-lg ring-1 ring-inset cursor-default {app.lightMode ? 'bg-zinc-900/[0.05] text-zinc-600 ring-zinc-900/10' : 'bg-white/[0.06] text-white/65 ring-white/12'}">Primární</span>
                                     {/if}
                                 {:else}
                                     <button

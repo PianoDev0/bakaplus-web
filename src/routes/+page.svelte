@@ -23,6 +23,20 @@
     let initialAmoledMode = true;
     let hasStoredToken = false;
 
+    function isAutoLoginReady(): boolean {
+        if (typeof window === 'undefined') return false;
+        if (localStorage.getItem('autoLoginEnabled') === 'false') return false;
+        try {
+            const raw = JSON.parse(localStorage.getItem('studentPlusAccounts') || '[]');
+            const list = Array.isArray(raw) ? raw.filter((a: any) => a && a.userId && a.token) : [];
+            if (list.length > 1) {
+                const primaryId = localStorage.getItem('primaryCentralUserId') || '';
+                return Boolean(primaryId && list.some((a: any) => a.userId === primaryId));
+            }
+        } catch {}
+        return true;
+    }
+
     if (typeof window !== 'undefined') {
         try {
             const savedLight = localStorage.getItem('lightMode');
@@ -39,7 +53,13 @@
             document.body.classList.toggle('light-mode', initialLightMode);
             document.body.classList.toggle('amoled-mode', !initialLightMode && isAmoled);
             document.body.classList.toggle('ips-mode', !initialLightMode && !isAmoled);
-            hasStoredToken = Boolean(localStorage.getItem('studentPlusToken') || sessionStorage.getItem('studentPlusGuestToken'));
+            const autoLoginAllowed = isAutoLoginReady();
+            const isSessionActive = sessionStorage.getItem('studentPlusSessionActive') === '1';
+            const wasLoggedOut = sessionStorage.getItem('studentPlusLoggedOut') === '1';
+            hasStoredToken = Boolean(
+                sessionStorage.getItem('studentPlusGuestToken') ||
+                (!wasLoggedOut && (isSessionActive || autoLoginAllowed) && localStorage.getItem('studentPlusToken'))
+            );
         } catch (e) {}
     }
 
@@ -239,8 +259,10 @@
         nextPath = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '';
 
         const wasLoggedOut = sessionStorage.getItem('studentPlusLoggedOut') === '1';
-        const existingToken = !addCentralMode && !wasLoggedOut
-            ? (app.getSessionToken() || sessionStorage.getItem('studentPlusGuestToken') || localStorage.getItem('studentPlusToken'))
+        const isSessionActive = sessionStorage.getItem('studentPlusSessionActive') === '1';
+        const autoLoginAllowed = isAutoLoginReady();
+        const existingToken = !addCentralMode && !wasLoggedOut && (isSessionActive || autoLoginAllowed || Boolean(sessionStorage.getItem('studentPlusGuestToken')))
+            ? (app.getSessionToken() || sessionStorage.getItem('studentPlusGuestToken') || (isSessionActive || autoLoginAllowed ? localStorage.getItem('studentPlusToken') : null))
             : null;
         if (existingToken) {
             if (sessionStorage.getItem('studentPlusSessionActive') === '1') {
@@ -646,6 +668,7 @@
                 }
                 dismissLegacyMigration();
                 app.applyCentralPayload(data, data.sessionToken);
+                if (addCentralMode) app.promptPrimaryAfterAccountAdd();
                 goto(resolvePostAuthTarget(), { replaceState: true });
             } catch {
                 error = 'Server neodpovídá, zkontrolujte připojení.';
@@ -687,6 +710,7 @@
                 if (!nextPath) {
                     app.addToast('Vítej v Student+! Připoj si první služby.', 'success');
                 }
+                if (addCentralMode) app.promptPrimaryAfterAccountAdd();
                 goto(resolvePostAuthTarget(), { replaceState: true });
             } catch {
                 error = 'Server neodpovídá, zkontrolujte připojení.';
@@ -748,7 +772,12 @@
                                     {(cAcc.displayName || cAcc.username || '?').charAt(0).toUpperCase()}
                                 </div>
                                 <div class="min-w-0">
-                                    <div class="text-[13.5px] font-black truncate">{cAcc.displayName || cAcc.username}</div>
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <span class="text-[13.5px] font-black truncate">{cAcc.displayName || cAcc.username}</span>
+                                        {#if app.primaryCentralUserId === cAcc.userId}
+                                            <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded ring-1 ring-inset shrink-0 {lightMode ? 'bg-zinc-900/[0.06] text-zinc-700 ring-zinc-900/12' : 'bg-white/[0.08] text-white/75 ring-white/15'}">Primární</span>
+                                        {/if}
+                                    </div>
                                     <div class="text-[11px] font-semibold {lightMode ? 'text-zinc-500' : 'text-white/45'} truncate">
                                         @{cAcc.username}{cAcc.linkedSchool ? ` · ${cAcc.linkedSchool.provider === 'edupage' ? 'EduPage' : 'Bakaláři'}` : ''}
                                     </div>

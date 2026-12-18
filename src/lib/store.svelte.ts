@@ -252,6 +252,7 @@ export class AppStore {
         lastUsedAt?: number;
     }>>([]);
     primaryCentralUserId = $state<string>('');
+    pendingAutoLoginEnable = $state<boolean>(false);
     activeAccountId = $state<string>('');
     isGuest = $state<boolean>(false);
     linkedSchool = $derived(this.storedAccounts[0] || null);
@@ -956,7 +957,13 @@ export class AppStore {
         getSessionToken(): string {
             if (this.sessionToken) return this.sessionToken;
             if (typeof window === 'undefined') return '';
-            return sessionStorage.getItem('studentPlusGuestToken') || localStorage.getItem('studentPlusToken') || '';
+            const guestTok = sessionStorage.getItem('studentPlusGuestToken');
+            if (guestTok) return guestTok;
+            if (sessionStorage.getItem('studentPlusLoggedOut') === '1') return '';
+            if (sessionStorage.getItem('studentPlusSessionActive') === '1') {
+                return localStorage.getItem('studentPlusToken') || '';
+            }
+            return '';
         }
 
         getCurrentAccountId(): string {
@@ -1001,7 +1008,6 @@ export class AppStore {
             return {
                 lightMode: this.lightMode,
                 amoledMode: this.amoledMode,
-                autoLoginEnabled: this.autoLoginEnabled,
                 defaultTab: this.defaultTab,
                 colorMarks: this.colorMarks,
                 defaultMarksView: this.defaultMarksView,
@@ -1027,7 +1033,9 @@ export class AppStore {
         resetUserSettingsToDefaults() {
             this.lightMode = false;
             this.amoledMode = true;
-            this.autoLoginEnabled = true;
+            this.autoLoginEnabled = typeof window !== 'undefined'
+                ? localStorage.getItem('autoLoginEnabled') !== 'false' && this.canUseAutoLogin()
+                : true;
             this.defaultTab = 'dashboard';
             this.colorMarks = false;
             this.hapticsEnabled = true;
@@ -1051,7 +1059,11 @@ export class AppStore {
             localStorage.setItem('lightMode', this.lightMode.toString());
             localStorage.setItem('amoledMode', this.amoledMode.toString());
             localStorage.setItem('hapticsEnabled', this.hapticsEnabled.toString());
+            localStorage.setItem('autoLoginEnabled', this.autoLoginEnabled.toString());
             if (!userId || this.isGuest) return;
+            if (this.centralUser?.id === userId) {
+                (window as any).AndroidApp?.setLoggedIn?.(Boolean(this.sessionToken) && this.autoLoginEnabled && this.canUseAutoLogin());
+            }
             try {
                 const settingsKey = this.getSettingsStorageKey(userId);
                 if (settingsKey) {
@@ -1090,7 +1102,6 @@ export class AppStore {
                     };
                     readBool('lightMode');
                     readBool('amoledMode');
-                    readBool('autoLoginEnabled');
                     readBool('colorMarks');
                     readBool('hapticsEnabled');
                     readBool('biometricLock');
@@ -1137,7 +1148,6 @@ export class AppStore {
             if (!s || typeof s !== 'object') return;
             if (typeof s.lightMode === 'boolean') this.lightMode = s.lightMode;
             if (typeof s.amoledMode === 'boolean') this.amoledMode = s.amoledMode;
-            if (typeof s.autoLoginEnabled === 'boolean') this.autoLoginEnabled = s.autoLoginEnabled;
             if (typeof s.colorMarks === 'boolean') this.colorMarks = s.colorMarks;
             if (typeof s.hapticsEnabled === 'boolean') this.hapticsEnabled = s.hapticsEnabled;
             if (typeof s.biometricLock === 'boolean') this.biometricLock = s.biometricLock;
@@ -1214,7 +1224,9 @@ export class AppStore {
 
                 const isSessionActive = sessionStorage.getItem('studentPlusSessionActive') === '1';
                 const wasLoggedOut = sessionStorage.getItem('studentPlusLoggedOut') === '1';
-                const primaryAcc = !isSessionActive && !wasLoggedOut && this.primaryCentralUserId
+                const multiAccount = (this.centralAccounts || []).length > 1;
+                const autoLoginAllowed = localStorage.getItem('autoLoginEnabled') !== 'false' && this.canUseAutoLogin();
+                const primaryAcc = !isSessionActive && !wasLoggedOut && autoLoginAllowed && this.primaryCentralUserId
                     ? (this.centralAccounts || []).find((a: any) => a.userId === this.primaryCentralUserId && a.token)
                     : null;
 
@@ -1224,7 +1236,7 @@ export class AppStore {
                     this.activeAccountId = primaryAcc.linkedSchool?.id || '';
                     if (this.activeAccountId) localStorage.setItem('activeAccountId', this.activeAccountId);
                     else localStorage.removeItem('activeAccountId');
-                } else if (!wasLoggedOut) {
+                } else if (!wasLoggedOut && (isSessionActive || (autoLoginAllowed && !multiAccount))) {
                     const savedTok = localStorage.getItem('studentPlusToken') || '';
                     if (savedTok && !this.sessionToken) this.sessionToken = savedTok;
                     const savedAccId = localStorage.getItem('activeAccountId') || '';
@@ -1249,8 +1261,61 @@ export class AppStore {
                     this.activeAccountId = String(activeAcc.linkedSchool.id);
                 }
                 this.loadUserSettingsFromStorage(activeAcc.userId);
+                if (!this.canUseAutoLogin() && this.autoLoginEnabled) {
+                    this.autoLoginEnabled = false;
+                    this.persistUserSettingsToStorage(activeAcc.userId);
+                }
             } else {
                 this.resetUserSettingsToDefaults();
+            }
+        }
+
+        hasValidPrimaryAccount(): boolean {
+            return Boolean(
+                this.primaryCentralUserId &&
+                (this.centralAccounts || []).some((a) => a.userId === this.primaryCentralUserId)
+            );
+        }
+
+        canUseAutoLogin(): boolean {
+            return (this.centralAccounts || []).length <= 1 || this.hasValidPrimaryAccount();
+        }
+
+        toggleAutoLogin() {
+            haptic('tick');
+            const isEffectiveOn = this.autoLoginEnabled && this.canUseAutoLogin();
+            if (!isEffectiveOn) {
+                if (!this.canUseAutoLogin()) {
+                    this.autoLoginEnabled = false;
+                    this.pendingAutoLoginEnable = true;
+                    this.addToast('Pro automatické přihlášení je třeba zvolit primární účet', 'info');
+                    this.showAccountSwitcher = true;
+                    return;
+                }
+                this.autoLoginEnabled = true;
+                this.saveSettings();
+                this.addToast('Automatické přihlašování zapnuto', 'success');
+            } else {
+                this.autoLoginEnabled = false;
+                this.pendingAutoLoginEnable = false;
+                this.saveSettings();
+                this.addToast('Automatické přihlašování vypnuto', 'info');
+            }
+        }
+
+        closeAccountSwitcher() {
+            this.showAccountSwitcher = false;
+            this.pendingAutoLoginEnable = false;
+        }
+
+        promptPrimaryAfterAccountAdd() {
+            if ((this.centralAccounts || []).length > 1 && !this.hasValidPrimaryAccount()) {
+                if (this.autoLoginEnabled) {
+                    this.pendingAutoLoginEnable = true;
+                    this.autoLoginEnabled = false;
+                    this.saveSettings({ skipServerSync: true });
+                }
+                this.showAccountSwitcher = true;
             }
         }
 
@@ -1289,6 +1354,10 @@ export class AppStore {
                 this.primaryCentralUserId = '';
                 localStorage.removeItem('primaryCentralUserId');
             }
+            if (!this.canUseAutoLogin() && this.autoLoginEnabled) {
+                this.autoLoginEnabled = false;
+                this.saveSettings({ skipServerSync: true });
+            }
             if (this.centralUser?.id === userId) {
                 this.logoutCentralAccount('Odhlášeno ze Student+');
             }
@@ -1299,6 +1368,13 @@ export class AppStore {
             haptic('medium');
             this.primaryCentralUserId = userId;
             if (typeof window !== 'undefined') localStorage.setItem('primaryCentralUserId', userId);
+            if (this.pendingAutoLoginEnable) {
+                this.pendingAutoLoginEnable = false;
+                this.autoLoginEnabled = true;
+                this.saveSettings();
+                this.addToast('Primární účet nastaven · automatické přihlašování zapnuto', 'success');
+                return;
+            }
             this.addToast('Nastaveno jako primární Student+ účet', 'success');
         }
 
@@ -1307,6 +1383,12 @@ export class AppStore {
             haptic('light');
             this.primaryCentralUserId = '';
             if (typeof window !== 'undefined') localStorage.removeItem('primaryCentralUserId');
+            if ((this.centralAccounts || []).length > 1 && this.autoLoginEnabled) {
+                this.autoLoginEnabled = false;
+                this.saveSettings();
+                this.addToast('Primární účet zrušen · automatické přihlašování vypnuto', 'info');
+                return;
+            }
             this.addToast('Primární Student+ účet zrušen', 'info');
         }
 
@@ -1443,9 +1525,6 @@ export class AppStore {
             if (typeof window !== 'undefined' && (newToken || this.sessionToken)) {
                 sessionStorage.setItem('studentPlusSessionActive', '1');
             }
-            if (typeof window !== 'undefined' && (newToken || payload?.user)) {
-                (window as any).AndroidApp?.setLoggedIn?.(true);
-            }
             const activeToken = newToken || this.getSessionToken();
 
             const schools = payload.linkedSchool ? [payload.linkedSchool] : (Array.isArray(payload.linkedAccounts) ? payload.linkedAccounts.slice(0, 1) : null);
@@ -1516,6 +1595,13 @@ export class AppStore {
                 ) {
                     this.applyLocalSettingsObject(payload.settings, { persist: true, userId: nextUserId });
                 }
+            }
+            if (!this.canUseAutoLogin() && this.autoLoginEnabled) {
+                this.autoLoginEnabled = false;
+                this.persistUserSettingsToStorage(nextUserId);
+            }
+            if (typeof window !== 'undefined' && (newToken || payload?.user)) {
+                (window as any).AndroidApp?.setLoggedIn?.(Boolean(activeToken) && this.autoLoginEnabled && this.canUseAutoLogin());
             }
             if (payload.verification?.devCode) {
                 this.devVerificationCode = String(payload.verification.devCode);
@@ -4342,6 +4428,10 @@ export class AppStore {
             if (this.hapticsEnabled) {
                 haptic('confirm');
             }
+            this.addToast(
+                this.hapticsEnabled ? 'Haptická odezva zapnuta' : 'Haptická odezva vypnuta',
+                this.hapticsEnabled ? 'success' : 'info'
+            );
         }
 
         openContextMenu(menu: AppContextMenu) {
