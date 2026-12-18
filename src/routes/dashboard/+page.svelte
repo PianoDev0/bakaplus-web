@@ -78,7 +78,7 @@
 
         app.isPrivacyBlurred = app.privacyBlur;
         app.isNameBlurred = app.blurName;
-        app.activeTab = app.defaultTab;
+        app.setTabImmediate(app.defaultTab);
         app.marksTab = app.defaultMarksView;
         app.simWeight = app.defaultSimWeight.toString();
         app.initTipsState();
@@ -452,11 +452,11 @@
                 qero.closeChat();
                 handled = true;
             }
-            else if (app.activeTab === 'menu' && app.menuView !== 'main') {
+            else if (app.pendingTab === 'menu' && app.pendingMenuView !== 'main') {
                 app.switchTab('menu', 'main');
                 handled = true;
             }
-            else if (app.activeTab !== app.defaultTab) {
+            else if (app.pendingTab !== app.defaultTab) {
                 app.switchTab(app.defaultTab);
                 handled = true;
             }

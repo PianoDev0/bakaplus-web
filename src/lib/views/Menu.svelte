@@ -142,7 +142,7 @@
     });
 
     function selectMenu(view: string, prefetch?: () => void) {
-        if (app.menuView === view) return;
+        if (app.pendingTab === 'menu' && app.pendingMenuView === view) return;
         haptic('tick');
         app.switchTab('menu', view, true);
         if (prefetch) prefetch();

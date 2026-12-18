@@ -216,7 +216,10 @@ export class AppStore {
     widgetSyncTimer: any = null;
 
     activeTab = $state('dashboard');
+    pendingTab = $state('dashboard');
     menuView = $state('main');
+    pendingMenuView = $state('main');
+    private tabSwitchSeq = 0;
     slideDirection = $state(1);
     subSlideDirection = $state(1);
     timetableSlideDirection = $state(1);
@@ -404,8 +407,8 @@ export class AppStore {
     isChatAccessible = $derived(this.chatEnabled && this.chatPlacement !== 'hidden');
     isChatViewOpen = $derived(
         this.isChatAccessible &&
-        ((this.chatPlacement === 'navbar' && this.activeTab === 'chat') ||
-            (this.chatPlacement === 'menu' && this.activeTab === 'menu' && this.menuView === 'chat'))
+        ((this.chatPlacement === 'navbar' && this.pendingTab === 'chat') ||
+            (this.chatPlacement === 'menu' && this.pendingTab === 'menu' && this.pendingMenuView === 'chat'))
     );
     isKeyboardOpen = $state<boolean>(false);
     tabOrder = $derived(
@@ -430,7 +433,7 @@ export class AppStore {
     };
 
     subSection = $derived.by<SubSection | null>(() => {
-        const id = this.activeTab === 'menu' ? this.menuView : this.activeTab;
+        const id = this.pendingTab === 'menu' ? this.pendingMenuView : this.pendingTab;
         return id in this.subTabs ? (id as SubSection) : null;
     });
 
@@ -860,24 +863,23 @@ export class AppStore {
             this.saveSettings();
 
             if (next === 'hidden') {
-                if (this.activeTab === 'chat') {
-                    this.activeTab = 'dashboard';
-                    this.menuView = 'main';
-                } else if (this.activeTab === 'menu' && this.menuView === 'chat') {
-                    this.menuView = 'main';
+                if (this.pendingTab === 'chat') {
+                    this.setTabImmediate('dashboard', 'main');
+                } else if (this.pendingTab === 'menu' && this.pendingMenuView === 'chat') {
+                    this.setTabImmediate('menu', 'main');
                 }
                 if (!options?.silent) {
                     this.addToast('Chat skryt (lze kdykoliv zapnout v Nastavení)', 'info');
                 }
             } else if (next === 'menu') {
-                if (this.activeTab === 'chat') {
+                if (this.pendingTab === 'chat') {
                     this.switchTab('menu', 'main', true);
                 }
                 if (!options?.silent) {
                     this.addToast('Chat přesunut do Menu', 'info');
                 }
             } else {
-                if (this.activeTab === 'menu' && this.menuView === 'chat') {
+                if (this.pendingTab === 'menu' && this.pendingMenuView === 'chat') {
                     this.switchTab('chat', 'main', true);
                 }
                 if (!options?.silent) {
@@ -896,12 +898,21 @@ export class AppStore {
         refreshChatAvailability(): boolean {
             if (this.isGuest) {
                 this.chatEnabled = false;
-                if (this.activeTab === 'chat') this.activeTab = 'dashboard';
-                if (this.activeTab === 'menu' && this.menuView === 'chat') this.menuView = 'main';
+                if (this.pendingTab === 'chat') this.setTabImmediate('dashboard', 'main');
+                else if (this.pendingTab === 'menu' && this.pendingMenuView === 'chat') this.setTabImmediate('menu', 'main');
                 return false;
             }
             this.chatEnabled = true;
             return true;
+        }
+
+        setTabImmediate(tab: string, view: string = 'main') {
+            this.tabSwitchSeq++;
+            this.pendingTab = tab;
+            this.activeTab = tab;
+            const nextView = tab === 'menu' ? view : 'main';
+            this.pendingMenuView = nextView;
+            this.menuView = nextView;
         }
 
         switchTab(tab: string, view: string = 'main', skipHaptic = false) {
@@ -920,16 +931,19 @@ export class AppStore {
             }
             if (!skipHaptic) haptic('tick');
             const newIndex = this.tabOrder.indexOf(tab);
-            const currentIndex = this.tabOrder.indexOf(this.activeTab);
+            const currentIndex = this.tabOrder.indexOf(this.pendingTab);
             if (newIndex !== -1 && currentIndex !== -1 && newIndex !== currentIndex) {
                 this.slideDirection = newIndex > currentIndex ? 1 : -1;
             }
-            if (tab === 'menu') {
-                this.menuView = view;
-            } else {
-                this.menuView = 'main';
-            }
-            this.activeTab = tab;
+            const nextMenuView = tab === 'menu' ? view : 'main';
+            this.pendingTab = tab;
+            this.pendingMenuView = nextMenuView;
+            const seq = ++this.tabSwitchSeq;
+            afterNextPaint(() => {
+                if (seq !== this.tabSwitchSeq) return;
+                this.menuView = nextMenuView;
+                this.activeTab = tab;
+            });
         }
 
         getSubTab(type: SubSection): string {
@@ -1459,9 +1473,8 @@ export class AppStore {
                 if (this.hasLinkedSchoolAccount) {
                     await this.fetchData(true, false);
                 } else {
-                    if (this.activeTab !== 'dashboard' && !(this.activeTab === 'menu' && ['main', 'settings', 'strava', 'transit', 'chat'].includes(this.menuView))) {
-                        this.activeTab = 'dashboard';
-                        this.menuView = 'main';
+                    if (this.pendingTab !== 'dashboard' && !(this.pendingTab === 'menu' && ['main', 'settings', 'strava', 'transit', 'chat'].includes(this.pendingMenuView))) {
+                        this.setTabImmediate('dashboard', 'main');
                     }
                     this.loading = false;
                 }
@@ -1540,9 +1553,8 @@ export class AppStore {
                 this.resetAccountViewData();
                 this.isStravaLinked = false;
                 this.stravaMeta = { cislo: '', jmeno: '' };
-                if (!nextSchoolId && this.activeTab !== 'dashboard' && !(this.activeTab === 'menu' && ['main', 'settings', 'strava', 'transit', 'chat'].includes(this.menuView))) {
-                    this.activeTab = 'dashboard';
-                    this.menuView = 'main';
+                if (!nextSchoolId && this.pendingTab !== 'dashboard' && !(this.pendingTab === 'menu' && ['main', 'settings', 'strava', 'transit', 'chat'].includes(this.pendingMenuView))) {
+                    this.setTabImmediate('dashboard', 'main');
                 }
             }
 
@@ -4518,8 +4530,7 @@ export class AppStore {
             const isKomens = tabName === 'menu' && (subjectName === 'komens' || !!subjectName?.startsWith('komens:'));
             const targetMsgId = isKomens && subjectName?.startsWith('komens:') ? subjectName.slice('komens:'.length) : '';
 
-            this.activeTab = tabName;
-            this.menuView = isKomens ? 'komens' : 'main';
+            this.setTabImmediate(tabName, isKomens ? 'komens' : 'main');
 
             if (tabName === 'marks') {
                 this.marksTab = 'subjects';
@@ -4530,7 +4541,7 @@ export class AppStore {
                 }
                 this.isSubjectDropdownOpen = false;
             } else if (isKomens) {
-                this.menuView = 'komens';
+                this.setTabImmediate('menu', 'komens');
                 this.komensTab = 'received';
             } else if (tabName === 'homeworks') {
                 this.homeworksTab = 'pending';
@@ -4557,7 +4568,7 @@ export class AppStore {
                 this.isNotificationLoading = false;
             }
 
-            this.activeTab = tabName;
+            this.setTabImmediate(tabName, isKomens ? 'komens' : 'main');
 
             if (tabName === 'marks' && subjectName) {
                 this.marksTab = 'subjects';

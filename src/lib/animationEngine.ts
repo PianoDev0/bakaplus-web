@@ -138,7 +138,9 @@ export function afterNextPaint(fn: () => void): number {
         fn();
         return 0;
     }
-    return requestAnimationFrame(() => fn());
+    return requestAnimationFrame(() => {
+        requestAnimationFrame(() => fn());
+    });
 }
 
 export function scheduleAfterAnimation(fn: () => void, delayMs = 180) {

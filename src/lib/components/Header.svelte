@@ -10,7 +10,7 @@
     let { showLogout = false }: Props = $props();
 
     const hideInChatThread = $derived(app.isChatViewOpen && Boolean(qero.activeChat));
-    const isMenuSub = $derived(app.activeTab === 'menu' && app.menuView !== 'main');
+    const isMenuSub = $derived(app.pendingTab === 'menu' && app.pendingMenuView !== 'main');
 </script>
 
 <header class="{hideInChatThread ? (app.isKeyboardOpen ? 'hidden' : 'hidden md:block') : ''} fixed top-0 left-0 right-0 z-[5500] pointer-events-auto bg-[var(--app-bar-bg)]/97 border-b border-[var(--app-border)] shadow-[var(--app-bar-shadow-top)]" style="padding-top: max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem));">

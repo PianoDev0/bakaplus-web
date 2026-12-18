@@ -96,7 +96,7 @@
     let displayActiveSubTab = $derived(app.getSubTab(displaySection));
 
     let isSubNavVisible = $derived(hasSubMenu && section !== null && !app.isKeyboardOpen);
-    let activeMainTab = $derived(app.activeTab);
+    let activeMainTab = $derived(app.pendingTab);
     let isChatActive = $derived(app.showChatInNavbar && activeMainTab === 'chat');
     let hideInChatThread = $derived(app.isChatViewOpen && Boolean(qero.activeChat));
     let chatBadge = $derived(app.isChatAccessible ? qero.unreadTotal + qero.incomingCount : 0);
@@ -258,7 +258,7 @@
     }
 
     function selectMainTab(tab: string) {
-        if (app.activeTab === tab) return;
+        if (app.pendingTab === tab) return;
         app.switchTab(tab, 'main', false);
     }
 </script>

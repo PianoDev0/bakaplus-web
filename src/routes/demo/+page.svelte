@@ -57,9 +57,9 @@
     });
 
     let hasFloatingSubNav = $derived(
-        app.activeTab === 'marks' ||
-            app.activeTab === 'homeworks' ||
-            (app.activeTab === 'menu' && ['komens', 'omluvenky', 'absence'].includes(app.menuView))
+        app.pendingTab === 'marks' ||
+            app.pendingTab === 'homeworks' ||
+            (app.pendingTab === 'menu' && ['komens', 'omluvenky', 'absence'].includes(app.pendingMenuView))
     );
 
     const savedMethods = new Map<string, (...args: any[]) => any>();
@@ -356,8 +356,7 @@
             .flatMap((rt: any) => rt?.Recipients || [])
             .filter((r: any, idx: number, arr: any[]) => r?.Code && arr.findIndex((x: any) => x?.Code === r.Code) === idx);
         app.messageTypes = demoRecipients;
-        app.activeTab = 'dashboard';
-        app.menuView = 'main';
+        app.setTabImmediate('dashboard', 'main');
         demoInitialized = true;
 
         overrideAppMethod('saveSettings', () => {});
