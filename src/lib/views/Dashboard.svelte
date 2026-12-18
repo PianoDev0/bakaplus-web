@@ -38,7 +38,6 @@
 
     let nowMs = $state(Date.now());
     let slotHeight = $state(0);
-    let wrapperWidth = $state(0);
     let winHeight = $state(0);
     const nowDate = $derived(new Date(nowMs));
     const nowMinutes = $derived(nowDate.getHours() * 60 + nowDate.getMinutes() + nowDate.getSeconds() / 60);
@@ -167,11 +166,7 @@
         const availH = isShortLandscape ? 370 : (slotHeight > 120 ? slotHeight - 12 : 0);
         if (availH > 120) {
             const byHeight = Math.floor((availH - 34 - rowsCount * 6) / rowsCount);
-            const byWidth = !isShortLandscape && wrapperWidth >= 480 && gridCols > 0
-                ? Math.floor((wrapperWidth - Math.max(0, gridCols - 1) * 6) / gridCols)
-                : byHeight;
-            const fitCap = wrapperWidth >= 480 ? Math.min(132, Math.max(68, byWidth)) : 120;
-            return Math.max(48, Math.min(fitCap, byHeight));
+            return Math.max(48, Math.min(128, byHeight));
         }
         return 62;
     });
@@ -382,7 +377,7 @@
 
 <svelte:window bind:innerHeight={winHeight} />
 
-<div class="dashboard-shell col-start-1 row-start-1 w-full h-full flex flex-col max-w-4xl mx-auto overflow-hidden z-10">
+<div class="dashboard-shell col-start-1 row-start-1 w-full h-full flex flex-col max-w-4xl lg:max-w-6xl 2xl:max-w-7xl mx-auto overflow-hidden z-10">
     <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.75rem);"></div>
 
     {#if !app.loading && app.centralUser && !app.centralUser.emailVerified && !dismissVerifyBanner}
@@ -609,7 +604,6 @@
 
                 <div
                     id="timetable-wrapper"
-                    bind:clientWidth={wrapperWidth}
                     onwheel={(e) => {
                         const el = e.currentTarget;
                         const card = el.parentElement;
@@ -753,14 +747,14 @@
                                                         {#if hasCustomTime}
                                                             <span class="text-[7.5px] font-bold opacity-65 whitespace-nowrap truncate">{formatShortClock(hour.beginTime)}{hour.endTime ? `–${formatShortClock(hour.endTime)}` : ''}</span>
                                                         {:else if hour.group}
-                                                            <span class="text-[clamp(7.5px,1.9vw,9px)] font-bold opacity-55 truncate">{hour.group}</span>
+                                                            <span class="text-[clamp(7.5px,1.9vw,10.5px)] font-bold opacity-55 truncate">{hour.group}</span>
                                                         {/if}
                                                     </div>
                                                     {/if}
                                                     <div class="relative z-10 flex-1 flex items-center justify-center min-h-0 w-full px-0.5">
-                                                        <span class="{group.length > 1 ? 'text-[11px]' : 'text-[clamp(13px,3.2vw,15px)]'} font-bold truncate w-full text-center leading-tight">{app.getTileSubject(hour)}</span>
+                                                        <span class="{group.length > 1 ? 'text-[11px]' : 'text-[clamp(13px,3.2vw,17px)]'} font-bold truncate w-full text-center leading-tight">{app.getTileSubject(hour)}</span>
                                                     </div>
-                                                    {#if group.length === 1}<div class="relative z-10 w-full flex justify-center leading-none mb-0.5 shrink-0"><span class="text-[clamp(9.5px,2.2vw,11px)] font-medium truncate max-w-full opacity-60 px-0.5">{hour.room && !app.isHourCanceled(hour) ? hour.room : '\u00A0'}</span></div>{/if}
+                                                    {#if group.length === 1}<div class="relative z-10 w-full flex justify-center leading-none mb-0.5 shrink-0"><span class="text-[clamp(9.5px,2.2vw,12px)] font-medium truncate max-w-full opacity-60 px-0.5">{hour.room && !app.isHourCanceled(hour) ? hour.room : '\u00A0'}</span></div>{/if}
                                                 </button>
                                                 {/each}
                                             </div>
