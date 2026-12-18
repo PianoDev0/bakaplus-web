@@ -117,32 +117,43 @@
 
         const seq = ++listSeq;
         const limit = Math.max(4, Number(app.transitConfig.maxResults ?? 4));
-        const queryStartMs = Math.max(minNowMs, firstTs - 90 * 60_000);
         const existingKeys = new Set(allConnections.map(getConnKey));
         const prevTop = listScrollEl?.scrollTop || 0;
         const prevHeight = listScrollEl?.scrollHeight || 0;
 
         loadingEarlier = true;
         haptic('tick');
-        const res = await app.fetchTransitConnectionsAt(
-            new Date(queryStartMs).toISOString(),
-            false,
-            Math.max(8, limit * 2)
-        );
+
+        const queryWindow = async (lookbackMin: number) => {
+            const startMs = Math.max(minNowMs, firstTs - lookbackMin * 60_000);
+            const r = await app.fetchTransitConnectionsAt(new Date(startMs).toISOString(), false, 12);
+            const items = r.ok
+                ? r.connections
+                    .filter((c: any) => {
+                        const ts = connBoardTs(c);
+                        return ts > 0 && ts < firstTs && !existingKeys.has(getConnKey(c));
+                    })
+                    .sort((a: any, b: any) => connBoardTs(a) - connBoardTs(b))
+                : [];
+            return { res: r, items };
+        };
+
+        let { res, items: strictEarlier } = await queryWindow(60);
         if (seq !== listSeq) return;
+
+        if (res.ok && strictEarlier.length === 0 && firstTs - minNowMs > 65 * 60_000) {
+            const wider = await queryWindow(180);
+            if (seq !== listSeq) return;
+            res = wider.res;
+            strictEarlier = wider.items;
+        }
+
         loadingEarlier = false;
 
         if (!res.ok) {
             app.addToast(res.error || 'Dřívější spoje se nepodařilo načíst.', 'error');
             return;
         }
-
-        const strictEarlier = res.connections
-            .filter((c: any) => {
-                const ts = connBoardTs(c);
-                return ts > 0 && ts < firstTs && !existingKeys.has(getConnKey(c));
-            })
-            .sort((a: any, b: any) => connBoardTs(a) - connBoardTs(b));
 
         const slice = strictEarlier.slice(-limit);
         if (slice.length === 0) {
@@ -438,18 +449,10 @@
                         </div>
                     {/each}
                 {:else if allConnections.length > 0}
-                    {#if canGoEarlier || loadingEarlier}
-                        <button
-                            type="button"
-                            disabled={loadingEarlier}
-                            onclick={() => void loadEarlierConnections()}
-                            class="w-full py-1.5 px-3 rounded-xl text-[11.5px] font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 {app.lightMode
-                                ? 'bg-black/[0.04] hover:bg-black/[0.08] text-zinc-600'
-                                : 'bg-white/[0.05] hover:bg-white/[0.1] text-white/70'}"
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
-                            <span>{loadingEarlier ? 'Hledám předchozí...' : 'Předchozí spoje'}</span>
-                        </button>
+                    {#if loadingEarlier}
+                        <div class="w-full py-1.5 px-3 rounded-xl text-[11.5px] font-bold flex items-center justify-center gap-1.5 {app.lightMode ? 'bg-black/[0.04] text-zinc-600' : 'bg-white/[0.05] text-white/70'}">
+                            Hledám dřívější spoje...
+                        </div>
                     {/if}
                     {#each allConnections as conn (`${getConnKey(conn)}`)}
                         {@const connKey = getConnKey(conn)}
