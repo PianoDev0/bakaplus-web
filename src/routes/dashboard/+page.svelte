@@ -71,26 +71,10 @@
     });
 
     onMount(() => {
-        app.lightMode = localStorage.getItem('lightMode') === 'true';
-        app.amoledMode = localStorage.getItem('amoledMode') !== null ? localStorage.getItem('amoledMode') === 'true' : true;
-        app.autoLoginEnabled = localStorage.getItem('autoLoginEnabled') !== 'false';
+        app.primaryAccountId = localStorage.getItem('primaryAccountId');
+        app.loadCentralAccounts();
+        app.loadAccounts();
         app.loadAccountNotificationPrefs();
-        const savedDefaultTab = localStorage.getItem('defaultTab') || 'dashboard';
-        app.defaultTab = ['dashboard', 'marks', 'homeworks'].includes(savedDefaultTab) ? savedDefaultTab : 'dashboard';
-        app.chatPlacement = app.normalizeChatPlacement(localStorage.getItem('chatPlacement'));
-        app.colorMarks = localStorage.getItem('colorMarks') === 'true';
-        app.defaultMarksView = localStorage.getItem('defaultMarksView') || 'subjects';
-        app.defaultSimWeight = parseFloat(localStorage.getItem('defaultSimWeight') || '1');
-        app.biometricLock = localStorage.getItem('biometricLock') === 'true';
-        app.privacyBlur = localStorage.getItem('privacyBlur') === 'true';
-        app.blurName = localStorage.getItem('blurName') === 'true';
-        app.includePointMarks = localStorage.getItem('includePointMarks') === 'true';
-        app.hideTips = localStorage.getItem('hideTips') === 'true';
-        try {
-            app.dashboardWidgets = app.normalizeDashboardWidgets(JSON.parse(localStorage.getItem('dashboardWidgets') || 'null'));
-        } catch {
-            app.dashboardWidgets = app.normalizeDashboardWidgets(null);
-        }
 
         app.isPrivacyBlurred = app.privacyBlur;
         app.isNameBlurred = app.blurName;
@@ -134,7 +118,7 @@
 
         if (app.biometricLock && !app.isBiometricSupported) {
             app.biometricLock = false;
-            app.saveSettings();
+            app.saveSettings({ skipServerSync: true });
         }
 
         app.isImportSupported = typeof window !== 'undefined' && (
@@ -144,10 +128,6 @@
 
         app.isUnlocked = !app.biometricLock;
         if (app.biometricLock) app.unlockApp();
-
-        app.primaryAccountId = localStorage.getItem('primaryAccountId');
-        app.loadCentralAccounts();
-        app.loadAccounts();
 
         if ((window as any).AndroidApp?.onAppReady) {
             requestAnimationFrame(() => {

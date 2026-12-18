@@ -417,6 +417,8 @@ export class AppStore {
     lastScrollY = 0;
     currentFetchId = 0;
     settingsSyncTimeout: any = null;
+    private settingsMutationSeq = 0;
+    private settingsSyncInFlight = false;
 
     subTabs: Record<SubSection, string[]> = {
         marks: ['subjects', 'recent', 'certificates'],
@@ -987,46 +989,189 @@ export class AppStore {
             return true;
         }
 
-        applyLocalSettingsObject(s: any) {
-            if (!s || typeof s !== 'object') return;
-            if (typeof s.lightMode === 'boolean' && this.lightMode !== s.lightMode) { this.lightMode = s.lightMode; localStorage.setItem('lightMode', s.lightMode.toString()); }
-            if (typeof s.amoledMode === 'boolean' && this.amoledMode !== s.amoledMode) { this.amoledMode = s.amoledMode; localStorage.setItem('amoledMode', s.amoledMode.toString()); }
-            if (typeof s.autoLoginEnabled === 'boolean') { this.autoLoginEnabled = s.autoLoginEnabled; localStorage.setItem('autoLoginEnabled', s.autoLoginEnabled.toString()); }
-            if (typeof s.colorMarks === 'boolean' && this.colorMarks !== s.colorMarks) { this.colorMarks = s.colorMarks; localStorage.setItem('colorMarks', s.colorMarks.toString()); }
-            if (typeof s.defaultTab === 'string') {
-                const nextDefault = ['dashboard', 'marks', 'homeworks'].includes(s.defaultTab) ? s.defaultTab : 'dashboard';
-                this.defaultTab = nextDefault;
-                localStorage.setItem('defaultTab', nextDefault);
-            }
-            if (typeof s.defaultMarksView === 'string') { this.defaultMarksView = s.defaultMarksView; localStorage.setItem('defaultMarksView', s.defaultMarksView); }
-            if (typeof s.defaultSimWeight === 'number') { this.defaultSimWeight = s.defaultSimWeight; localStorage.setItem('defaultSimWeight', s.defaultSimWeight.toString()); }
-            if (typeof s.includePointMarks === 'boolean') { this.includePointMarks = s.includePointMarks; localStorage.setItem('includePointMarks', s.includePointMarks.toString()); }
-            if (typeof s.privacyBlur === 'boolean') { this.privacyBlur = s.privacyBlur; this.isPrivacyBlurred = s.privacyBlur; localStorage.setItem('privacyBlur', s.privacyBlur.toString()); }
-            if (typeof s.blurName === 'boolean') { this.blurName = s.blurName; this.isNameBlurred = s.blurName; localStorage.setItem('blurName', s.blurName.toString()); }
-            if (typeof s.chatPlacement === 'string') {
-                this.chatPlacement = this.normalizeChatPlacement(s.chatPlacement);
-                localStorage.setItem('chatPlacement', this.chatPlacement);
-            }
-            if (typeof s.hideTips === 'boolean') {
-                this.hideTips = s.hideTips;
-                this.didYouKnowDismissed = s.hideTips;
-                localStorage.setItem('hideTips', s.hideTips.toString());
-            }
-            if (s.dashboardWidgets && typeof s.dashboardWidgets === 'object') {
-                this.dashboardWidgets = normalizeDashboardWidgets(s.dashboardWidgets);
-                localStorage.setItem('dashboardWidgets', JSON.stringify(this.dashboardWidgets));
-            }
-            if (s.transitConfig && typeof s.transitConfig === 'object') {
-                this.transitConfig = normalizeTransitConfig(s.transitConfig);
-                const key = this.getTransitStorageKey();
-                if (key) localStorage.setItem(key, JSON.stringify(this.transitConfig));
-                localStorage.removeItem('transitConfig');
-                this.syncAutoTransitMode();
-            }
+        getSettingsStorageKey(userId = this.centralUser?.id) {
+            return userId ? `studentPlusSettings_${userId}` : '';
         }
 
         getTransitStorageKey(userId = this.centralUser?.id) {
             return userId ? `transitConfig_${userId}` : '';
+        }
+
+        buildSyncSettingsPayload() {
+            return {
+                lightMode: this.lightMode,
+                amoledMode: this.amoledMode,
+                autoLoginEnabled: this.autoLoginEnabled,
+                defaultTab: this.defaultTab,
+                colorMarks: this.colorMarks,
+                defaultMarksView: this.defaultMarksView,
+                defaultSimWeight: this.defaultSimWeight,
+                includePointMarks: this.includePointMarks,
+                privacyBlur: this.privacyBlur,
+                blurName: this.blurName,
+                chatPlacement: this.chatPlacement,
+                hideTips: this.hideTips,
+                dashboardWidgets: this.dashboardWidgets,
+                transitConfig: this.transitConfig
+            };
+        }
+
+        buildLocalSettingsSnapshot() {
+            return {
+                ...this.buildSyncSettingsPayload(),
+                biometricLock: this.biometricLock,
+                hapticsEnabled: this.hapticsEnabled
+            };
+        }
+
+        resetUserSettingsToDefaults() {
+            this.lightMode = false;
+            this.amoledMode = true;
+            this.autoLoginEnabled = true;
+            this.defaultTab = 'dashboard';
+            this.colorMarks = false;
+            this.hapticsEnabled = true;
+            this.defaultMarksView = 'subjects';
+            this.defaultSimWeight = 1;
+            this.includePointMarks = false;
+            this.biometricLock = false;
+            this.privacyBlur = false;
+            this.isPrivacyBlurred = false;
+            this.blurName = false;
+            this.isNameBlurred = false;
+            this.chatPlacement = 'hidden';
+            this.hideTips = false;
+            this.didYouKnowDismissed = false;
+            this.dashboardWidgets = createDefaultDashboardWidgets();
+            this.resetTransitState();
+        }
+
+        persistUserSettingsToStorage(userId = this.centralUser?.id) {
+            if (typeof window === 'undefined') return;
+            localStorage.setItem('lightMode', this.lightMode.toString());
+            localStorage.setItem('amoledMode', this.amoledMode.toString());
+            localStorage.setItem('hapticsEnabled', this.hapticsEnabled.toString());
+            if (!userId || this.isGuest) return;
+            try {
+                const settingsKey = this.getSettingsStorageKey(userId);
+                if (settingsKey) {
+                    localStorage.setItem(settingsKey, JSON.stringify(this.buildLocalSettingsSnapshot()));
+                }
+                const transitKey = this.getTransitStorageKey(userId);
+                if (transitKey) {
+                    localStorage.setItem(transitKey, JSON.stringify(this.transitConfig));
+                }
+                localStorage.removeItem('transitConfig');
+            } catch {}
+        }
+
+        loadUserSettingsFromStorage(userId = this.centralUser?.id): boolean {
+            this.resetUserSettingsToDefaults();
+            if (typeof window === 'undefined' || !userId || this.isGuest) {
+                this.syncAutoTransitMode();
+                return false;
+            }
+
+            let loaded = false;
+            try {
+                const settingsKey = this.getSettingsStorageKey(userId);
+                const rawSettings = settingsKey ? localStorage.getItem(settingsKey) : null;
+                if (rawSettings) {
+                    const parsed = JSON.parse(rawSettings);
+                    if (parsed && typeof parsed === 'object') {
+                        this.applyLocalSettingsObject(parsed, { persist: false, userId });
+                        loaded = true;
+                    }
+                } else if ((this.centralAccounts || []).length <= 1) {
+                    const legacy: Record<string, any> = {};
+                    const readBool = (k: string) => {
+                        const v = localStorage.getItem(k);
+                        if (v === 'true' || v === 'false') legacy[k] = v === 'true';
+                    };
+                    readBool('lightMode');
+                    readBool('amoledMode');
+                    readBool('autoLoginEnabled');
+                    readBool('colorMarks');
+                    readBool('hapticsEnabled');
+                    readBool('biometricLock');
+                    readBool('privacyBlur');
+                    readBool('blurName');
+                    readBool('includePointMarks');
+                    readBool('hideTips');
+                    const defTab = localStorage.getItem('defaultTab');
+                    if (defTab) legacy.defaultTab = defTab;
+                    const defMarks = localStorage.getItem('defaultMarksView');
+                    if (defMarks) legacy.defaultMarksView = defMarks;
+                    const defWeight = localStorage.getItem('defaultSimWeight');
+                    if (defWeight && !isNaN(parseFloat(defWeight))) legacy.defaultSimWeight = parseFloat(defWeight);
+                    const chatPl = localStorage.getItem('chatPlacement');
+                    if (chatPl) legacy.chatPlacement = chatPl;
+                    const rawWidgets = localStorage.getItem('dashboardWidgets');
+                    if (rawWidgets) {
+                        try { legacy.dashboardWidgets = JSON.parse(rawWidgets); } catch {}
+                    }
+                    if (Object.keys(legacy).length > 0) {
+                        this.applyLocalSettingsObject(legacy, { persist: false, userId });
+                        loaded = true;
+                    }
+                }
+            } catch {}
+
+            try {
+                const transitKey = this.getTransitStorageKey(userId);
+                const rawTransit = transitKey ? localStorage.getItem(transitKey) : null;
+                if (rawTransit) {
+                    this.transitConfig = normalizeTransitConfig(JSON.parse(rawTransit));
+                    loaded = true;
+                }
+            } catch {}
+
+            if (loaded) {
+                this.persistUserSettingsToStorage(userId);
+            }
+            this.syncAutoTransitMode();
+            return loaded;
+        }
+
+        applyLocalSettingsObject(s: any, options?: { persist?: boolean; userId?: string }) {
+            if (!s || typeof s !== 'object') return;
+            if (typeof s.lightMode === 'boolean') this.lightMode = s.lightMode;
+            if (typeof s.amoledMode === 'boolean') this.amoledMode = s.amoledMode;
+            if (typeof s.autoLoginEnabled === 'boolean') this.autoLoginEnabled = s.autoLoginEnabled;
+            if (typeof s.colorMarks === 'boolean') this.colorMarks = s.colorMarks;
+            if (typeof s.hapticsEnabled === 'boolean') this.hapticsEnabled = s.hapticsEnabled;
+            if (typeof s.biometricLock === 'boolean') this.biometricLock = s.biometricLock;
+            if (typeof s.defaultTab === 'string') {
+                this.defaultTab = ['dashboard', 'marks', 'homeworks'].includes(s.defaultTab) ? s.defaultTab : 'dashboard';
+            }
+            if (typeof s.defaultMarksView === 'string') this.defaultMarksView = s.defaultMarksView;
+            if (typeof s.defaultSimWeight === 'number' && Number.isFinite(s.defaultSimWeight)) this.defaultSimWeight = s.defaultSimWeight;
+            if (typeof s.includePointMarks === 'boolean') this.includePointMarks = s.includePointMarks;
+            if (typeof s.privacyBlur === 'boolean') {
+                this.privacyBlur = s.privacyBlur;
+                this.isPrivacyBlurred = s.privacyBlur;
+            }
+            if (typeof s.blurName === 'boolean') {
+                this.blurName = s.blurName;
+                this.isNameBlurred = s.blurName;
+            }
+            if (typeof s.chatPlacement === 'string') {
+                this.chatPlacement = this.normalizeChatPlacement(s.chatPlacement);
+            }
+            if (typeof s.hideTips === 'boolean') {
+                this.hideTips = s.hideTips;
+                this.didYouKnowDismissed = s.hideTips;
+            }
+            if (s.dashboardWidgets && typeof s.dashboardWidgets === 'object') {
+                this.dashboardWidgets = normalizeDashboardWidgets(s.dashboardWidgets);
+            }
+            if (s.transitConfig && typeof s.transitConfig === 'object') {
+                this.transitConfig = normalizeTransitConfig(s.transitConfig);
+                this.syncAutoTransitMode();
+            }
+            if (options?.persist !== false) {
+                this.persistUserSettingsToStorage(options?.userId);
+            }
         }
 
         resetTransitState() {
@@ -1055,6 +1200,7 @@ export class AppStore {
                 this.isGuest = true;
                 this.sessionToken = guestTok;
                 this.centralAccounts = [];
+                this.resetUserSettingsToDefaults();
                 this.refreshChatAvailability();
                 return;
             }
@@ -1102,20 +1248,10 @@ export class AppStore {
                 if (!this.activeAccountId && activeAcc.linkedSchool?.id) {
                     this.activeAccountId = String(activeAcc.linkedSchool.id);
                 }
-                try {
-                    const rawTransit = localStorage.getItem(this.getTransitStorageKey(activeAcc.userId));
-                    if (rawTransit) {
-                        this.transitConfig = normalizeTransitConfig(JSON.parse(rawTransit));
-                    } else {
-                        this.resetTransitState();
-                    }
-                } catch {
-                    this.resetTransitState();
-                }
+                this.loadUserSettingsFromStorage(activeAcc.userId);
             } else {
-                this.resetTransitState();
+                this.resetUserSettingsToDefaults();
             }
-            this.syncAutoTransitMode();
         }
 
         upsertCentralAccount(user: any, token: string, linkedSchool: any = null) {
@@ -1146,6 +1282,8 @@ export class AppStore {
             localStorage.setItem('studentPlusAccounts', JSON.stringify(remaining));
             const transitKey = this.getTransitStorageKey(userId);
             if (transitKey) localStorage.removeItem(transitKey);
+            const settingsKey = this.getSettingsStorageKey(userId);
+            if (settingsKey) localStorage.removeItem(settingsKey);
             this.removeAccountNotifPrefsKeys(userId, removed?.linkedSchool?.id);
             if (this.primaryCentralUserId === userId) {
                 this.primaryCentralUserId = '';
@@ -1287,7 +1425,7 @@ export class AppStore {
                 this.notifPrefsVersion++;
                 this.isStravaLinked = false;
                 this.stravaMeta = { cislo: '', jmeno: '' };
-                this.resetTransitState();
+                this.resetUserSettingsToDefaults();
                 this.refreshChatAvailability();
                 if (!this.sessionToken && activeToken) this.sessionToken = activeToken;
                 if (typeof window !== 'undefined') (window as any).AndroidApp?.setLoggedIn?.(false);
@@ -1313,12 +1451,13 @@ export class AppStore {
             const schools = payload.linkedSchool ? [payload.linkedSchool] : (Array.isArray(payload.linkedAccounts) ? payload.linkedAccounts.slice(0, 1) : null);
             const nextUserId = payload.user?.id || prevUserId;
             const nextSchoolId = Array.isArray(schools) ? (schools[0]?.id || '') : prevSchoolId;
+            const userChanged = Boolean(nextUserId && nextUserId !== prevUserId);
 
-            if (nextUserId && nextUserId !== prevUserId) {
+            if (userChanged) {
                 this.cancelPendingSettingsSync();
             }
 
-            if ((prevUserId && nextUserId && nextUserId !== prevUserId) || (prevSchoolId !== nextSchoolId)) {
+            if (userChanged || (prevSchoolId !== nextSchoolId)) {
                 this.resetAccountViewData();
                 this.isStravaLinked = false;
                 this.stravaMeta = { cislo: '', jmeno: '' };
@@ -1363,23 +1502,19 @@ export class AppStore {
                     jmeno: payload.strava.jmeno || ''
                 };
             }
+            if (userChanged && nextUserId) {
+                this.loadUserSettingsFromStorage(nextUserId);
+                this.marksTab = this.defaultMarksView;
+                this.simWeight = this.defaultSimWeight.toString();
+            }
             if ('settings' in payload && this.isSettingsSyncEnabled()) {
-                if (payload.settings && typeof payload.settings === 'object') {
-                    this.applyLocalSettingsObject(payload.settings);
-                    if (!payload.settings.transitConfig || typeof payload.settings.transitConfig !== 'object') {
-                        this.resetTransitState();
-                        if (typeof window !== 'undefined') {
-                            const transitKey = this.getTransitStorageKey();
-                            if (transitKey) localStorage.removeItem(transitKey);
-                        }
-                    }
-                } else {
-                    this.resetTransitState();
-                    if (typeof window !== 'undefined') {
-                        const transitKey = this.getTransitStorageKey();
-                        if (transitKey) localStorage.removeItem(transitKey);
-                        localStorage.removeItem('transitConfig');
-                    }
+                if (
+                    payload.settings &&
+                    typeof payload.settings === 'object' &&
+                    this.settingsSyncTimeout === null &&
+                    !this.settingsSyncInFlight
+                ) {
+                    this.applyLocalSettingsObject(payload.settings, { persist: true, userId: nextUserId });
                 }
             }
             if (payload.verification?.devCode) {
@@ -1628,6 +1763,8 @@ export class AppStore {
                 if (removedUserId) {
                     const transitKey = this.getTransitStorageKey(removedUserId);
                     if (transitKey) localStorage.removeItem(transitKey);
+                    const settingsKey = this.getSettingsStorageKey(removedUserId);
+                    if (settingsKey) localStorage.removeItem(settingsKey);
                 }
                 const currentPrimary = this.primaryCentralUserId || localStorage.getItem('primaryCentralUserId') || '';
                 const primaryStillExists = currentPrimary && nextList.some((a: any) => a.userId === currentPrimary);
@@ -1801,6 +1938,8 @@ export class AppStore {
                     if (deletedUserId) {
                         const transitKey = this.getTransitStorageKey(deletedUserId);
                         if (transitKey) localStorage.removeItem(transitKey);
+                        const settingsKey = this.getSettingsStorageKey(deletedUserId);
+                        if (settingsKey) localStorage.removeItem(settingsKey);
                     }
                     localStorage.removeItem('transitConfig');
                     if (this.primaryCentralUserId === deletedUserId) {
@@ -2053,28 +2192,12 @@ export class AppStore {
 
         saveSettings(options?: { skipServerSync?: boolean }) {
             if (typeof window === 'undefined') return;
-            localStorage.setItem('lightMode', this.lightMode.toString());
-            localStorage.setItem('amoledMode', this.amoledMode.toString());
-            localStorage.setItem('autoLoginEnabled', this.autoLoginEnabled.toString());
             this.notifNextLessonMinutes = this.normalizeNextLessonMinutes(this.notifNextLessonMinutes);
-            localStorage.setItem('defaultTab', this.defaultTab);
-            localStorage.setItem('colorMarks', this.colorMarks.toString());
-            localStorage.setItem('hapticsEnabled', this.hapticsEnabled.toString());
-            localStorage.setItem('defaultMarksView', this.defaultMarksView);
-            localStorage.setItem('defaultSimWeight', this.defaultSimWeight.toString());
-            localStorage.setItem('includePointMarks', this.includePointMarks.toString());
-            localStorage.setItem('biometricLock', this.biometricLock.toString());
-            localStorage.setItem('privacyBlur', this.privacyBlur.toString());
-            localStorage.setItem('blurName', this.blurName.toString());
-            localStorage.setItem('chatPlacement', this.chatPlacement);
-            localStorage.setItem('hideTips', this.hideTips.toString());
-            localStorage.setItem('dashboardWidgets', JSON.stringify(this.dashboardWidgets));
-            const transitKey = this.getTransitStorageKey();
-            if (transitKey) localStorage.setItem(transitKey, JSON.stringify(this.transitConfig));
-            localStorage.removeItem('transitConfig');
+            this.persistUserSettingsToStorage();
 
             this.saveCurrentAccountNotificationPrefs();
             if (!options?.skipServerSync && this.isSettingsSyncEnabled()) {
+                this.settingsMutationSeq++;
                 this.pushSettingsToServer();
             }
         }
@@ -2090,27 +2213,17 @@ export class AppStore {
                 this.settingsSyncTimeout = null;
                 const activeToken = this.getSessionToken();
                 if (!activeToken || !this.isSettingsSyncEnabled() || (expectedUserId && this.centralUser?.id !== expectedUserId)) return;
-                const settingsPayload = {
-                    lightMode: this.lightMode,
-                    amoledMode: this.amoledMode,
-                    autoLoginEnabled: this.autoLoginEnabled,
-                    defaultTab: this.defaultTab,
-                    colorMarks: this.colorMarks,
-                    defaultMarksView: this.defaultMarksView,
-                    defaultSimWeight: this.defaultSimWeight,
-                    includePointMarks: this.includePointMarks,
-                    privacyBlur: this.privacyBlur,
-                    blurName: this.blurName,
-                    chatPlacement: this.chatPlacement,
-                    hideTips: this.hideTips,
-                    dashboardWidgets: this.dashboardWidgets,
-                    transitConfig: this.transitConfig
-                };
+                const settingsPayload = this.buildSyncSettingsPayload();
+                this.settingsSyncInFlight = true;
                 fetch(`${API_BASE}/api/auth/settings`, {
                     method: 'POST',
                     headers: this.getAuthHeaders({ includeAccount: false, json: true }),
                     body: JSON.stringify({ settings: settingsPayload })
-                }).catch(() => {});
+                })
+                    .catch(() => {})
+                    .finally(() => {
+                        this.settingsSyncInFlight = false;
+                    });
             }, 600);
         }
 
@@ -3234,7 +3347,7 @@ export class AppStore {
             );
         }
 
-        private applyServerAccountSettings(accountId: string, accountSettings: any) {
+        private applyServerAccountSettings(accountId: string, accountSettings: any, expectedMutationSeq?: number) {
             if (!accountSettings || !Array.isArray(this.storedAccounts)) return;
             const accIdx = this.storedAccounts.findIndex((a: any) => a.id === accountId);
             if (accIdx === -1) return;
@@ -3250,8 +3363,15 @@ export class AppStore {
                 }
             }
 
-            if (srvSyncSettings && accountSettings.settings && typeof accountSettings.settings === 'object') {
-                this.applyLocalSettingsObject(accountSettings.settings);
+            if (
+                srvSyncSettings &&
+                accountSettings.settings &&
+                typeof accountSettings.settings === 'object' &&
+                this.settingsSyncTimeout === null &&
+                !this.settingsSyncInFlight &&
+                (expectedMutationSeq === undefined || expectedMutationSeq === this.settingsMutationSeq)
+            ) {
+                this.applyLocalSettingsObject(accountSettings.settings, { persist: true });
             }
         }
 
@@ -3273,7 +3393,8 @@ export class AppStore {
             this.storedAccounts = accs;
             localStorage.setItem('bakaAccounts', JSON.stringify(accs));
             if (accs[idx].syncSettingsEnabled) {
-                this.saveSettings();
+                this.settingsMutationSeq++;
+                this.saveSettings({ skipServerSync: true });
             } else {
                 this.cancelPendingSettingsSync();
                 this.syncNativeSettings();
@@ -3283,7 +3404,8 @@ export class AppStore {
                 method: 'POST',
                 headers: this.getAuthHeaders({ accountId, json: true }),
                 body: JSON.stringify({
-                    syncSettingsEnabled: accs[idx].syncSettingsEnabled
+                    syncSettingsEnabled: accs[idx].syncSettingsEnabled,
+                    ...(accs[idx].syncSettingsEnabled ? { settings: this.buildSyncSettingsPayload() } : {})
                 })
             }).catch(() => {});
 
@@ -3562,6 +3684,7 @@ export class AppStore {
 
         async fetchData() {
             const fetchId = ++this.currentFetchId;
+            const fetchStartSettingsSeq = this.settingsMutationSeq;
             this.checkStravaStatus();
 
             const accountId = this.getCurrentAccountId();
@@ -3648,13 +3771,12 @@ export class AppStore {
                 this.newMarksCount = newMarksData.count || 0;
                 this.updateAccountData(result.user);
                 this.lastFetchTime = Date.now();
+                if (result.accountSettings) {
+                    this.applyServerAccountSettings(accountId, result.accountSettings, fetchStartSettingsSeq);
+                }
                 this.syncAutoTransitMode();
                 if (this.transitConfig.enabled && this.transitConfig.fromStop && this.transitConfig.toStop) {
                     this.fetchTransitConnections();
-                }
-
-                if (result.accountSettings) {
-                    this.applyServerAccountSettings(accountId, result.accountSettings);
                 }
 
                 this.indexMessagesInWorker();
@@ -3860,6 +3982,7 @@ export class AppStore {
                 return !this.serverError;
             }
             const fetchId = ++this.currentFetchId;
+            const fetchStartSettingsSeq = this.settingsMutationSeq;
 
             const timetablePromise = this.fetchTimetable(true);
 
@@ -3915,7 +4038,7 @@ export class AppStore {
                     this.lastFetchTime = Date.now();
 
                     if (result.accountSettings) {
-                        this.applyServerAccountSettings(accountId, result.accountSettings);
+                        this.applyServerAccountSettings(accountId, result.accountSettings, fetchStartSettingsSeq);
                     }
 
                     this.indexMessagesInWorker();
@@ -4215,9 +4338,7 @@ export class AppStore {
 
         toggleHaptics() {
             this.hapticsEnabled = !this.hapticsEnabled;
-            if (typeof window !== 'undefined') {
-                localStorage.setItem('hapticsEnabled', this.hapticsEnabled ? 'true' : 'false');
-            }
+            this.persistUserSettingsToStorage();
             if (this.hapticsEnabled) {
                 haptic('confirm');
             }
@@ -5593,7 +5714,9 @@ export class AppStore {
         }
 
         initTipsState() {
-            const hidden = typeof window !== 'undefined' && localStorage.getItem('hideTips') === 'true';
+            const hidden = this.centralUser?.id
+                ? this.hideTips
+                : (typeof window !== 'undefined' && localStorage.getItem('hideTips') === 'true');
             this.hideTips = hidden;
             this.didYouKnowDismissed = hidden;
             if (DID_YOU_KNOW_TIPS.length > 0) {
@@ -5605,11 +5728,8 @@ export class AppStore {
             haptic('tick');
             this.hideTips = hidden;
             this.didYouKnowDismissed = hidden;
-            if (typeof window !== 'undefined') {
-                localStorage.setItem('hideTips', hidden ? 'true' : 'false');
-                if (hidden) {
-                    try { localStorage.setItem('studentplus_tutorial_seen_v1', '1'); } catch {}
-                }
+            if (typeof window !== 'undefined' && hidden) {
+                try { localStorage.setItem('studentplus_tutorial_seen_v1', '1'); } catch {}
             }
             this.saveSettings();
             if (!options?.silent) {
