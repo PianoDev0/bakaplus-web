@@ -537,6 +537,21 @@
             );
         });
 
+        overrideAppMethod('fetchTransitConnectionsAt', async (targetIso: string) => {
+            const cfg = app.transitConfig;
+            if (!cfg.fromStop || !cfg.toStop) {
+                return { ok: false, connections: [], idosUrl: '', error: '' };
+            }
+            const parsed = new Date(targetIso).getTime();
+            const baseMs = isNaN(parsed) ? Date.now() : parsed;
+            return {
+                ok: true,
+                connections: buildDemoTransitConnections(app.transitMode, cfg.fromStop, cfg.toStop, baseMs),
+                idosUrl: '',
+                error: ''
+            };
+        });
+
         overrideAppMethod('saveStravaChanges', async () => {
             if (!app.stravaData?.menu) return false;
             let konto = parseFloat(String(app.stravaData.user?.konto || '0').replace(',', '.')) || 0;

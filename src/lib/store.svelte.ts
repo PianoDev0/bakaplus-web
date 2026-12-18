@@ -2725,6 +2725,79 @@ export class AppStore {
             }
         }
 
+        private async _requestTransitConnections(
+            effFrom: any,
+            effTo: any,
+            targetIso: string,
+            arriveBy: boolean,
+            numItineraries: number
+        ): Promise<{ ok: boolean; connections: any[]; idosUrl: string; error: string }> {
+            const cfg = this.transitConfig;
+            const params = new URLSearchParams({
+                from: effFrom.id,
+                to: effTo.id,
+                fromName: effFrom.name,
+                toName: effTo.name,
+                time: targetIso,
+                arriveBy: arriveBy ? 'true' : 'false',
+                numItineraries: String(numItineraries),
+                maxTransfers: String(cfg.maxTransfers ?? -1),
+                transportModes: String(cfg.transportModes || 'all')
+            });
+            const res = await fetch(`${API_BASE}/api/transit/connections?${params.toString()}`, {
+                headers: this.getAuthHeaders({ includeAccount: false }),
+                cache: 'no-store'
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                return {
+                    ok: false,
+                    connections: [],
+                    idosUrl: '',
+                    error: data.error || 'Nepodařilo se načíst spoje.'
+                };
+            }
+            const nowMinStart = Math.floor(Date.now() / 60000) * 60000;
+            const rawList = Array.isArray(data.connections) ? data.connections : [];
+            return {
+                ok: true,
+                connections: rawList.filter((c: any) => {
+                    const ts = new Date(c?.firstBoardTime || c?.startTime || '').getTime();
+                    return !isNaN(ts) && ts >= nowMinStart;
+                }),
+                idosUrl: data.idosUrl || '',
+                error: ''
+            };
+        }
+
+        async fetchTransitConnectionsAt(
+            targetIso: string,
+            arriveBy: boolean = false,
+            limit?: number
+        ): Promise<{ ok: boolean; connections: any[]; idosUrl: string; error: string }> {
+            if (this.isGuest) {
+                return { ok: false, connections: [], idosUrl: '', error: '' };
+            }
+            const cfg = this.transitConfig;
+            if (!cfg.fromStop?.id || !cfg.toStop?.id) {
+                return { ok: false, connections: [], idosUrl: '', error: 'Chybí zastávky.' };
+            }
+            const isToSchool = this.transitMode === 'morning';
+            const effFrom = isToSchool ? cfg.toStop : cfg.fromStop;
+            const effTo = isToSchool ? cfg.fromStop : cfg.toStop;
+            try {
+                return await this._requestTransitConnections(
+                    effFrom,
+                    effTo,
+                    targetIso,
+                    arriveBy,
+                    limit ?? (cfg.maxResults ?? 4)
+                );
+            } catch {
+                return { ok: false, connections: [], idosUrl: '', error: 'Spoje se nepodařilo načíst.' };
+            }
+        }
+
         async fetchTransitConnections(force = false) {
             if (this.isGuest) return;
             const cfg = this.transitConfig;
@@ -2752,34 +2825,20 @@ export class AppStore {
             this.transitError = '';
 
             try {
-                const params = new URLSearchParams({
-                    from: effFrom.id,
-                    to: effTo.id,
-                    fromName: effFrom.name,
-                    toName: effTo.name,
-                    time: target.iso,
-                    arriveBy: target.arriveBy ? 'true' : 'false',
-                    numItineraries: String(cfg.maxResults ?? 4),
-                    maxTransfers: String(cfg.maxTransfers ?? -1),
-                    transportModes: String(cfg.transportModes || 'all')
-                });
-                const res = await fetch(`${API_BASE}/api/transit/connections?${params.toString()}`, {
-                    headers: this.getAuthHeaders({ includeAccount: false }),
-                    cache: 'no-store'
-                });
-                const data = await res.json().catch(() => ({}));
+                const res = await this._requestTransitConnections(
+                    effFrom,
+                    effTo,
+                    target.iso,
+                    target.arriveBy,
+                    cfg.maxResults ?? 4
+                );
                 if (!res.ok) {
-                    this.transitError = data.error || 'Nepodařilo se načíst spoje.';
+                    this.transitError = res.error;
                     this.transitConnections = [];
                     return;
                 }
-                const nowMinStart = Math.floor(Date.now() / 60000) * 60000;
-                const rawList = Array.isArray(data.connections) ? data.connections : [];
-                this.transitConnections = rawList.filter((c: any) => {
-                    const ts = new Date(c?.firstBoardTime || c?.startTime || '').getTime();
-                    return !isNaN(ts) && ts >= nowMinStart;
-                });
-                this.transitIdosUrl = data.idosUrl || '';
+                this.transitConnections = res.connections;
+                this.transitIdosUrl = res.idosUrl;
             } catch {
                 this.transitError = 'Spoje se nepodařilo načíst.';
             } finally {
