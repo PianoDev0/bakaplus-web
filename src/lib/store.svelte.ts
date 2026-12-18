@@ -3887,7 +3887,8 @@ export class AppStore {
                 if ((e as any).message === "Auth failed") return;
 
                 const hasCache = this.loadFromCache({ silent: true, setServerErrorOnMiss: false });
-                if (!hasCache && !this.data) {
+                const hasDashboardData = Boolean(this.data && (this.data.user || Array.isArray(this.data.marks)));
+                if (!hasCache && !hasDashboardData) {
                     this.serverError = true;
                 } else if (document.visibilityState === 'visible') {
                     if ((e as any).name === 'AbortError') {
@@ -3950,9 +3951,7 @@ export class AppStore {
                         const currentCacheKey = this.timetableType === 'permanent' ? 'permanent' : `actual_${this.weekOffset}`;
                         if (cacheKey === currentCacheKey && accountId === this.getCurrentAccountId()) {
                             this.timetableError = false;
-                            if (this.data) {
-                                this.data = { ...this.data, timetable: newTimetable };
-                            }
+                            this.data = { ...(this.data || {}), timetable: newTimetable };
                             if (this.timetableType === 'actual' && this.weekOffset === 0 && newTimetable && newTimetable.length > 0) {
                                 const firstValid = newTimetable.find((d: any) => d.date);
                                 if (firstValid) this.currentWeekDate = new Date(firstValid.date);

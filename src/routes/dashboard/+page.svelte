@@ -138,6 +138,12 @@
         }
 
         const initSessionAndData = async () => {
+            const canEagerFetch = !pendingNotif && app.hasLinkedSchoolAccount && Boolean(app.getSessionToken());
+            const eagerAccountId = canEagerFetch ? app.getCurrentAccountId() : '';
+            if (canEagerFetch) {
+                app.fetchData();
+            }
+
             const ok = await app.loadCentralSession();
             app.refreshChatAvailability();
             if (!ok) {
@@ -153,7 +159,9 @@
             if (pendingNotif && pendingNotif.tabName) {
                 handleNotificationNavigation(pendingNotif.tabName, pendingNotif.subjectName, pendingNotif.accountId);
             } else if (app.hasLinkedSchoolAccount) {
-                app.fetchData();
+                if (!canEagerFetch || eagerAccountId !== app.getCurrentAccountId()) {
+                    app.fetchData();
+                }
             } else {
                 app.data = null;
                 app.timetablesCache = {};
