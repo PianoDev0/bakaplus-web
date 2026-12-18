@@ -1471,7 +1471,7 @@ export class AppStore {
                 this.addToast(`Přepnuto na účet ${acc.displayName || acc.username}`, 'success');
                 this.registerDeviceFcm();
                 if (this.hasLinkedSchoolAccount) {
-                    await this.fetchData(true, false);
+                    await this.fetchData();
                 } else {
                     if (this.pendingTab !== 'dashboard' && !(this.pendingTab === 'menu' && ['main', 'settings', 'strava', 'transit', 'chat'].includes(this.pendingMenuView))) {
                         this.setTabImmediate('dashboard', 'main');
@@ -1716,48 +1716,92 @@ export class AppStore {
             }
         }
 
-        async unlinkSchoolAccount(e?: Event) {
-            if (e) e.stopPropagation();
-            haptic('medium');
+        private _readJsonStorage<T>(key: string, fallback: T): T {
+            if (typeof window === 'undefined') return fallback;
             try {
-                const prevId = this.getCurrentAccountId();
-                const res = await fetch(`${API_BASE}/api/links/school`, {
-                    method: 'DELETE',
-                    headers: this.getAuthHeaders({ includeAccount: false })
-                });
-                if (res.status === 401) {
-                    await this.handleUnauthorizedResponse(res);
-                    return;
-                }
-                if (!res.ok) {
-                    this.addToast('Nepodařilo se odpojit školní účet', 'error');
-                    return;
-                }
-                const payload = await res.json();
-                this.applyCentralPayload(payload);
-                if (prevId && typeof window !== 'undefined') {
-                    localStorage.removeItem(`cachedDashboardData_${prevId}`);
-                    localStorage.removeItem(`cachedTimetables_${prevId}`);
-                    localStorage.removeItem(`cachedHistory_${prevId}`);
-                }
-                this.data = null;
-                this.timetablesCache = {};
-                this.teachingHistory = {};
-                this.loading = false;
-                this.loadingTimetable = false;
-                this.activeAccountId = '';
-                if (typeof window !== 'undefined') localStorage.removeItem('activeAccountId');
-                this.addToast('Školní účet odpojen', 'info');
-                if (this.activeTab !== 'menu') {
-                    this.switchTab('dashboard', 'main', true);
-                }
+                const raw = localStorage.getItem(key);
+                if (!raw) return fallback;
+                return JSON.parse(raw) as T;
             } catch {
-                this.addToast('Chyba při odpojování školního účtu', 'error');
+                return fallback;
             }
         }
 
-        async unlinkBakalariAccount(accountId: string, e?: Event) {
-            return this.unlinkSchoolAccount(e);
+        private _writeJsonStorage(key: string, value: any) {
+            if (typeof window === 'undefined') return;
+            try {
+                localStorage.setItem(key, JSON.stringify(value));
+            } catch {}
+        }
+
+        private async _centralRequest<T = any>(
+            path: string,
+            options: {
+                method?: string;
+                body?: any;
+                includeAccount?: boolean;
+                defaultError?: string;
+                onlySessionExpired401?: boolean;
+            } = {}
+        ): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+            try {
+                const hasBody = options.body !== undefined;
+                const res = await fetch(`${API_BASE}${path}`, {
+                    method: options.method || 'GET',
+                    headers: this.getAuthHeaders({
+                        includeAccount: options.includeAccount ?? false,
+                        json: hasBody
+                    }),
+                    ...(hasBody ? { body: JSON.stringify(options.body) } : {})
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.status === 401) {
+                    const shouldLogout = options.onlySessionExpired401
+                        ? data?.code === 'SESSION_EXPIRED'
+                        : (!data?.code || data.code === 'SESSION_EXPIRED');
+                    if (shouldLogout) {
+                        await this.handleUnauthorizedResponse(res);
+                        return { ok: false, error: 'Relace vypršela.' };
+                    }
+                }
+                if (!res.ok) {
+                    return { ok: false, error: data?.error || options.defaultError || 'Požadavek se nezdařil.' };
+                }
+                return { ok: true, data: data as T };
+            } catch {
+                return { ok: false, error: 'Server neodpovídá, zkontrolujte připojení.' };
+            }
+        }
+
+        async unlinkSchoolAccount(e?: Event) {
+            if (e) e.stopPropagation();
+            haptic('medium');
+            const prevId = this.getCurrentAccountId();
+            const res = await this._centralRequest('/api/links/school', {
+                method: 'DELETE',
+                defaultError: 'Nepodařilo se odpojit školní účet'
+            });
+            if (!res.ok) {
+                this.addToast(res.error, 'error');
+                return;
+            }
+            this.applyCentralPayload(res.data);
+            if (prevId && typeof window !== 'undefined') {
+                localStorage.removeItem(`cachedDashboardData_${prevId}`);
+                localStorage.removeItem(`cachedTimetables_${prevId}`);
+                localStorage.removeItem(`cachedHistory_${prevId}`);
+            }
+            this.data = null;
+            this.timetablesCache = {};
+            this.teachingHistory = {};
+            this.loading = false;
+            this.loadingTimetable = false;
+            this.activeAccountId = '';
+            if (typeof window !== 'undefined') localStorage.removeItem('activeAccountId');
+            this.addToast('Školní účet odpojen', 'info');
+            if (this.activeTab !== 'menu') {
+                this.switchTab('dashboard', 'main', true);
+            }
         }
 
         async logoutCentralAccount(reason = 'Odhlášeno ze Student+', targetUrl = '/') {
@@ -1900,56 +1944,34 @@ export class AppStore {
         }
 
         async verifyEmailCode(code: string): Promise<{ ok: boolean; error?: string }> {
-            try {
-                const res = await fetch(`${API_BASE}/api/auth/verify-email`, {
-                    method: 'POST',
-                    headers: this.getAuthHeaders({ includeAccount: false, json: true }),
-                    body: JSON.stringify({ code: code.trim() })
-                });
-                const data = await res.json().catch(() => ({}));
-                if (res.status === 401) {
-                    await this.handleUnauthorizedResponse(res);
-                    return { ok: false, error: 'Relace vypršela.' };
-                }
-                if (!res.ok) {
-                    return { ok: false, error: data.error || 'Neplatný ověřovací kód.' };
-                }
-                this.devVerificationCode = '';
-                this.applyCentralPayload(data);
-                this.addToast('E-mail byl úspěšně ověřen!', 'success');
-                return { ok: true };
-            } catch {
-                return { ok: false, error: 'Server neodpovídá.' };
-            }
+            const res = await this._centralRequest('/api/auth/verify-email', {
+                method: 'POST',
+                body: { code: code.trim() },
+                defaultError: 'Neplatný ověřovací kód.'
+            });
+            if (!res.ok) return { ok: false, error: res.error };
+            this.devVerificationCode = '';
+            this.applyCentralPayload(res.data);
+            this.addToast('E-mail byl úspěšně ověřen!', 'success');
+            return { ok: true };
         }
 
         async resendVerificationEmail(): Promise<{ ok: boolean; error?: string }> {
-            try {
-                const res = await fetch(`${API_BASE}/api/auth/resend-verification`, {
-                    method: 'POST',
-                    headers: this.getAuthHeaders({ includeAccount: false })
-                });
-                const data = await res.json().catch(() => ({}));
-                if (res.status === 401) {
-                    await this.handleUnauthorizedResponse(res);
-                    return { ok: false, error: 'Relace vypršela.' };
-                }
-                if (!res.ok) {
-                    return { ok: false, error: data.error || 'Nepodařilo se odeslat ověřovací e-mail.' };
-                }
-                if (data.alreadyVerified) {
-                    await this.loadCentralSession();
-                    this.addToast('E-mail je již ověřený.', 'info');
-                    return { ok: true };
-                }
-                if (data.devCode) {
-                    this.devVerificationCode = String(data.devCode);
-                }
-                this.addToast('Ověřovací e-mail byl znovu odeslán.', 'success');
+            const res = await this._centralRequest('/api/auth/resend-verification', {
+                method: 'POST',
+                defaultError: 'Nepodařilo se odeslat ověřovací e-mail.'
+            });
+            if (!res.ok) return { ok: false, error: res.error };
+            if (res.data.alreadyVerified) {
+                await this.loadCentralSession();
+                this.addToast('E-mail je již ověřený.', 'info');
                 return { ok: true };
-            } catch {
-                return { ok: false, error: 'Server neodpovídá.' };
             }
+            if (res.data.devCode) {
+                this.devVerificationCode = String(res.data.devCode);
+            }
+            this.addToast('Ověřovací e-mail byl znovu odeslán.', 'success');
+            return { ok: true };
         }
 
         async updateCentralProfile(input: {
@@ -1958,108 +1980,88 @@ export class AppStore {
             email: string;
             currentPassword?: string;
         }): Promise<{ ok: boolean; emailChanged?: boolean; error?: string }> {
-            try {
-                const res = await fetch(`${API_BASE}/api/auth/profile`, {
-                    method: 'PATCH',
-                    headers: this.getAuthHeaders({ includeAccount: false, json: true }),
-                    body: JSON.stringify({
-                        displayName: input.displayName.trim(),
-                        username: input.username.trim(),
-                        email: input.email.trim(),
-                        ...(input.currentPassword ? { currentPassword: input.currentPassword } : {})
-                    })
-                });
-                const data = await res.json().catch(() => ({}));
-                if (res.status === 401 && (!data.code || data.code === 'SESSION_EXPIRED')) {
-                    await this.handleUnauthorizedResponse(res);
-                    return { ok: false, error: 'Relace vypršela.' };
-                }
-                if (!res.ok) {
-                    return { ok: false, error: data.error || 'Uložení údajů se nezdařilo.' };
-                }
-                if (data.emailChanged && !data.verification?.devCode) {
-                    this.devVerificationCode = '';
-                }
-                this.applyCentralPayload(data);
-                if (data.unchanged) {
-                    this.addToast('Nebyla provedena žádná změna.', 'info');
-                } else if (data.emailChanged) {
-                    if (data.verification?.sent) {
-                        this.addToast('Údaje uloženy. Na nový e-mail jsme poslali ověřovací kód.', 'success');
-                    } else {
-                        this.addToast('Údaje uloženy, ale ověřovací e-mail se nepodařilo odeslat. Zkus Poslat znovu.', 'info');
-                    }
-                } else {
-                    this.addToast('Údaje účtu byly uloženy.', 'success');
-                }
-                return { ok: true, emailChanged: Boolean(data.emailChanged) };
-            } catch {
-                return { ok: false, error: 'Server neodpovídá, zkontrolujte připojení.' };
+            const res = await this._centralRequest('/api/auth/profile', {
+                method: 'PATCH',
+                body: {
+                    displayName: input.displayName.trim(),
+                    username: input.username.trim(),
+                    email: input.email.trim(),
+                    ...(input.currentPassword ? { currentPassword: input.currentPassword } : {})
+                },
+                defaultError: 'Uložení údajů se nezdařilo.'
+            });
+            if (!res.ok) return { ok: false, error: res.error };
+            const data = res.data;
+            if (data.emailChanged && !data.verification?.devCode) {
+                this.devVerificationCode = '';
             }
+            this.applyCentralPayload(data);
+            if (data.unchanged) {
+                this.addToast('Nebyla provedena žádná změna.', 'info');
+            } else if (data.emailChanged) {
+                if (data.verification?.sent) {
+                    this.addToast('Údaje uloženy. Na nový e-mail jsme poslali ověřovací kód.', 'success');
+                } else {
+                    this.addToast('Údaje uloženy, ale ověřovací e-mail se nepodařilo odeslat. Zkus Poslat znovu.', 'info');
+                }
+            } else {
+                this.addToast('Údaje účtu byly uloženy.', 'success');
+            }
+            return { ok: true, emailChanged: Boolean(data.emailChanged) };
         }
 
         async deleteCentralAccount(password: string): Promise<{ ok: boolean; error?: string }> {
-            try {
-                const res = await fetch(`${API_BASE}/api/auth/account`, {
-                    method: 'DELETE',
-                    headers: this.getAuthHeaders({ includeAccount: false, json: true }),
-                    body: JSON.stringify({ password })
-                });
-                const data = await res.json().catch(() => ({}));
-                if (res.status === 401 && data.code === 'SESSION_EXPIRED') {
-                    await this.handleUnauthorizedResponse(res);
-                    return { ok: false, error: 'Relace vypršela.' };
-                }
-                if (!res.ok) {
-                    return { ok: false, error: data.error || 'Smazání účtu se nezdařilo.' };
-                }
+            const res = await this._centralRequest('/api/auth/account', {
+                method: 'DELETE',
+                body: { password },
+                defaultError: 'Smazání účtu se nezdařilo.',
+                onlySessionExpired401: true
+            });
+            if (!res.ok) return { ok: false, error: res.error };
 
-                this.cancelPendingSettingsSync();
-                const deletedUserId = this.centralUser?.id || '';
-                const deletedSchoolId = this.activeAccountId || '';
-                this.showAccountSwitcher = false;
-                this.showLinkBakalariModal = false;
-                this.showTransitModal = false;
-                this.sessionToken = '';
-                this.centralUser = null;
-                this.activeAccountId = '';
-                this.primaryAccountId = null;
-                this.storedAccounts = [];
-                this.resetAccountViewData();
-                this.isStravaLinked = false;
-                this.stravaMeta = { cislo: '', jmeno: '' };
+            this.cancelPendingSettingsSync();
+            const deletedUserId = this.centralUser?.id || '';
+            const deletedSchoolId = this.activeAccountId || '';
+            this.showAccountSwitcher = false;
+            this.showLinkBakalariModal = false;
+            this.showTransitModal = false;
+            this.sessionToken = '';
+            this.centralUser = null;
+            this.activeAccountId = '';
+            this.primaryAccountId = null;
+            this.storedAccounts = [];
+            this.resetAccountViewData();
+            this.isStravaLinked = false;
+            this.stravaMeta = { cislo: '', jmeno: '' };
 
-                if (typeof window !== 'undefined') {
-                    const remaining = (this.centralAccounts || []).filter(a => a.userId !== deletedUserId);
-                    this.centralAccounts = remaining;
-                    localStorage.setItem('studentPlusAccounts', JSON.stringify(remaining));
-                    if (deletedUserId) {
-                        const transitKey = this.getTransitStorageKey(deletedUserId);
-                        if (transitKey) localStorage.removeItem(transitKey);
-                        const settingsKey = this.getSettingsStorageKey(deletedUserId);
-                        if (settingsKey) localStorage.removeItem(settingsKey);
-                    }
-                    localStorage.removeItem('transitConfig');
-                    if (this.primaryCentralUserId === deletedUserId) {
-                        this.primaryCentralUserId = '';
-                        localStorage.removeItem('primaryCentralUserId');
-                    }
-                    if (deletedSchoolId) {
-                        localStorage.removeItem(`cachedDashboardData_${deletedSchoolId}`);
-                        localStorage.removeItem(`cachedTimetables_${deletedSchoolId}`);
-                        localStorage.removeItem(`cachedHistory_${deletedSchoolId}`);
-                    }
-                    localStorage.removeItem('studentPlusToken');
-                    localStorage.removeItem('activeAccountId');
-                    localStorage.removeItem('primaryAccountId');
-                    localStorage.removeItem('bakaAccounts');
+            if (typeof window !== 'undefined') {
+                const remaining = (this.centralAccounts || []).filter(a => a.userId !== deletedUserId);
+                this.centralAccounts = remaining;
+                this._writeJsonStorage('studentPlusAccounts', remaining);
+                if (deletedUserId) {
+                    const transitKey = this.getTransitStorageKey(deletedUserId);
+                    if (transitKey) localStorage.removeItem(transitKey);
+                    const settingsKey = this.getSettingsStorageKey(deletedUserId);
+                    if (settingsKey) localStorage.removeItem(settingsKey);
                 }
-                this.addToast('Účet a všechna data byla trvale smazána.', 'info');
-                goto('/', { replaceState: true });
-                return { ok: true };
-            } catch {
-                return { ok: false, error: 'Server neodpovídá, zkontrolujte připojení.' };
+                localStorage.removeItem('transitConfig');
+                if (this.primaryCentralUserId === deletedUserId) {
+                    this.primaryCentralUserId = '';
+                    localStorage.removeItem('primaryCentralUserId');
+                }
+                if (deletedSchoolId) {
+                    localStorage.removeItem(`cachedDashboardData_${deletedSchoolId}`);
+                    localStorage.removeItem(`cachedTimetables_${deletedSchoolId}`);
+                    localStorage.removeItem(`cachedHistory_${deletedSchoolId}`);
+                }
+                localStorage.removeItem('studentPlusToken');
+                localStorage.removeItem('activeAccountId');
+                localStorage.removeItem('primaryAccountId');
+                localStorage.removeItem('bakaAccounts');
             }
+            this.addToast('Účet a všechna data byla trvale smazána.', 'info');
+            goto('/', { replaceState: true });
+            return { ok: true };
         }
 
         isTaskLocked(deadlineStr: string) {
@@ -2072,16 +2074,19 @@ export class AppStore {
             return Math.max(1, Math.min(60, n));
         }
 
+        private _toDayKey(dayDate: any): string {
+            if (!dayDate) return '';
+            if (typeof dayDate === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dayDate)) {
+                return dayDate.slice(0, 10);
+            }
+            const d = dayDate instanceof Date ? dayDate : new Date(dayDate);
+            return isNaN(d.getTime()) ? '' : this.getLocalDateString(d);
+        }
+
         getAbsenceForHour(hour: any, dayDate: any) {
             if (!hour || !dayDate || hour.isEmpty || this.timetableType === 'permanent') return null;
-            let dayKey = '';
-            if (typeof dayDate === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dayDate)) {
-                dayKey = dayDate.slice(0, 10);
-            } else {
-                const d = dayDate instanceof Date ? dayDate : new Date(dayDate);
-                if (isNaN(d.getTime())) return null;
-                dayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            }
+            const dayKey = this._toDayKey(dayDate);
+            if (!dayKey) return null;
 
             const dayLessons = this.absenceByDate.get(dayKey);
             if (!dayLessons || dayLessons.length === 0) return null;
@@ -2193,22 +2198,16 @@ export class AppStore {
 
         getTaskForHour(hour: any, dayDate: any) {
             if (!hour || !dayDate) return undefined;
-            let dayKey = '';
-            if (typeof dayDate === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dayDate)) {
-                dayKey = dayDate.slice(0, 10);
-            } else {
-                const d = dayDate instanceof Date ? dayDate : new Date(dayDate);
-                if (isNaN(d.getTime())) return undefined;
-                dayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            }
+            const dayKey = this._toDayKey(dayDate);
+            if (!dayKey) return undefined;
             return (
                 this.uncompletedTaskByDaySubject.get(`${dayKey}_${hour.subject}`) ||
                 (hour.subjectName ? this.uncompletedTaskByDaySubject.get(`${dayKey}_${hour.subjectName}`) : undefined)
             );
         }
 
-        getWeekDays(offsetDays = 0) {
-            const monday = new Date(this.currentWeekDate);
+        getWeekDays(offsetDays = 0, anchorDate: Date = this.currentWeekDate) {
+            const monday = new Date(anchorDate);
             const day = monday.getDay();
             const diff = monday.getDate() - day + (day === 0 ? -6 : 1);
             monday.setDate(diff);
@@ -2219,10 +2218,7 @@ export class AppStore {
             return dayNames.map((name, i) => {
                 const d = new Date(monday);
                 d.setDate(monday.getDate() + i);
-                const year = d.getFullYear();
-                const month = String(d.getMonth() + 1).padStart(2, '0');
-                const dayStr = String(d.getDate()).padStart(2, '0');
-                return { dayName: name, date: d, dateStr: `${year}-${month}-${dayStr}`, dayNumber: d.getDate() };
+                return { dayName: name, date: d, dateStr: this.getLocalDateString(d), dayNumber: d.getDate() };
             });
         }
 
@@ -2354,10 +2350,10 @@ export class AppStore {
                         if (success) {
                             this.biometricLock = true;
                             this.saveSettings();
-                            this.triggerHaptic('success');
+                            haptic('confirm');
                             this.addToast("Biometrický zámek zapnut", "success");
                         } else {
-                            this.triggerHaptic('error');
+                            haptic('reject');
                             this.addToast("Ověření biometrikou bylo zrušeno", "error");
                         }
                     };
@@ -2371,15 +2367,6 @@ export class AppStore {
                 this.biometricLock = false;
                 this.saveSettings();
                 this.addToast("Biometrický zámek vypnut", "info");
-            }
-        }
-
-        triggerHaptic(type: string = 'light') {
-            if (typeof window !== 'undefined') {
-                const android = (window as any).AndroidApp;
-                if (android && typeof android.performHaptic === 'function') {
-                    android.performHaptic(type);
-                }
             }
         }
 
@@ -3138,49 +3125,31 @@ export class AppStore {
         }
 
         private getDeviceNotifMap(): Record<string, boolean> {
-            if (typeof window === 'undefined') return {};
-            try {
-                const raw = localStorage.getItem('deviceAccountNotifs');
-                if (!raw) return {};
-                const parsed = JSON.parse(raw);
-                return parsed && typeof parsed === 'object' ? parsed : {};
-            } catch {
-                return {};
-            }
+            const parsed = this._readJsonStorage<any>('deviceAccountNotifs', {});
+            return parsed && typeof parsed === 'object' ? parsed : {};
         }
 
         private getDeviceNotifPrefsMap(): Record<string, AccountNotifPrefs> {
-            if (typeof window === 'undefined') return {};
-            try {
-                const raw = localStorage.getItem('deviceAccountNotifPrefs');
-                if (!raw) return {};
-                const parsed = JSON.parse(raw);
-                if (!parsed || typeof parsed !== 'object') return {};
-                const out: Record<string, AccountNotifPrefs> = {};
-                for (const [k, v] of Object.entries(parsed)) {
-                    const nk = String(k || '').trim().toLowerCase();
-                    if (nk && v && typeof v === 'object') {
-                        out[nk] = this.normalizeNotifPrefs(v);
-                    }
+            const parsed = this._readJsonStorage<any>('deviceAccountNotifPrefs', null);
+            if (!parsed || typeof parsed !== 'object') return {};
+            const out: Record<string, AccountNotifPrefs> = {};
+            for (const [k, v] of Object.entries(parsed)) {
+                const nk = String(k || '').trim().toLowerCase();
+                if (nk && v && typeof v === 'object') {
+                    out[nk] = this.normalizeNotifPrefs(v);
                 }
-                return out;
-            } catch {
-                return {};
             }
+            return out;
         }
 
         private saveDeviceNotifPrefsMap(map: Record<string, AccountNotifPrefs>) {
             if (typeof window === 'undefined') return;
-            try {
-                localStorage.setItem('deviceAccountNotifPrefs', JSON.stringify(map));
-            } catch {}
+            this._writeJsonStorage('deviceAccountNotifPrefs', map);
             const legacyMap = this.getDeviceNotifMap();
             for (const [k, v] of Object.entries(map)) {
                 legacyMap[k] = v.enabled !== false;
             }
-            try {
-                localStorage.setItem('deviceAccountNotifs', JSON.stringify(legacyMap));
-            } catch {}
+            this._writeJsonStorage('deviceAccountNotifs', legacyMap);
         }
 
         private resolveAccountNotifStorageKey(userId?: string, schoolAccountId?: string): string {
@@ -3839,6 +3808,57 @@ export class AppStore {
             return false;
         }
 
+        private _applyDashboardResult(
+            result: any,
+            accountId: string,
+            fetchStartSettingsSeq: number,
+            options?: { newMarksCount?: number; syncTransit?: boolean; loadCachedTaskState?: boolean }
+        ) {
+            const currentCacheKey = this.timetableType === 'permanent' ? 'permanent' : `actual_${this.weekOffset}`;
+            if (this.data?.timetable) {
+                result.timetable = this.data.timetable;
+            } else if (this.timetablesCache[currentCacheKey]) {
+                result.timetable = this.timetablesCache[currentCacheKey];
+            }
+
+            if (options?.loadCachedTaskState) {
+                const parsed = this._readJsonStorage<any>(`cachedDashboardData_${accountId}`, null);
+                if (parsed) {
+                    this.completedTasks = parsed.completedTasks || [];
+                    this.confirmedMessages = parsed.confirmedMessages || [];
+                }
+            }
+            if (Array.isArray(result.homeworksList)) {
+                this.completedTasks = this._reconcileCompletedTasks(result.homeworksList);
+            }
+            if (result.messages) {
+                result.unreadMessages = result.messages.filter((m: any) => m.unread || (m.canConfirm && !m.confirmed && !this.confirmedMessages.includes(m.id))).length;
+            }
+
+            this.data = result;
+            this.serverError = false;
+            if (result?.provider === 'edupage' && result?.hasEdupageCanteenHint === true) {
+                this.edupageCanteenAvailable = true;
+                if (!this.isStravaLinked) this.stravaSource = 'edupage';
+            }
+            if (typeof options?.newMarksCount === 'number') {
+                this.newMarksCount = options.newMarksCount;
+            }
+            this.updateAccountData(result.user);
+            this.lastFetchTime = Date.now();
+            if (result.accountSettings) {
+                this.applyServerAccountSettings(accountId, result.accountSettings, fetchStartSettingsSeq);
+            }
+            if (options?.syncTransit) {
+                this.syncAutoTransitMode();
+                if (this.transitConfig.enabled && this.transitConfig.fromStop && this.transitConfig.toStop) {
+                    this.fetchTransitConnections();
+                }
+            }
+            this.indexMessagesInWorker();
+            this.scheduleCacheSave(accountId);
+        }
+
         async fetchData() {
             const fetchId = ++this.currentFetchId;
             const fetchStartSettingsSeq = this.settingsMutationSeq;
@@ -3898,46 +3918,11 @@ export class AppStore {
 
                 const result = await dataRes.json();
                 const newMarksData = await newMarksRes.json();
-
-                const currentCacheKey = this.timetableType === 'permanent' ? 'permanent' : `actual_${this.weekOffset}`;
-                if (this.data?.timetable) {
-                    result.timetable = this.data.timetable;
-                } else if (this.timetablesCache[currentCacheKey]) {
-                    result.timetable = this.timetablesCache[currentCacheKey];
-                }
-
-                const cached = localStorage.getItem(`cachedDashboardData_${accountId}`);
-                if (cached) {
-                    const parsed = JSON.parse(cached);
-                    this.completedTasks = parsed.completedTasks || [];
-                    this.confirmedMessages = parsed.confirmedMessages || [];
-                }
-                if (Array.isArray(result.homeworksList)) {
-                    this.completedTasks = this._reconcileCompletedTasks(result.homeworksList);
-                }
-                if (result.messages) {
-                    result.unreadMessages = result.messages.filter((m: any) => m.unread || (m.canConfirm && !m.confirmed && !this.confirmedMessages.includes(m.id))).length;
-                }
-
-                this.data = result;
-                this.serverError = false;
-                if (result?.provider === 'edupage' && result?.hasEdupageCanteenHint === true) {
-                    this.edupageCanteenAvailable = true;
-                    if (!this.isStravaLinked) this.stravaSource = 'edupage';
-                }
-                this.newMarksCount = newMarksData.count || 0;
-                this.updateAccountData(result.user);
-                this.lastFetchTime = Date.now();
-                if (result.accountSettings) {
-                    this.applyServerAccountSettings(accountId, result.accountSettings, fetchStartSettingsSeq);
-                }
-                this.syncAutoTransitMode();
-                if (this.transitConfig.enabled && this.transitConfig.fromStop && this.transitConfig.toStop) {
-                    this.fetchTransitConnections();
-                }
-
-                this.indexMessagesInWorker();
-                this.scheduleCacheSave(accountId);
+                this._applyDashboardResult(result, accountId, fetchStartSettingsSeq, {
+                    newMarksCount: newMarksData.count || 0,
+                    syncTransit: true,
+                    loadCachedTaskState: true
+                });
 
             } catch (e) {
                 clearTimeout(timeoutId);
@@ -4165,40 +4150,16 @@ export class AppStore {
                 }
                 if (dataRes && dataRes.ok) {
                     const result = await dataRes.json();
-
-                    const currentCacheKey = this.timetableType === 'permanent' ? 'permanent' : `actual_${this.weekOffset}`;
-                    if (this.data?.timetable) {
-                        result.timetable = this.data.timetable;
-                    } else if (this.timetablesCache[currentCacheKey]) {
-                        result.timetable = this.timetablesCache[currentCacheKey];
-                    }
-
-                    if (Array.isArray(result.homeworksList)) {
-                        this.completedTasks = this._reconcileCompletedTasks(result.homeworksList);
-                    }
-                    if (result.messages) {
-                        result.unreadMessages = result.messages.filter((m: any) => m.unread || (m.canConfirm && !m.confirmed && !this.confirmedMessages.includes(m.id))).length;
-                    }
-                    this.data = result;
-                    if (result?.provider === 'edupage' && result?.hasEdupageCanteenHint === true) {
-                        this.edupageCanteenAvailable = true;
-                        if (!this.isStravaLinked) this.stravaSource = 'edupage';
-                    }
+                    let nextMarksCount: number | undefined;
                     if (newMarksRes && newMarksRes.ok) {
                         try {
                             const newMarksData = await newMarksRes.json();
-                            this.newMarksCount = newMarksData.count || 0;
+                            nextMarksCount = newMarksData.count || 0;
                         } catch {}
                     }
-                    this.updateAccountData(result.user);
-                    this.lastFetchTime = Date.now();
-
-                    if (result.accountSettings) {
-                        this.applyServerAccountSettings(accountId, result.accountSettings, fetchStartSettingsSeq);
-                    }
-
-                    this.indexMessagesInWorker();
-                    this.scheduleCacheSave(accountId);
+                    this._applyDashboardResult(result, accountId, fetchStartSettingsSeq, {
+                        newMarksCount: nextMarksCount
+                    });
                     this.checkNextLessonNotification();
                     this.prefetchNextWeek();
                     return true;
@@ -5150,6 +5111,26 @@ export class AppStore {
             }
         }
 
+        private _clearStravaAuth(toastMsg?: string) {
+            const cacheKey = this.centralUser?.id || 'local';
+            this.isStravaLinked = false;
+            this.stravaMeta = { cislo: '', jmeno: '' };
+            if (typeof window !== 'undefined') localStorage.setItem(`stravaLinked_${cacheKey}`, 'false');
+            this.stravaData = null;
+            this.stravaChanges = {};
+            if (toastMsg) this.addToast(toastMsg, 'error');
+        }
+
+        private async _handleStravaUnauthorized(res: Response, errData: any): Promise<boolean> {
+            if (res.status !== 401) return false;
+            if (errData?.code === 'SESSION_EXPIRED') {
+                await this.handleUnauthorizedResponse(res);
+                return true;
+            }
+            this._clearStravaAuth('Relace Strava.cz vypršela, přihlaste se prosím znovu');
+            return true;
+        }
+
         async fetchStravaCanteens() {
             if (this.stravaCanteens.length > 0) return;
             try {
@@ -5163,7 +5144,6 @@ export class AppStore {
         }
 
         async unlinkStrava() {
-            const cacheKey = this.centralUser?.id || 'local';
             try {
                 let res = await fetch(`${API_BASE}/api/strava/unlink`, {
                     method: 'DELETE',
@@ -5174,13 +5154,10 @@ export class AppStore {
                     return;
                 }
                 if (res.ok) {
-                    this.isStravaLinked = false;
-                    this.stravaMeta = { cislo: '', jmeno: '' };
-                    localStorage.setItem(`stravaLinked_${cacheKey}`, 'false');
+                    this._clearStravaAuth();
                     this.stravaCislo = "";
                     this.stravaJmeno = "";
                     this.stravaHeslo = "";
-                    this.stravaData = null;
                     this.addToast("Strava.cz odpojena", "success");
                     if (this.edupageCanteenAvailable) {
                         void this.fetchEdupageCanteenMenu({ switchIfAvailable: true });
@@ -5308,7 +5285,6 @@ export class AppStore {
             }
             this.loadingStrava = true;
             try {
-                const cacheKey = this.centralUser?.id || 'local';
                 let res = await fetch(`${API_BASE}/api/strava/menu`, {
                     headers: this.getAuthHeaders({ includeAccount: false })
                 });
@@ -5317,15 +5293,7 @@ export class AppStore {
                     this.stravaChanges = {};
                 } else if (res.status === 401) {
                     const errData = await res.json().catch(() => ({}));
-                    if (errData.code === 'SESSION_EXPIRED') {
-                        await this.handleUnauthorizedResponse(res);
-                        return;
-                    }
-                    this.isStravaLinked = false;
-                    localStorage.setItem(`stravaLinked_${cacheKey}`, 'false');
-                    this.stravaData = null;
-                    this.stravaChanges = {};
-                    this.addToast("Relace Strava.cz vypršela, přihlaste se prosím znovu", "error");
+                    await this._handleStravaUnauthorized(res, errData);
                 } else {
                     this.addToast("Chyba načítání Strava.cz", "error");
                 }
@@ -5343,7 +5311,6 @@ export class AppStore {
             this.loadingStrava = true;
 
             try {
-                const cacheKey = this.centralUser?.id || 'local';
                 let res = await fetch(`${API_BASE}/api/strava/save-all`, {
                     method: 'POST',
                     headers: this.getAuthHeaders({ includeAccount: false, json: true }),
@@ -5356,15 +5323,7 @@ export class AppStore {
                     return true;
                 } else if (res.status === 401) {
                     const errData = await res.json().catch(() => ({}));
-                    if (errData.code === 'SESSION_EXPIRED') {
-                        await this.handleUnauthorizedResponse(res);
-                        return false;
-                    }
-                    this.isStravaLinked = false;
-                    localStorage.setItem(`stravaLinked_${cacheKey}`, 'false');
-                    this.stravaData = null;
-                    this.stravaChanges = {};
-                    this.addToast("Relace Strava.cz vypršela, přihlaste se prosím znovu", "error");
+                    await this._handleStravaUnauthorized(res, errData);
                     return false;
                 } else {
                     const errData = await res.json().catch(() => ({}));
@@ -5695,31 +5654,11 @@ export class AppStore {
             return (hour.theme && hour.theme !== '?') ? hour.theme : '';
         }
 
-        getRealWeekDays(offsetDays = 0) {
-            const today = new Date();
-            const monday = new Date(today);
-            const day = monday.getDay();
-            const diff = monday.getDate() - day + (day === 0 ? -6 : 1);
-            monday.setDate(diff);
-            monday.setHours(0, 0, 0, 0);
-            monday.setDate(monday.getDate() + offsetDays);
-
-            const dayNames = ['Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek'];
-            return dayNames.map((name, i) => {
-                const d = new Date(monday);
-                d.setDate(monday.getDate() + i);
-                const year = d.getFullYear();
-                const month = String(d.getMonth() + 1).padStart(2, '0');
-                const dayStr = String(d.getDate()).padStart(2, '0');
-                return { dayName: name, date: d, dateStr: `${year}-${month}-${dayStr}`, dayNumber: d.getDate() };
-            });
-        }
-
         async prefetchNextWeek() {
             if (this.timetableType === 'permanent') return;
             const accountId = this.getCurrentAccountId();
             if (!accountId) return;
-            const nextWeekMonday = this.getRealWeekDays(7)[0].date;
+            const nextWeekMonday = this.getWeekDays(7, new Date())[0].date;
             const dateStr = this.getLocalDateString(nextWeekMonday);
             const cacheKey = 'actual_7';
 
@@ -5811,10 +5750,11 @@ export class AppStore {
         }
 
         buildWidgetDays(): any[] {
+            const today = new Date();
             if (this.timetableType === 'permanent') {
                 return this.formatTimetableDaysForWidget(
                     this.data?.timetable || this.timetablesCache['permanent'] || [],
-                    this.getRealWeekDays(0)
+                    this.getWeekDays(0, today)
                 );
             }
 
@@ -5826,14 +5766,14 @@ export class AppStore {
                 ? this.data.timetable
                 : (this.timetablesCache['actual_7'] || []);
 
-            const week0Days = this.formatTimetableDaysForWidget(currentWeekRaw, this.getRealWeekDays(0));
+            const week0Days = this.formatTimetableDaysForWidget(currentWeekRaw, this.getWeekDays(0, today));
 
-            const nextWeekMonday = this.getRealWeekDays(7)[0].date;
+            const nextWeekMonday = this.getWeekDays(7, today)[0].date;
             const hasValidNextWeek = Array.isArray(nextWeekRaw) && nextWeekRaw.length > 0 &&
                 nextWeekRaw.some((d: any) => d.date && this.isSameDay(d.date, nextWeekMonday));
 
             if (hasValidNextWeek) {
-                const week1Days = this.formatTimetableDaysForWidget(nextWeekRaw, this.getRealWeekDays(7));
+                const week1Days = this.formatTimetableDaysForWidget(nextWeekRaw, this.getWeekDays(7, today));
                 return [...week0Days, ...week1Days];
             }
 

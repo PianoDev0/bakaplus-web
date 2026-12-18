@@ -434,10 +434,6 @@
             app.addToast('V demo režimu nelze odpojit školní účet', 'info');
         });
 
-        overrideAppMethod('unlinkBakalariAccount', async () => {
-            app.addToast('V demo režimu nelze odpojit školní účet', 'info');
-        });
-
         overrideAppMethod('deleteCentralAccount', async () => ({
             ok: false,
             error: 'V demo režimu nelze smazat účet.'

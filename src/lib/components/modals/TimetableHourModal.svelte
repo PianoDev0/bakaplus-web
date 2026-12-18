@@ -24,6 +24,9 @@
                         {#if hour.room && hour.room !== '?' && !isCanceled}
                             <p class="text-blue-500 text-[12px] sm:text-[13px] font-bold text-left">Učebna {hour.room}</p>
                         {/if}
+                        {#if hour.group}
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold {app.lightMode ? 'bg-black/5 text-zinc-600' : 'bg-white/10 text-white/75'}">{hour.group}</span>
+                        {/if}
                         {#if hour.beginTime && hour.endTime}
                             <p class="{app.lightMode ? 'text-zinc-500' : 'text-white/40'} text-[12px] sm:text-[13px] font-bold text-left flex items-center gap-1.5">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>

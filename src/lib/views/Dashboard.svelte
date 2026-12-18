@@ -37,6 +37,7 @@
     );
 
     let nowMs = $state(Date.now());
+    let wrapperHeight = $state(0);
     const nowDate = $derived(new Date(nowMs));
     const nowMinutes = $derived(nowDate.getHours() * 60 + nowDate.getMinutes() + nowDate.getSeconds() / 60);
 
@@ -151,6 +152,14 @@
         return { columns, rows };
     });
 
+    const colSizePx = $derived.by(() => {
+        const rowsCount = timetableGrid.rows.length || 5;
+        if (wrapperHeight > 120) {
+            return Math.max(54, Math.min(92, Math.floor((wrapperHeight - 34 - rowsCount * 6) / rowsCount)));
+        }
+        return 62;
+    });
+
     const hasTodayRow = $derived(
         app.timetableType !== 'permanent' &&
             (app.displayDays || []).some((d: any) => d?.date && app.isSameDay(d.date, nowDate))
@@ -163,14 +172,14 @@
         if (count === 0) return null;
         const gapPx = 6;
         const totalGapPx = Math.max(0, count - 1) * gapPx;
+        const maxX = `calc(var(--tt-col) * ${count} + ${totalGapPx}px - 2px)`;
 
         for (let i = 0; i < count; i++) {
             const col = cols[i];
             if (col.startMin !== null && col.endMin !== null && col.endMin > col.startMin) {
                 if (nowMinutes >= col.startMin && nowMinutes < col.endMin) {
                     const p = Math.max(0, Math.min(1, (nowMinutes - col.startMin) / (col.endMin - col.startMin)));
-                    const ratio = (i + p) / count;
-                    const leftCss = `clamp(2px, (100% - ${totalGapPx}px) * ${ratio.toFixed(5)} + ${(i * gapPx).toFixed(2)}px, calc(100% - 2px))`;
+                    const leftCss = `clamp(2px, var(--tt-col) * ${(i + p).toFixed(5)} + ${(i * gapPx).toFixed(2)}px, ${maxX})`;
                     return { activeColIdx: i, leftCss };
                 }
             }
@@ -179,8 +188,7 @@
                 if (col.endMin !== null && next.startMin !== null && next.startMin > col.endMin) {
                     if (nowMinutes >= col.endMin && nowMinutes < next.startMin) {
                         const b = Math.max(0, Math.min(1, (nowMinutes - col.endMin) / (next.startMin - col.endMin)));
-                        const ratio = (i + 1) / count;
-                        const leftCss = `clamp(2px, (100% - ${totalGapPx}px) * ${ratio.toFixed(5)} + ${((i + b) * gapPx).toFixed(2)}px, calc(100% - 2px))`;
+                        const leftCss = `clamp(2px, var(--tt-col) * ${i + 1} + ${((i + b) * gapPx).toFixed(2)}px, ${maxX})`;
                         return { activeColIdx: -1, leftCss };
                     }
                 }
@@ -559,7 +567,7 @@
                         </div>
                         <div class="w-full flex-1 min-h-0 flex flex-col gap-1.5">
                         {#each app.displayDays as day}
-                            {@const isToday = app.isSameDay(day.date, nowDate)}
+                            {@const isToday = !!day.date && app.isSameDay(day.date, nowDate)}
                             <div class="w-full flex-1 min-h-0 flex flex-col items-center justify-center rounded-xl relative {isToday ? (app.lightMode ? 'bg-blue-50 text-blue-600 border-2 border-blue-500/35' : 'bg-blue-500/18 text-blue-400 border-2 border-blue-500/40') : (app.lightMode ? 'bg-slate-100/90 text-slate-700 border border-slate-200/80' : 'bg-black/20 text-white/60 border border-white/10')}">
                                 {#if isToday}
                                     <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
@@ -578,6 +586,7 @@
 
                 <div
                     id="timetable-wrapper"
+                    bind:clientHeight={wrapperHeight}
                     onwheel={(e) => {
                         const el = e.currentTarget;
                         const card = el.parentElement;
@@ -593,7 +602,7 @@
                         id="timetable-capture-area"
                         class="relative h-full w-max min-w-full {showTimetableSkeleton ? 'flex flex-col gap-1.5 skeleton-group' : (timetableGrid.columns.length > 0 && timetableGrid.rows.length > 0 ? 'grid gap-1.5' : 'flex flex-col gap-1.5')}"
                         style={!showTimetableSkeleton && timetableGrid.columns.length > 0 && timetableGrid.rows.length > 0
-                            ? `grid-template-columns: repeat(${timetableGrid.columns.length}, minmax(3.85rem, 1fr)); grid-template-rows: 34px repeat(${timetableGrid.rows.length}, minmax(0, 1fr));`
+                            ? `--tt-col: ${colSizePx}px; grid-template-columns: repeat(${timetableGrid.columns.length}, var(--tt-col)); grid-template-rows: 34px repeat(${timetableGrid.rows.length}, minmax(0, 1fr));`
                             : undefined}
                     >
                         {#if showTimetableSkeleton}
@@ -708,9 +717,11 @@
                                                     </div>
                                                     {/if}
                                                     {#if group.length === 1}
-                                                    <div class="relative z-10 w-full flex justify-center leading-none mt-0.5 shrink-0 px-0.5 h-[10px]">
+                                                    <div class="relative z-10 w-full flex justify-center items-center leading-none mt-0.5 shrink-0 px-1 {hTask || hasNotice ? 'pr-3' : ''} h-[11px]">
                                                         {#if hasCustomTime}
-                                                            <span class="text-[7.5px] font-bold opacity-65 whitespace-nowrap">{formatShortClock(hour.beginTime)}{hour.endTime ? `–${formatShortClock(hour.endTime)}` : ''}</span>
+                                                            <span class="text-[7.5px] font-bold opacity-65 whitespace-nowrap truncate">{formatShortClock(hour.beginTime)}{hour.endTime ? `–${formatShortClock(hour.endTime)}` : ''}</span>
+                                                        {:else if hour.group}
+                                                            <span class="text-[clamp(7.5px,1.9vw,9px)] font-bold opacity-55 truncate">{hour.group}</span>
                                                         {/if}
                                                     </div>
                                                     {/if}

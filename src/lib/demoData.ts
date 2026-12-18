@@ -193,8 +193,8 @@ function buildWeekTimetable(
                     : {})
             },
             { hour: 3, caption: '3', beginTime: '10:00', endTime: '10:45', subject: 'CJ', subjectName: 'Český jazyk a literatura', room: 'U301', teacher: 'PhDr. Eva Malá', theme: 'Karel Čapek — Bílá nemoc', recorded: true },
-            { hour: 4, caption: '4', beginTime: '10:55', endTime: '11:40', subject: 'AJ', subjectName: 'Anglický jazyk', room: 'J12', teacher: 'Mgr. Tomáš Veselý', theme: 'Conditionals & Reading comprehension', recorded: true },
-            { hour: 5, caption: '5', beginTime: '11:50', endTime: '12:35', subject: 'IVT', subjectName: 'Informatika', room: 'PC1', teacher: 'Ing. Jakub Procházka', theme: 'Relační databáze a SQL', recorded: false },
+            { hour: 4, caption: '4', beginTime: '10:55', endTime: '11:40', subject: 'AJ', subjectName: 'Anglický jazyk', room: 'J12', group: '1. sk', teacher: 'Mgr. Tomáš Veselý', theme: 'Conditionals & Reading comprehension', recorded: true },
+            { hour: 5, caption: '5', beginTime: '11:50', endTime: '12:35', subject: 'IVT', subjectName: 'Informatika', room: 'PC1', group: '1. sk', teacher: 'Ing. Jakub Procházka', theme: 'Relační databáze a SQL', recorded: false },
             {
                 hour: 6,
                 caption: '6',
@@ -219,7 +219,7 @@ function buildWeekTimetable(
         [
             { hour: 1, caption: '1', beginTime: '08:00', endTime: '08:45', subject: 'DE', subjectName: 'Dějepis', room: 'U112', teacher: 'Mgr. Karel Horák', theme: 'Meziválečné Československo' },
             { hour: 2, caption: '2', beginTime: '08:55', endTime: '09:40', subject: 'MA', subjectName: 'Matematika', room: 'U204', teacher: 'Mgr. Pavel Dvořák', theme: 'Procvičování před písemnou prací' },
-            { hour: 3, caption: '3', beginTime: '10:00', endTime: '10:45', subject: 'AJ', subjectName: 'Anglický jazyk', room: 'J12', teacher: 'Mgr. Tomáš Veselý', theme: 'Speaking — Modern technologies' },
+            { hour: 3, caption: '3', beginTime: '10:00', endTime: '10:45', subject: 'AJ', subjectName: 'Anglický jazyk', room: 'J12', group: '1. sk', teacher: 'Mgr. Tomáš Veselý', theme: 'Speaking — Modern technologies' },
             { hour: 4, caption: '4', beginTime: '10:55', endTime: '11:40', subject: 'CH', subjectName: 'Chemie', room: 'CH1', teacher: 'Mgr. Lucie Svobodová', theme: 'Karboxylové kyseliny a deriváty' },
             { hour: 5, caption: '5', beginTime: '11:50', endTime: '12:35', subject: 'ZE', subjectName: 'Zeměpis', room: 'U210', teacher: 'Mgr. Petr Kříž', theme: 'Regionální geografie Evropy' }
         ],
@@ -252,8 +252,8 @@ function buildWeekTimetable(
             { hour: 7, caption: '7', beginTime: '13:40', endTime: '14:25', subject: 'IVT', subjectName: 'Informatika', room: 'PC1', teacher: 'Ing. Jakub Procházka', theme: 'Seminář — webové API' }
         ],
         [
-            { hour: 1, caption: '1', beginTime: '08:00', endTime: '08:45', subject: 'AJ', subjectName: 'Anglický jazyk', room: 'J12', teacher: 'Mgr. Tomáš Veselý', theme: 'Essay writing workshop' },
-            { hour: 2, caption: '2', beginTime: '08:55', endTime: '09:40', subject: 'IVT', subjectName: 'Informatika', room: 'PC1', teacher: 'Ing. Jakub Procházka', theme: 'Počítačové sítě a protokol HTTP' },
+            { hour: 1, caption: '1', beginTime: '08:00', endTime: '08:45', subject: 'AJ', subjectName: 'Anglický jazyk', room: 'J12', group: '1. sk', teacher: 'Mgr. Tomáš Veselý', theme: 'Essay writing workshop' },
+            { hour: 2, caption: '2', beginTime: '08:55', endTime: '09:40', subject: 'IVT', subjectName: 'Informatika', room: 'PC1', group: '1. sk', teacher: 'Ing. Jakub Procházka', theme: 'Počítačové sítě a protokol HTTP' },
             { hour: 3, caption: '3', beginTime: '10:00', endTime: '10:45', subject: 'MA', subjectName: 'Matematika', room: 'U204', teacher: 'Mgr. Pavel Dvořák', theme: 'Čtvrtletní písemná práce' },
             { hour: 4, caption: '4', beginTime: '10:55', endTime: '11:40', subject: 'DE', subjectName: 'Dějepis', room: 'U112', teacher: 'Mgr. Karel Horák', theme: 'Druhá světová válka — klíčové bitvy' },
             { hour: 5, caption: '5', beginTime: '11:50', endTime: '12:35', subject: 'CJ', subjectName: 'Český jazyk a literatura', room: 'U301', teacher: 'PhDr. Eva Malá', theme: 'Rozbor uměleckého textu' }
