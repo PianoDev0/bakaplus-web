@@ -34,11 +34,9 @@
     let windowError = $state('');
     let windowSeq = 0;
 
-    let swipeStartX = 0;
-    let swipeStartY = 0;
-    let swipeStartTime = 0;
-    let swipeMode = $state<'none' | 'h' | 'v'>('none');
-    let dragOffsetX = $state(0);
+    let dragOffsetY = $state(0);
+    let isPullingVertical = $state(false);
+    let listScrollEl = $state<HTMLDivElement | null>(null);
 
     function resetShiftedWindows() {
         windowSeq++;
@@ -47,8 +45,8 @@
         windowLoading = false;
         windowError = '';
         expandedConnIndex = null;
-        dragOffsetX = 0;
-        swipeMode = 'none';
+        dragOffsetY = 0;
+        isPullingVertical = false;
     }
 
     function closeModal() {
@@ -195,63 +193,110 @@
         };
     }
 
-    function handleListTouchStart(e: TouchEvent) {
-        if (e.touches.length !== 1 || windowLoading) return;
-        swipeStartX = e.touches[0].clientX;
-        swipeStartY = e.touches[0].clientY;
-        swipeStartTime = performance.now();
-        swipeMode = 'none';
-        dragOffsetX = 0;
+    function scrollListToTop() {
+        if (listScrollEl) listScrollEl.scrollTop = 0;
     }
 
-    function handleListTouchMove(e: TouchEvent) {
-        if (e.touches.length !== 1 || swipeMode === 'v') return;
-        const dx = e.touches[0].clientX - swipeStartX;
-        const dy = e.touches[0].clientY - swipeStartY;
-        if (swipeMode === 'none') {
-            if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
-            if (Math.abs(dx) > Math.abs(dy) * 1.15) {
-                swipeMode = 'h';
-            } else {
-                swipeMode = 'v';
-                dragOffsetX = 0;
+    function verticalWindowSwipe(node: HTMLElement) {
+        let startX = 0;
+        let startY = 0;
+        let startTime = 0;
+        let mode: 'none' | 'pull' | 'scroll' = 'none';
+        let pullDir: -1 | 1 = 1;
+        let lastRawDy = 0;
+
+        function onTouchStart(e: TouchEvent) {
+            if (e.touches.length !== 1 || windowLoading) return;
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            startTime = performance.now();
+            mode = 'none';
+            lastRawDy = 0;
+            dragOffsetY = 0;
+            isPullingVertical = false;
+        }
+
+        function onTouchMove(e: TouchEvent) {
+            if (e.touches.length !== 1 || mode === 'scroll') return;
+            const dx = e.touches[0].clientX - startX;
+            const dy = e.touches[0].clientY - startY;
+
+            if (mode === 'none') {
+                if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    mode = 'scroll';
+                    return;
+                }
+                const atTop = node.scrollTop <= 2;
+                const atBottom = node.scrollTop + node.clientHeight >= node.scrollHeight - 2;
+                if (dy > 0 && atTop) {
+                    mode = 'pull';
+                    pullDir = 1;
+                } else if (dy < 0 && atBottom) {
+                    mode = 'pull';
+                    pullDir = -1;
+                } else {
+                    mode = 'scroll';
+                    return;
+                }
+            }
+
+            if (mode === 'pull') {
+                if (e.cancelable) e.preventDefault();
+                e.stopPropagation();
+                isPullingVertical = true;
+                const clampedDy = pullDir > 0 ? Math.max(0, dy) : Math.min(0, dy);
+                lastRawDy = clampedDy;
+                const blockedEarlier = clampedDy > 0 && !canGoEarlier;
+                const damped = clampedDy * (blockedEarlier ? 0.16 : 0.42);
+                dragOffsetY = Math.max(-88, Math.min(88, damped));
+            }
+        }
+
+        function onTouchEnd(e: TouchEvent) {
+            if (mode !== 'pull') {
+                mode = 'none';
+                isPullingVertical = false;
+                dragOffsetY = 0;
                 return;
             }
-        }
-        if (swipeMode === 'h') {
             e.stopPropagation();
-            const blockedEarlier = dx > 0 && !canGoEarlier;
-            const damped = blockedEarlier ? dx * 0.16 : dx * 0.45;
-            dragOffsetX = Math.max(-110, Math.min(110, damped));
-        }
-    }
+            const touch = e.changedTouches[0];
+            const rawDy = touch ? (pullDir > 0 ? Math.max(0, touch.clientY - startY) : Math.min(0, touch.clientY - startY)) : lastRawDy;
+            const elapsed = Math.max(16, performance.now() - startTime);
+            const velocity = Math.abs(rawDy) / elapsed;
+            mode = 'none';
+            isPullingVertical = false;
+            dragOffsetY = 0;
 
-    function handleListTouchEnd(e: TouchEvent) {
-        if (swipeMode !== 'h') {
-            swipeMode = 'none';
-            dragOffsetX = 0;
-            return;
-        }
-        e.stopPropagation();
-        const touch = e.changedTouches[0];
-        const rawDx = touch ? touch.clientX - swipeStartX : dragOffsetX;
-        const elapsed = Math.max(16, performance.now() - swipeStartTime);
-        const velocity = Math.abs(rawDx) / elapsed;
-        swipeMode = 'none';
-        dragOffsetX = 0;
-
-        if (Math.abs(rawDx) > 58 || (Math.abs(rawDx) > 28 && velocity > 0.4)) {
-            if (rawDx < 0) {
-                void shiftTransitWindow(1);
-            } else {
-                void shiftTransitWindow(-1);
+            if (Math.abs(rawDy) > 54 || (Math.abs(rawDy) > 26 && velocity > 0.35)) {
+                if (rawDy > 0) {
+                    void shiftTransitWindow(-1).then(scrollListToTop);
+                } else {
+                    void shiftTransitWindow(1).then(scrollListToTop);
+                }
             }
         }
-    }
 
-    function handleListTouchCancel() {
-        swipeMode = 'none';
-        dragOffsetX = 0;
+        function onTouchCancel() {
+            mode = 'none';
+            isPullingVertical = false;
+            dragOffsetY = 0;
+        }
+
+        node.addEventListener('touchstart', onTouchStart, { passive: true });
+        node.addEventListener('touchmove', onTouchMove, { passive: false });
+        node.addEventListener('touchend', onTouchEnd, { passive: true });
+        node.addEventListener('touchcancel', onTouchCancel, { passive: true });
+
+        return {
+            destroy() {
+                node.removeEventListener('touchstart', onTouchStart);
+                node.removeEventListener('touchmove', onTouchMove);
+                node.removeEventListener('touchend', onTouchEnd);
+                node.removeEventListener('touchcancel', onTouchCancel);
+            }
+        };
     }
 
     $effect(() => {
@@ -292,8 +337,13 @@
             onclick={(e) => e.stopPropagation()}
             onkeydown={(e) => {
                 if (e.key === 'Escape') closeModal();
-                else if (e.key === 'ArrowLeft') void shiftTransitWindow(-1);
-                else if (e.key === 'ArrowRight') void shiftTransitWindow(1);
+                else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    void shiftTransitWindow(-1).then(scrollListToTop);
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    void shiftTransitWindow(1).then(scrollListToTop);
+                }
             }}
             in:waapiSheetIn
             out:waapiSheetOut
@@ -370,52 +420,40 @@
                 {/if}
             </div>
 
-            <div class="flex items-center justify-between gap-2 shrink-0">
-                <button
-                    type="button"
-                    disabled={windowLoading || !canGoEarlier}
-                    onclick={() => void shiftTransitWindow(-1)}
-                    class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-bold transition-colors disabled:opacity-35 {app.lightMode
-                        ? 'bg-black/[0.04] hover:bg-black/[0.08] text-zinc-700'
-                        : 'bg-white/[0.06] hover:bg-white/[0.11] text-white/80'}"
-                >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-                    <span>Dřívější</span>
-                </button>
-                <span class="text-[10.5px] font-semibold {app.lightMode ? 'text-zinc-400' : 'text-white/35'} select-none">
-                    Přejeď do strany
-                </span>
-                <button
-                    type="button"
-                    disabled={windowLoading}
-                    onclick={() => void shiftTransitWindow(1)}
-                    class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-bold transition-colors disabled:opacity-35 {app.lightMode
-                        ? 'bg-black/[0.04] hover:bg-black/[0.08] text-zinc-700'
-                        : 'bg-white/[0.06] hover:bg-white/[0.11] text-white/80'}"
-                >
-                    <span>Pozdější</span>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-                </button>
-            </div>
-
             <div
-                class="relative flex-auto min-h-0 overflow-y-auto no-scrollbar pr-0.5 touch-pan-y"
-                ontouchstart={handleListTouchStart}
-                ontouchmove={handleListTouchMove}
-                ontouchend={handleListTouchEnd}
-                ontouchcancel={handleListTouchCancel}
+                bind:this={listScrollEl}
+                data-no-swipe
+                use:verticalWindowSwipe
+                class="relative flex-auto min-h-0 overflow-y-auto overscroll-y-contain no-scrollbar pr-0.5 touch-pan-y"
             >
-                {#if swipeMode === 'h' && Math.abs(dragOffsetX) > 10}
-                    <div class="pointer-events-none absolute inset-y-0 {dragOffsetX > 0 ? 'left-1' : 'right-1'} flex items-center z-20">
-                        <span class="px-2.5 py-1 rounded-full text-[11px] font-black shadow-sm {app.lightMode ? 'bg-sky-600 text-white' : 'bg-sky-500 text-white'}">
-                            {dragOffsetX > 0 ? (canGoEarlier ? '← Dřívější' : 'Nejdřívější') : 'Pozdější →'}
+                {#if isPullingVertical && Math.abs(dragOffsetY) > 10}
+                    <div class="pointer-events-none absolute inset-x-0 {dragOffsetY > 0 ? 'top-1.5' : 'bottom-1.5'} flex justify-center z-20">
+                        <span class="px-3 py-1 rounded-full text-[11px] font-black shadow-sm {app.lightMode ? 'bg-sky-600 text-white' : 'bg-sky-500 text-white'}">
+                            {#if dragOffsetY > 0}
+                                {!canGoEarlier ? 'Nejdřívější spoje' : (dragOffsetY > 22 ? '↑ Uvolni pro dřívější' : '↓ Táhni pro dřívější')}
+                            {:else}
+                                {dragOffsetY < -22 ? '↓ Uvolni pro pozdější' : '↑ Táhni pro pozdější'}
+                            {/if}
                         </span>
                     </div>
                 {/if}
                 <div
-                    class="space-y-2.5 {swipeMode === 'h' ? '' : 'transition-transform duration-200 ease-out'}"
-                    style="transform: translate3d({dragOffsetX}px, 0, 0);"
+                    class="space-y-2.5 {isPullingVertical ? '' : 'transition-transform duration-200 ease-out'}"
+                    style="transform: translate3d(0, {dragOffsetY}px, 0);"
                 >
+                {#if !(isAnyLoading && (windowOffset !== 0 || visibleConnections.length === 0))}
+                    <button
+                        type="button"
+                        disabled={windowLoading || !canGoEarlier}
+                        onclick={() => void shiftTransitWindow(-1).then(scrollListToTop)}
+                        class="w-full py-1.5 px-3 rounded-xl text-[11.5px] font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-35 {app.lightMode
+                            ? 'bg-black/[0.04] hover:bg-black/[0.08] text-zinc-600'
+                            : 'bg-white/[0.05] hover:bg-white/[0.1] text-white/70'}"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                        <span>{canGoEarlier ? 'Dřívější spoje' : 'Nejdřívější spoje'}</span>
+                    </button>
+                {/if}
                 {#if isAnyLoading && (windowOffset !== 0 || visibleConnections.length === 0)}
                     {#each Array(3) as _}
                         <div class="p-3.5 rounded-xl {app.lightMode ? 'bg-white ring-black/[0.07]' : 'bg-black/25 ring-white/[0.07]'} ring-1 ring-inset space-y-2.5">
@@ -564,6 +602,19 @@
                             {(windowOffset === 0 ? app.transitError : windowError) || 'V zvoleném čase nebyly nalezeny žádné spoje.'}
                         </p>
                     </div>
+                {/if}
+                {#if !(isAnyLoading && (windowOffset !== 0 || visibleConnections.length === 0))}
+                    <button
+                        type="button"
+                        disabled={windowLoading}
+                        onclick={() => void shiftTransitWindow(1).then(scrollListToTop)}
+                        class="w-full py-1.5 px-3 rounded-xl text-[11.5px] font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-35 {app.lightMode
+                            ? 'bg-black/[0.04] hover:bg-black/[0.08] text-zinc-600'
+                            : 'bg-white/[0.05] hover:bg-white/[0.1] text-white/70'}"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        <span>Pozdější spoje</span>
+                    </button>
                 {/if}
                 </div>
             </div>
