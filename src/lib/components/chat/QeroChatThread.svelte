@@ -5,7 +5,7 @@
     import { qero } from '$lib/qero/qero.svelte';
     import type { QeroChat, QeroMessage } from '$lib/qero/types';
     import { haptic, waapiFade, waapiFadeOut } from '$lib/animationEngine';
-    import { longPress } from '$lib/longPress';
+    import { longPress, armLongPressClickGuard } from '$lib/longPress';
     import QeroFormattedText from './QeroFormattedText.svelte';
     import {
         formatQeroDayKey,
@@ -445,6 +445,7 @@
         longPressTimer = setTimeout(() => {
             longPressTimer = null;
             suppressNextClick = true;
+            armLongPressClickGuard(800);
             swipeMsgId = null;
             swipeOffsetX = 0;
             openContextMenu(msg);

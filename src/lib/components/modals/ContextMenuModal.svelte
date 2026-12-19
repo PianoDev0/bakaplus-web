@@ -8,6 +8,8 @@
     } from '$lib/animationEngine';
     import { swipeToDismiss } from '$lib/swipeToDismiss';
     import { MODAL_BACKDROP_CLASS, modalSheetClass, modalHandleClass } from '$lib/modalStyles';
+
+    let backdropDown = false;
 </script>
 
 {#if app.contextMenu}
@@ -15,7 +17,13 @@
     <div
         role="presentation"
         class="{MODAL_BACKDROP_CLASS} z-[9300]"
-        onclick={() => app.closeContextMenu()}
+        onpointerdown={(e) => { backdropDown = e.target === e.currentTarget; }}
+        onclick={(e) => {
+            if (e.target === e.currentTarget && (backdropDown || e.detail === 0)) {
+                backdropDown = false;
+                app.closeContextMenu();
+            }
+        }}
         in:waapiFade
         out:waapiFadeOut
     >

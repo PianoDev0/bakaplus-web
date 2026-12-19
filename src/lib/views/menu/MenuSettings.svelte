@@ -3,6 +3,7 @@
     import { app } from '$lib/store.svelte';
     import { qero } from '$lib/qero/qero.svelte';
     import { haptic } from '$lib/animationEngine';
+    import AndroidMenuSelect from '$lib/components/AndroidMenuSelect.svelte';
     let fileInput = $state<HTMLInputElement>();
 
     let verifyCodeInput = $state('');
@@ -206,6 +207,35 @@
 
     function notifyToggle(on: boolean, onMsg: string, offMsg: string) {
         app.addToast(on ? onMsg : offMsg, on ? 'success' : 'info');
+    }
+
+    const themeMode = $derived(app.lightMode ? 'light' : (app.amoledMode ? 'amoled' : 'ips'));
+    const THEME_OPTIONS = [
+        { id: 'amoled', label: 'AMOLED', desc: 'Čistě černý režim' },
+        { id: 'ips', label: 'Tmavý', desc: 'Tmavě šedý režim' },
+        { id: 'light', label: 'Světlý', desc: 'Světlé barvy aplikace' }
+    ];
+    const START_TAB_OPTIONS = [
+        { id: 'dashboard', label: 'Přehled', desc: 'Rozvrh a rychlé dlaždice' },
+        { id: 'marks', label: 'Známky', desc: 'Přehled předmětů a známek' },
+        { id: 'homeworks', label: 'Úkoly', desc: 'Seznam úkolů a odevzdání' }
+    ];
+    const MARKS_VIEW_OPTIONS = [
+        { id: 'subjects', label: 'Předměty', desc: 'Karty předmětů s průměry' },
+        { id: 'recent', label: 'Nejnovější', desc: 'Chronologický seznam známek' }
+    ];
+    const CHAT_PLACEMENT_OPTIONS = [
+        { id: 'navbar', label: 'Spodní lišta', desc: 'Připnuto v hlavní navigaci' },
+        { id: 'menu', label: 'Jen v Menu', desc: 'Přístupné pouze přes Menu' },
+        { id: 'hidden', label: 'Skryto', desc: 'Ikona chatu zcela skryta' }
+    ];
+
+    function setThemeMode(id: string) {
+        app.lightMode = id === 'light';
+        app.amoledMode = id !== 'ips';
+        app.saveSettings();
+        const label = THEME_OPTIONS.find((o) => o.id === id)?.label || id;
+        app.addToast(`Motiv: ${label}`, 'info');
     }
 
     const autoLoginStatusDesc = $derived.by(() => {
@@ -481,32 +511,16 @@
     <div>
         <h2 class={sectionTitleClass}>Vzhled a chování</h2>
         <div data-settings-section="appearance" class="{cardBaseClass} divide-y divide-white/5 {highlightedSection === 'appearance' ? 'settings-section-highlight' : ''}">
-            {@render toggleRow(
-                'M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0a.996.996 0 0 0 0-1.41l-1.06-1.06zm1.06-10.96a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z',
-                'Světlý režim',
-                'Světlé barvy aplikace',
-                app.lightMode,
-                () => {
-                    app.lightMode = !app.lightMode;
-                    app.saveSettings();
-                    notifyToggle(app.lightMode, 'Světlý režim zapnut', 'Tmavý režim zapnut');
-                },
-                'Přepnout světlý režim'
-            )}
-            {#if !app.lightMode}
-                {@render toggleRow(
-                    'M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z',
-                    'AMOLED režim',
-                    'Čistě černý režim',
-                    app.amoledMode,
-                    () => {
-                        app.amoledMode = !app.amoledMode;
-                        app.saveSettings();
-                        notifyToggle(app.amoledMode, 'AMOLED režim zapnut', 'AMOLED režim vypnut');
-                    },
-                    'Přepnout AMOLED režim'
-                )}
-            {/if}
+            <AndroidMenuSelect
+                icon="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"
+                title="Motiv vzhledu"
+                desc="Vzhled a barevný režim aplikace"
+                options={THEME_OPTIONS}
+                value={themeMode}
+                lightMode={app.lightMode}
+                amoledMode={app.amoledMode}
+                onchange={setThemeMode}
+            />
             {@render toggleRow(
                 'M12 2C6.49 2 2 6.49 2 12s4.49 10 10 10c1.38 0 2.5-1.12 2.5-2.5 0-.61-.23-1.2-.64-1.67a.528.528 0 0 1-.13-.33c0-.28.22-.5.5-.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 8 6.5 8 8 8.67 8 9.5 7.33 11 6.5 11zm3-4C8.67 7 8 6.33 8 5.5S8.67 4 9.5 4s1.5.67 1.5 1.5S10.33 7 9.5 7zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 4 14.5 4s1.5.67 1.5 1.5S15.33 7 14.5 7zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 8 17.5 8s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
                 'Barevné známky',
@@ -527,35 +541,37 @@
                 () => app.toggleHaptics(),
                 'Přepnout haptickou odezvu'
             )}
-            <div class="p-4 sm:p-5 flex flex-col gap-3">
-                <div class="flex items-center gap-3">
-                    {@render settingIcon('M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z')}
-                    <div class="text-left min-w-0">
-                        <h3 class="text-[clamp(12px,3vw,14px)] font-black text-white/90">Výchozí obrazovka</h3>
-                        <p class="text-[clamp(11px,2.5vw,12px)] font-bold text-white/40 mt-0.5">Co se otevře po spuštění</p>
-                    </div>
-                </div>
-                <div class="seg-group">
-                    {#each [['dashboard', 'Přehled'], ['marks', 'Známky'], ['homeworks', 'Úkoly']] as [id, label]}
-                        <button onclick={() => { app.defaultTab = id; app.saveSettings(); app.addToast(`Výchozí obrazovka: ${label}`, 'info'); }} class="seg-btn {app.defaultTab === id ? 'is-active' : ''}">{label}</button>
-                    {/each}
-                </div>
-            </div>
-            {@render toggleRow(
-                'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z',
-                'Nejnovější známky první',
-                'Výchozí rozložení pro známky',
-                app.defaultMarksView === 'recent',
-                () => {
-                    app.defaultMarksView = app.defaultMarksView === 'recent' ? 'subjects' : 'recent';
+            <AndroidMenuSelect
+                icon="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"
+                title="Výchozí obrazovka"
+                desc="Co se otevře po spuštění"
+                options={START_TAB_OPTIONS}
+                value={app.defaultTab}
+                lightMode={app.lightMode}
+                amoledMode={app.amoledMode}
+                onchange={(id) => {
+                    app.defaultTab = id;
+                    app.saveSettings();
+                    app.addToast(`Výchozí obrazovka: ${START_TAB_OPTIONS.find((x) => x.id === id)?.label || id}`, 'info');
+                }}
+            />
+            <AndroidMenuSelect
+                icon="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"
+                title="Výchozí rozložení známek"
+                desc="První zobrazení po otevření známek"
+                options={MARKS_VIEW_OPTIONS}
+                value={app.defaultMarksView}
+                lightMode={app.lightMode}
+                amoledMode={app.amoledMode}
+                onchange={(id) => {
+                    app.defaultMarksView = id;
                     app.saveSettings();
                     app.addToast(
-                        app.defaultMarksView === 'recent' ? 'Výchozí pohled: Nejnovější známky' : 'Výchozí pohled: Předměty',
+                        id === 'recent' ? 'Výchozí pohled: Nejnovější známky' : 'Výchozí pohled: Předměty',
                         'info'
                     );
-                },
-                'Přepnout výchozí pohled známek'
-            )}
+                }}
+            />
         </div>
     </div>
 
@@ -912,16 +928,16 @@
                             {/if}
                         </div>
 
-                        <div class="seg-group">
-                            {#each [
-                                { id: 'navbar', label: 'Spodní lišta' },
-                                { id: 'menu', label: 'Jen v Menu' },
-                                { id: 'hidden', label: 'Skryto' }
-                            ] as opt (opt.id)}
-                                <button type="button" onclick={() => { haptic('tick'); app.setChatPlacement(opt.id as any); }} class="seg-btn {app.chatPlacement === opt.id ? 'is-active' : ''}">
-                                    {opt.label}
-                                </button>
-                            {/each}
+                        <div class="pt-3 border-t {app.lightMode ? 'border-slate-200/80' : 'border-white/[0.06]'} flex items-center justify-between gap-3">
+                            <span class="text-[12px] font-bold {app.lightMode ? 'text-slate-700' : 'text-white/80'}">Umístění v aplikaci</span>
+                            <AndroidMenuSelect
+                                ariaLabel="Umístění Chatu v aplikaci"
+                                options={CHAT_PLACEMENT_OPTIONS}
+                                value={app.chatPlacement}
+                                lightMode={app.lightMode}
+                                amoledMode={app.amoledMode}
+                                onchange={(id) => app.setChatPlacement(id as any)}
+                            />
                         </div>
                     </div>
                 {/if}
