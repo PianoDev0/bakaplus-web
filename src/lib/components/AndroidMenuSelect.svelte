@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tick } from 'svelte';
     import { haptic } from '$lib/animationEngine';
 
     export interface AndroidMenuOption {
@@ -36,21 +37,34 @@
 
     const selected = $derived(options.find((o) => o.id === value) || options[0]);
 
-    function computePosition() {
+    function portal(node: HTMLElement) {
+        document.body.appendChild(node);
+        return { destroy() { node.remove(); } };
+    }
+
+    async function computePosition() {
         if (!triggerEl || typeof window === 'undefined') return;
         const r = triggerEl.getBoundingClientRect();
-        const estH = Math.min(340, options.length * 54 + 12);
-        const openUp = window.innerHeight - r.bottom < estH + 16 && r.top > estH + 16;
+        const estH = menuEl?.offsetHeight || Math.min(340, options.length * 48 + 12);
+        const openUp = window.innerHeight - r.bottom < estH + 14 && r.top > estH + 14;
         const right = Math.max(12, Math.round(window.innerWidth - r.right));
-        const top = openUp ? Math.max(12, Math.round(r.top - estH - 6)) : Math.round(r.bottom + 6);
+        const top = openUp ? Math.max(12, Math.round(r.top - estH - 4)) : Math.round(r.bottom + 4);
         posStyle = `top: ${top}px; right: ${right}px;`;
+        await tick();
+        if (!menuEl || !open) return;
+        const realH = menuEl.offsetHeight;
+        if (realH !== estH) {
+            const flip = window.innerHeight - r.bottom < realH + 14 && r.top > realH + 14;
+            const exactTop = flip ? Math.max(12, Math.round(r.top - realH - 4)) : Math.round(r.bottom + 4);
+            posStyle = `top: ${exactTop}px; right: ${right}px;`;
+        }
     }
 
     function toggle(e: Event) {
         e.stopPropagation();
         haptic('tick');
-        if (!open) computePosition();
         open = !open;
+        if (open) void computePosition();
     }
 
     function pick(id: string) {
@@ -147,6 +161,7 @@
 
 {#if open}
     <div
+        use:portal
         bind:this={menuEl}
         role="menu"
         style={posStyle}

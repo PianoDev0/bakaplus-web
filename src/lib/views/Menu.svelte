@@ -233,7 +233,7 @@
                         </div>
 
                         <div class="shrink-0 flex flex-col">
-                            <h2 class="text-[11.5px] font-semibold text-white/40 px-1 mb-1.5 shrink-0">Aplikace</h2>
+                            <h2 class="text-[13px] font-black {app.lightMode ? 'text-zinc-900' : 'text-white'} px-1 mb-1.5 shrink-0">Aplikace</h2>
                             <button
                                 onpointerdown={() => { lazy.mount('settings'); }}
                                 onclick={() => selectMenu('settings')}

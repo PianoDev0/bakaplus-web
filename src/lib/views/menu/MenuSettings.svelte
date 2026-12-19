@@ -199,7 +199,7 @@
         if (!res.ok) deleteAccountError = res.error || 'Smazání účtu se nezdařilo.';
     }
 
-    const sectionTitleClass = $derived(`text-[11px] font-black uppercase tracking-wider ${app.lightMode ? 'text-blue-600' : 'text-blue-400'} px-1 mb-2.5`);
+    const sectionTitleClass = $derived(`text-[13px] font-black ${app.lightMode ? 'text-zinc-900' : 'text-white'} px-1 mb-2.5`);
     const cardBaseClass = 'bg-zinc-900/30 settings-card rounded-xl ring-1 ring-inset ring-white/5';
     const profileInputClass = $derived(
         `w-full ${app.lightMode ? 'bg-white border-slate-200 text-zinc-900' : 'bg-black/35 border-white/10 text-white'} border rounded-lg px-3 py-2 text-xs font-bold outline-none focus:border-blue-500`
@@ -707,7 +707,7 @@
     {#if !app.isGuest}
         <div>
             <div class="flex items-center justify-between gap-2 px-1 mb-2.5">
-                <h2 class="text-[11px] font-black uppercase tracking-wider {app.lightMode ? 'text-blue-600' : 'text-blue-400'}">Notifikace účtu na tomto zařízení</h2>
+                <h2 class="text-[13px] font-black {app.lightMode ? 'text-zinc-900' : 'text-white'}">Notifikace účtu na tomto zařízení</h2>
                 {#if app.centralUser?.username || app.linkedSchool?.name}
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-black {app.lightMode ? 'bg-blue-50 text-blue-700 ring-blue-500/20' : 'bg-blue-500/15 text-blue-400 ring-blue-500/25'} ring-1 ring-inset truncate max-w-[160px]">
                         @{app.centralUser?.username || app.linkedSchool?.name}
@@ -966,7 +966,7 @@
         </div>
 
         <div>
-            <h2 class="text-[11px] font-black uppercase tracking-wider text-red-500 px-1 mb-2.5">Kontrola nad daty</h2>
+            <h2 class={sectionTitleClass}>Kontrola nad daty</h2>
             <div class="bg-red-500/[0.06] rounded-xl ring-1 ring-inset ring-red-500/20 p-4 sm:p-5 space-y-3">
                 {#if !showDeleteConfirm}
                     <div class="space-y-1">
