@@ -12,11 +12,12 @@
     let { views, isSwipeBlocked, children }: Props = $props();
 
     let root: HTMLElement;
-    const elements: Record<string, HTMLElement | undefined> = {};
+    let track: HTMLElement;
+    let pagerReady = $state(false);
     let peekedTab = $state('');
 
     const tabs = $derived(app.tabOrder.filter((tab) => views[tab]));
-    const activeIndex = $derived(tabs.indexOf(app.pendingTab));
+    const activeIndex = $derived(Math.max(0, tabs.indexOf(app.pendingTab)));
 
     let mounted = $state<Record<string, boolean>>({});
     $effect(() => {
@@ -39,8 +40,9 @@
             if (next >= 0 && next < subTabs.length) return { mode: 'sub' };
         }
         const isDeepMenu = app.pendingTab === 'menu' && app.pendingMenuView !== 'main';
-        const tab = isDeepMenu ? undefined : tabs[activeIndex + step];
-        return tab ? { mode: 'main', tab } : { mode: 'edge' };
+        const targetIndex = activeIndex + step;
+        const tab = isDeepMenu ? undefined : tabs[targetIndex];
+        return tab ? { mode: 'main', tab, index: targetIndex } : { mode: 'edge' };
     }
 
     function commitMain(tab: string, goNext: boolean) {
@@ -61,13 +63,16 @@
     }
 
     onMount(() => {
+        const readyRaf = requestAnimationFrame(() => {
+            pagerReady = true;
+        });
         const detachSwipe = attachTabSwipe(root, {
+            getTrack: () => track ?? null,
+            getActiveIndex: () => activeIndex,
             canStart: () =>
                 !app.contextMenu &&
                 !(app.pendingTab === 'menu' && app.pendingMenuView !== 'main' && !app.subSection) &&
                 !isSwipeBlocked?.(),
-            getActiveView: () => elements[app.pendingTab] ?? null,
-            getView: (tab) => elements[tab] ?? null,
             resolveTarget,
             onPeek: (tab) => {
                 peekedTab = tab;
@@ -79,61 +84,55 @@
                 peekedTab = '';
             }
         });
-        return detachSwipe;
+        return () => {
+            cancelAnimationFrame(readyRaf);
+            detachSwipe();
+        };
     });
 </script>
 
 <div bind:this={root} class="relative w-full h-full overflow-hidden">
     {@render children?.()}
-    {#each tabs as tab, index (tab)}
-        {@const View = hasView(tab) ? views[tab] : null}
-        <div
-            bind:this={elements[tab]}
-            class="tab-view absolute inset-0 w-full h-full"
-            class:is-active={index === activeIndex}
-            class:is-before={index < activeIndex}
-        >
-            {#if View}<View />{/if}
-        </div>
-    {/each}
+    <div
+        bind:this={track}
+        class="pager-track flex w-full h-full"
+        class:is-ready={pagerReady}
+        style="transform: translate3d({-activeIndex * 100}%, 0, 0);"
+    >
+        {#each tabs as tab, index (tab)}
+            {@const View = hasView(tab) ? views[tab] : null}
+            <div
+                class="tab-page relative shrink-0 w-full h-full overflow-hidden"
+                class:is-active={index === activeIndex}
+                aria-hidden={index !== activeIndex}
+            >
+                {#if View}<View />{/if}
+            </div>
+        {/each}
+    </div>
 </div>
 
 <style>
-    .tab-view {
-        contain: strict;
+    .pager-track {
         backface-visibility: hidden;
-        visibility: hidden;
-        opacity: 0;
-        transform: translate3d(18px, 0, 0);
-        pointer-events: none;
-        z-index: 0;
-        transition:
-            opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-            transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-            visibility 0s 0.18s;
     }
-    .tab-view.is-before {
-        transform: translate3d(-18px, 0, 0);
+    .pager-track.is-ready {
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .tab-view.is-active {
-        visibility: visible;
-        opacity: 1;
-        transform: translate3d(0, 0, 0);
-        pointer-events: auto;
-        z-index: 10;
-        transition-delay: 0s;
-    }
-    .tab-view:global(.is-swiping),
-    .tab-view:global(.is-settling) {
-        will-change: transform, opacity;
-        visibility: visible;
-    }
-    .tab-view:global(.is-swiping) {
+    .pager-track:global(.is-swiping) {
         transition: none;
+        will-change: transform;
     }
-    .tab-view:global(.is-settling) {
-        transition:
-            transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-            opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    .pager-track:global(.is-settling) {
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: transform;
+    }
+    .tab-page {
+        flex: 0 0 100%;
+        contain: strict;
+        pointer-events: none;
+    }
+    .tab-page.is-active {
+        pointer-events: auto;
     }
 </style>

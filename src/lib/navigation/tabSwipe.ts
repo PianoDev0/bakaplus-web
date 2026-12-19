@@ -1,9 +1,9 @@
-export type SwipeTarget = { mode: 'main'; tab: string } | { mode: 'sub' | 'edge' };
+export type SwipeTarget = { mode: 'main'; tab: string; index: number } | { mode: 'sub' | 'edge' };
 
 interface TabSwipeOptions {
+    getTrack: () => HTMLElement | null;
+    getActiveIndex: () => number;
     canStart: () => boolean;
-    getActiveView: () => HTMLElement | null;
-    getView: (tab: string) => HTMLElement | null;
     resolveTarget: (goNext: boolean) => SwipeTarget;
     onPeek: (tab: string) => void;
     onCommitMain: (tab: string, goNext: boolean) => void;
@@ -25,31 +25,25 @@ interface Gesture {
     y: number;
     startedAt: number;
     width: number;
-    view: HTMLElement | null;
-    neighbor: HTMLElement | null;
+    baseIndex: number;
+    track: HTMLElement | null;
     direction: -1 | 0 | 1;
     target: SwipeTarget;
 }
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
-function place(el: HTMLElement, x: number, opacity?: number) {
-    el.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
-    if (opacity !== undefined) el.style.opacity = opacity.toFixed(3);
-}
-
-function clearInline(el: HTMLElement | null) {
-    if (!el) return;
-    el.classList.remove('is-swiping', 'is-settling');
-    el.style.removeProperty('transform');
-    el.style.removeProperty('opacity');
-    el.style.removeProperty('z-index');
+function setTrackTransform(track: HTMLElement, index: number, offsetPx = 0) {
+    track.style.transform =
+        offsetPx === 0
+            ? `translate3d(${-index * 100}%, 0, 0)`
+            : `translate3d(calc(${-index * 100}% + ${offsetPx.toFixed(1)}px), 0, 0)`;
 }
 
 export function attachTabSwipe(root: HTMLElement, options: TabSwipeOptions): () => void {
     let gesture: Gesture | null = null;
-    let settling: HTMLElement[] = [];
     let settleTimer: ReturnType<typeof setTimeout> | null = null;
+    let settlingTrack: HTMLElement | null = null;
     let touchTarget: EventTarget | null = null;
 
     const release = () => {
@@ -59,7 +53,7 @@ export function attachTabSwipe(root: HTMLElement, options: TabSwipeOptions): () 
         touchTarget = null;
     };
 
-    const track = (target: EventTarget) => {
+    const trackEvents = (target: EventTarget) => {
         release();
         touchTarget = target;
         target.addEventListener('touchmove', onMove as EventListener, { passive: false });
@@ -71,28 +65,24 @@ export function attachTabSwipe(root: HTMLElement, options: TabSwipeOptions): () 
         if (!settleTimer) return;
         clearTimeout(settleTimer);
         settleTimer = null;
-        settling.forEach(clearInline);
-        settling = [];
+        if (settlingTrack) {
+            settlingTrack.classList.remove('is-settling');
+            setTrackTransform(settlingTrack, options.getActiveIndex());
+            settlingTrack = null;
+        }
         options.onIdle();
     };
 
     const cancel = () => {
         release();
         if (!gesture) return;
-        clearInline(gesture.view);
-        clearInline(gesture.neighbor);
-        const hadNeighbor = Boolean(gesture.neighbor);
+        const g = gesture;
         gesture = null;
-        if (hadNeighbor) options.onIdle();
-    };
-
-    const settle = (els: HTMLElement[], ms: number, apply: () => void) => {
-        for (const el of els) el.classList.remove('is-swiping');
-        void els[0]?.offsetWidth;
-        for (const el of els) el.classList.add('is-settling');
-        settling = els;
-        apply();
-        settleTimer = setTimeout(finishSettle, ms);
+        if (g.track) {
+            g.track.classList.remove('is-swiping');
+            setTrackTransform(g.track, g.baseIndex);
+        }
+        if (g.target.mode === 'main') options.onIdle();
     };
 
     const onStart = (e: TouchEvent) => {
@@ -100,8 +90,8 @@ export function attachTabSwipe(root: HTMLElement, options: TabSwipeOptions): () 
         cancel();
         if (e.touches.length !== 1) return;
         const { clientX: x, clientY: y } = e.touches[0];
-        const width = window.innerWidth || 360;
-        if (x < EDGE_X || x > width - EDGE_X || y > window.innerHeight - EDGE_BOTTOM || y < EDGE_TOP) return;
+        const viewportW = window.innerWidth || 360;
+        if (x < EDGE_X || x > viewportW - EDGE_X || y > window.innerHeight - EDGE_BOTTOM || y < EDGE_TOP) return;
         if (!options.canStart()) return;
         if ((e.target as HTMLElement).closest(NO_SWIPE_SELECTOR)) return;
 
@@ -111,27 +101,13 @@ export function attachTabSwipe(root: HTMLElement, options: TabSwipeOptions): () 
             x,
             y,
             startedAt: performance.now(),
-            width,
-            view: null,
-            neighbor: null,
+            width: root.clientWidth || viewportW,
+            baseIndex: options.getActiveIndex(),
+            track: null,
             direction: 0,
             target: { mode: 'edge' }
         };
-        if (e.target) track(e.target);
-    };
-
-    const turn = (g: Gesture, direction: -1 | 1) => {
-        clearInline(g.neighbor);
-        g.neighbor = null;
-        g.direction = direction;
-        g.target = options.resolveTarget(direction === 1);
-        if (g.target.mode !== 'main') return;
-        options.onPeek(g.target.tab);
-        g.neighbor = options.getView(g.target.tab);
-        if (g.neighbor) {
-            g.neighbor.classList.add('is-swiping');
-            g.neighbor.style.zIndex = '12';
-        }
+        if (e.target) trackEvents(e.target);
     };
 
     const onMove = (e: TouchEvent) => {
@@ -147,73 +123,83 @@ export function attachTabSwipe(root: HTMLElement, options: TabSwipeOptions): () 
         const dx = x - g.startX;
         const dy = y - g.startY;
 
-        if (!g.view) {
+        if (!g.track) {
             if (Math.abs(dx) <= 10 && Math.abs(dy) <= 10) return;
             if (Math.abs(dy) > Math.abs(dx) * 1.15) {
                 cancel();
                 return;
             }
-            g.view = options.getActiveView();
-            if (!g.view) {
+            const track = options.getTrack();
+            if (!track) {
                 cancel();
                 return;
             }
-            g.view.classList.add('is-swiping');
+            g.track = track;
+            track.classList.add('is-swiping');
         }
 
         if (e.cancelable) e.preventDefault();
-        const direction = dx < 0 ? 1 : -1;
-        if (direction !== g.direction) turn(g, direction);
+        const direction: -1 | 1 = dx < 0 ? 1 : -1;
+        if (direction !== g.direction) {
+            g.direction = direction;
+            g.target = options.resolveTarget(direction === 1);
+            if (g.target.mode === 'main') {
+                options.onPeek(g.target.tab);
+            }
+        }
 
-        if (g.neighbor) {
+        if (g.target.mode === 'main') {
             const shift = direction === 1 ? clamp(dx, -g.width, 0) : clamp(dx, 0, g.width);
-            const progress = Math.min(1, Math.abs(shift) / g.width);
-            place(g.view, shift, 1 - progress * 0.25);
-            place(g.neighbor, shift + direction * g.width, 0.72 + progress * 0.28);
+            setTrackTransform(g.track, g.baseIndex, shift);
         } else if (g.target.mode === 'sub') {
-            const shift = clamp(dx * 0.34, -56, 56);
-            place(g.view, shift, 1 - Math.abs(shift) / 260);
+            setTrackTransform(g.track, g.baseIndex, clamp(dx * 0.28, -48, 48));
         } else {
-            place(g.view, clamp(dx * 0.14, -22, 22));
+            setTrackTransform(g.track, g.baseIndex, clamp(dx * 0.14, -22, 22));
         }
     };
 
     const onEnd = () => {
         const g = gesture;
-        if (!g?.view) {
+        if (!g?.track) {
             cancel();
             return;
         }
         gesture = null;
         release();
 
-        const { view, neighbor, target, width } = g;
+        const { track, target, width, baseIndex } = g;
         const dx = g.x - g.startX;
         const distance = Math.abs(dx);
         const elapsed = Math.max(16, performance.now() - g.startedAt);
         const velocity = distance / elapsed;
         const horizontal = Math.abs(g.y - g.startY) < distance * 0.95;
         const goNext = g.direction === 1;
-        const exitX = goNext ? -width : width;
 
-        if (target.mode === 'main' && neighbor) {
+        track.classList.remove('is-swiping');
+        void track.offsetWidth;
+        track.classList.add('is-settling');
+        settlingTrack = track;
+
+        if (target.mode === 'main') {
             const committed =
                 horizontal && (distance > width * 0.22 || (elapsed <= 450 && distance > 36 && velocity > 0.36));
-            settle([view, neighbor], committed ? 230 : 220, () => {
-                place(view, committed ? exitX : 0, committed ? 0 : 1);
-                place(neighbor, committed ? 0 : -exitX, committed ? 1 : 0);
-            });
-            if (committed) options.onCommitMain(target.tab, goNext);
-            return;
+            if (committed) {
+                setTrackTransform(track, target.index);
+                options.onCommitMain(target.tab, goNext);
+            } else {
+                setTrackTransform(track, baseIndex);
+            }
+        } else {
+            if (target.mode === 'sub' && horizontal) {
+                const threshold = Math.max(46, width * 0.13);
+                if (distance > threshold || (elapsed <= 450 && distance > 32 && velocity > 0.35)) {
+                    options.onCommitSub(goNext);
+                }
+            }
+            setTrackTransform(track, baseIndex);
         }
 
-        if (target.mode === 'sub' && horizontal) {
-            const threshold = Math.max(46, width * 0.13);
-            if (distance > threshold || (elapsed <= 450 && distance > 32 && velocity > 0.35)) {
-                options.onCommitSub(goNext);
-            }
-        }
-        settle([view], 200, () => place(view, 0, 1));
+        settleTimer = setTimeout(finishSettle, 290);
     };
 
     root.addEventListener('touchstart', onStart, { passive: true });
