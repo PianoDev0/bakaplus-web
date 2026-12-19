@@ -179,17 +179,12 @@
         opacity: 0;
         pointer-events: none;
         z-index: 0;
-        transform: translate3d(14px, 0, 0);
         contain: strict;
         backface-visibility: hidden;
         transition:
-            opacity 0.14s cubic-bezier(0.22, 1, 0.36, 1),
-            transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-            visibility 0s linear 0.16s;
+            opacity 0.14s ease-out,
+            visibility 0s linear 0.14s;
         visibility: hidden;
-    }
-    .menu-layer-main {
-        transform: translate3d(-14px, 0, 0);
     }
     .menu-layer-active {
         opacity: 1;
@@ -197,7 +192,6 @@
         z-index: 20;
         visibility: inherit;
         transition-delay: 0s;
-        transform: translate3d(0, 0, 0);
     }
 </style>
 

@@ -110,11 +110,11 @@
     );
 
     const navBtnBase =
-        'relative p-1.5 flex-1 md:flex-none flex flex-col xl:flex-row items-center justify-center xl:justify-start gap-1.5 xl:gap-3 md:min-h-[58px] xl:min-h-[44px] md:px-1.5 xl:px-3.5 md:py-2 md:rounded-2xl xl:rounded-xl transition-[transform,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 touch-manipulation [-webkit-tap-highlight-color:transparent]';
+        'relative p-1.5 flex-1 md:flex-none flex flex-col xl:flex-row items-center justify-center xl:justify-start gap-1.5 xl:gap-3 md:min-h-[58px] xl:min-h-[44px] md:px-1.5 xl:px-3.5 md:py-2 md:rounded-2xl xl:rounded-xl transition-colors duration-150 touch-manipulation [-webkit-tap-highlight-color:transparent]';
     let navActive = $derived(
         app.lightMode
-            ? 'text-zinc-950 scale-105 md:scale-100 md:bg-zinc-900/[0.08] md:ring-1 md:ring-inset md:ring-zinc-900/[0.12]'
-            : 'text-white scale-105 md:scale-100 md:bg-white/[0.11] md:text-white md:ring-1 md:ring-inset md:ring-white/[0.16]'
+            ? 'text-zinc-950 md:bg-zinc-900/[0.08] md:ring-1 md:ring-inset md:ring-zinc-900/[0.12]'
+            : 'text-white md:bg-white/[0.11] md:text-white md:ring-1 md:ring-inset md:ring-white/[0.16]'
     );
     let navIdle = $derived(
         app.lightMode
@@ -206,9 +206,17 @@
 {/snippet}
 
 {#snippet marksSvg(isActive: boolean)}
-    <svg class="w-5 h-5" viewBox="0 0 24 24" fill={isActive ? 'currentColor' : 'none'} stroke="currentColor" stroke-width={isActive ? '0' : '2.2'} stroke-linecap="round" stroke-linejoin="round">
-        <rect x="16" y="5" width="4" height="16" rx="1"/><rect x="10" y="10" width="4" height="11" rx="1"/><rect x="4" y="15" width="4" height="6" rx="1"/>
-    </svg>
+    {#if isActive}
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/>
+            <path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/>
+        </svg>
+    {:else}
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+            <path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"/>
+        </svg>
+    {/if}
 {/snippet}
 
 {#snippet homeworksSvg(isActive: boolean)}
@@ -288,13 +296,13 @@
         {...press(() => selectMainTab('chat'), 'instant')}
         aria-current={isChatActive ? 'page' : undefined}
         aria-label="Chat"
-        class="relative flex-1 md:flex-none flex flex-col xl:flex-row items-center justify-center xl:justify-start gap-1 md:gap-1.5 xl:gap-3 -mt-3 md:mt-0 md:min-h-[58px] xl:min-h-[44px] md:px-1.5 xl:px-3.5 md:py-2 md:rounded-2xl xl:rounded-xl transition-[transform,color,background-color] duration-150 active:scale-95 touch-manipulation [-webkit-tap-highlight-color:transparent] {isChatActive ? (app.lightMode ? 'md:bg-zinc-900/[0.08] md:text-zinc-950 md:ring-1 md:ring-inset md:ring-zinc-900/[0.12]' : 'md:bg-white/[0.11] md:text-white md:ring-1 md:ring-inset md:ring-white/[0.16]') : navIdle}"
+        class="relative flex-1 md:flex-none flex flex-col xl:flex-row items-center justify-center xl:justify-start gap-1 md:gap-1.5 xl:gap-3 -mt-3 md:mt-0 md:min-h-[58px] xl:min-h-[44px] md:px-1.5 xl:px-3.5 md:py-2 md:rounded-2xl xl:rounded-xl transition-colors duration-150 touch-manipulation [-webkit-tap-highlight-color:transparent] {isChatActive ? (app.lightMode ? 'md:bg-zinc-900/[0.08] md:text-zinc-950 md:ring-1 md:ring-inset md:ring-zinc-900/[0.12]' : 'md:bg-white/[0.11] md:text-white md:ring-1 md:ring-inset md:ring-white/[0.16]') : navIdle}"
     >
         <div
-            class="relative shrink-0 flex items-center justify-center transition-[transform,background-color,color] duration-150 max-md:w-12 max-md:h-12 max-md:rounded-2xl max-md:shadow-lg {isChatActive
+            class="relative shrink-0 flex items-center justify-center transition-colors duration-150 max-md:w-12 max-md:h-12 max-md:rounded-2xl max-md:shadow-lg {isChatActive
                 ? app.lightMode
-                  ? 'max-md:bg-zinc-900 max-md:text-white max-md:shadow-zinc-900/25 max-md:ring-2 max-md:ring-zinc-900/20 max-md:scale-105'
-                  : 'max-md:bg-white max-md:text-zinc-950 max-md:shadow-white/15 max-md:ring-2 max-md:ring-white/30 max-md:scale-105'
+                  ? 'max-md:bg-zinc-900 max-md:text-white max-md:shadow-zinc-900/25 max-md:ring-2 max-md:ring-zinc-900/20'
+                  : 'max-md:bg-white max-md:text-zinc-950 max-md:shadow-white/15 max-md:ring-2 max-md:ring-white/30'
                 : app.lightMode
                   ? 'max-md:bg-white max-md:text-zinc-800 max-md:ring-1 max-md:ring-inset max-md:ring-zinc-200 max-md:shadow-zinc-900/10 max-md:hover:bg-zinc-100'
                   : 'max-md:bg-[#1f1f24] max-md:text-white/90 max-md:ring-1 max-md:ring-inset max-md:ring-white/15 max-md:shadow-black/50 max-md:hover:bg-[#2a2a30]'}"
@@ -333,16 +341,13 @@
         backface-visibility: hidden;
         visibility: hidden;
         opacity: 0;
-        transform: translate3d(0, 28px, 0);
         transition:
-            transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-            opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-            visibility 0s 0.2s;
+            opacity 0.14s ease-out,
+            visibility 0s 0.14s;
     }
     .subnav-shell.is-visible {
         visibility: visible;
         opacity: 1;
-        transform: translate3d(0, 0, 0);
         transition-delay: 0s;
     }
     @media (min-width: 768px) {
