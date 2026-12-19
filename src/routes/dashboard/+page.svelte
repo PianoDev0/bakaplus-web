@@ -311,6 +311,7 @@
         let kbLastWidth = Math.round(window.visualViewport?.width || window.innerWidth);
         let kbBlurTimer: ReturnType<typeof setTimeout> | null = null;
         let kbOrientTimer: ReturnType<typeof setTimeout> | null = null;
+        let kbRaf = 0;
 
         const syncKeyboardState = () => {
             const vv = window.visualViewport;
@@ -335,19 +336,29 @@
             app.isKeyboardOpen = (editable && (shrunkFromBase || visualShrunk)) || visualShrunk;
         };
 
+        const scheduleKeyboardSync = () => {
+            if (kbRaf) return;
+            kbRaf = requestAnimationFrame(() => {
+                kbRaf = 0;
+                syncKeyboardState();
+            });
+        };
+
         const handleFocusIn = () => {
             if (kbBlurTimer) {
                 clearTimeout(kbBlurTimer);
                 kbBlurTimer = null;
             }
-            syncKeyboardState();
+            if (!isEditableFocused() && !app.isKeyboardOpen) return;
+            scheduleKeyboardSync();
         };
 
         const handleFocusOut = () => {
+            if (!isEditableFocused() && !app.isKeyboardOpen) return;
             if (kbBlurTimer) clearTimeout(kbBlurTimer);
             kbBlurTimer = setTimeout(() => {
                 kbBlurTimer = null;
-                syncKeyboardState();
+                scheduleKeyboardSync();
             }, 80);
         };
 
@@ -358,15 +369,14 @@
                 const vv = window.visualViewport;
                 kbLastWidth = Math.round(vv?.width || window.innerWidth);
                 kbBaseHeight = Math.round(vv?.height || window.innerHeight);
-                syncKeyboardState();
+                scheduleKeyboardSync();
             }, 180);
         };
 
         const vv = window.visualViewport;
         syncKeyboardState();
-        vv?.addEventListener('resize', syncKeyboardState);
-        vv?.addEventListener('scroll', syncKeyboardState);
-        window.addEventListener('resize', syncKeyboardState);
+        vv?.addEventListener('resize', scheduleKeyboardSync);
+        window.addEventListener('resize', scheduleKeyboardSync);
         window.addEventListener('orientationchange', handleOrientationChange);
         document.addEventListener('focusin', handleFocusIn, true);
         document.addEventListener('focusout', handleFocusOut, true);
@@ -495,14 +505,14 @@
             window.removeEventListener('focus', handleVisibilityChange);
             window.removeEventListener('online', handleOnline);
             document.removeEventListener('click', handleExternalLinkClick, true);
-            vv?.removeEventListener('resize', syncKeyboardState);
-            vv?.removeEventListener('scroll', syncKeyboardState);
-            window.removeEventListener('resize', syncKeyboardState);
+            vv?.removeEventListener('resize', scheduleKeyboardSync);
+            window.removeEventListener('resize', scheduleKeyboardSync);
             window.removeEventListener('orientationchange', handleOrientationChange);
             document.removeEventListener('focusin', handleFocusIn, true);
             document.removeEventListener('focusout', handleFocusOut, true);
             if (kbBlurTimer) clearTimeout(kbBlurTimer);
             if (kbOrientTimer) clearTimeout(kbOrientTimer);
+            if (kbRaf) cancelAnimationFrame(kbRaf);
             app.isKeyboardOpen = false;
             app.dismissResumeBanner();
         };

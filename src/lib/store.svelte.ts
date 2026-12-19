@@ -1,5 +1,5 @@
 import { goto } from '$app/navigation';
-import { haptic, afterNextPaint, scheduleAfterAnimation } from '$lib/animationEngine';
+import { haptic, setHapticsEnabled, afterNextPaint, scheduleAfterAnimation } from '$lib/animationEngine';
 import { normalizeSearch, stripHtml } from '$lib/utils/text';
 import { DID_YOU_KNOW_TIPS, type TipAction, type SettingsSectionId } from '$lib/data/tips';
 
@@ -193,6 +193,51 @@ function normalizeTransitConfig(raw: any): TransitConfig {
 
 export type SubSection = 'marks' | 'homeworks' | 'komens' | 'omluvenky' | 'absence';
 
+type AbsenceBadgeMeta = {
+    short: string;
+    label: string;
+    barClass: string;
+    chipClass: string;
+    cardClass: string;
+    titleClass: string;
+    tintClass: string;
+};
+
+const ABSENCE_BADGE_META: Record<string, { light: AbsenceBadgeMeta; dark: AbsenceBadgeMeta }> = {
+    missed: {
+        light: { short: 'N', label: 'Neomluveno', barClass: 'bg-red-500', chipClass: 'bg-red-500 text-white ring-red-600/30', cardClass: 'bg-red-50 ring-red-500/25', titleClass: 'text-red-500', tintClass: 'bg-red-500/12 ring-red-500/35 text-red-900' },
+        dark: { short: 'N', label: 'Neomluveno', barClass: 'bg-red-500', chipClass: 'bg-red-500 text-white ring-red-400/50', cardClass: 'bg-red-500/10 ring-red-500/25', titleClass: 'text-red-500', tintClass: 'bg-red-500/18 ring-red-500/45 text-red-200' }
+    },
+    unsolved_excuse: {
+        light: { short: '?', label: 'Neřešeno', barClass: 'bg-rose-500', chipClass: 'bg-rose-500 text-white ring-rose-400/40', cardClass: 'bg-rose-50 ring-rose-500/25', titleClass: 'text-rose-500', tintClass: 'bg-rose-500/12 ring-rose-500/35 text-rose-900' },
+        dark: { short: '?', label: 'Neřešeno', barClass: 'bg-rose-500', chipClass: 'bg-rose-500 text-white ring-rose-400/40', cardClass: 'bg-rose-500/10 ring-rose-500/25', titleClass: 'text-rose-500', tintClass: 'bg-rose-500/16 ring-rose-500/40 text-rose-200' }
+    },
+    unsolved_noexcuse: {
+        light: { short: '?', label: 'Neomluveno', barClass: 'bg-rose-500', chipClass: 'bg-rose-500 text-white ring-rose-400/40', cardClass: 'bg-rose-50 ring-rose-500/25', titleClass: 'text-rose-500', tintClass: 'bg-rose-500/12 ring-rose-500/35 text-rose-900' },
+        dark: { short: '?', label: 'Neomluveno', barClass: 'bg-rose-500', chipClass: 'bg-rose-500 text-white ring-rose-400/40', cardClass: 'bg-rose-500/10 ring-rose-500/25', titleClass: 'text-rose-500', tintClass: 'bg-rose-500/16 ring-rose-500/40 text-rose-200' }
+    },
+    ok: {
+        light: { short: 'O', label: 'Omluveno', barClass: 'bg-emerald-500', chipClass: 'bg-emerald-600 text-white ring-emerald-700/20', cardClass: 'bg-emerald-50 ring-emerald-500/25', titleClass: 'text-emerald-700', tintClass: 'bg-emerald-500/10 ring-emerald-500/30 text-emerald-900' },
+        dark: { short: 'O', label: 'Omluveno', barClass: 'bg-emerald-500', chipClass: 'bg-emerald-500/90 text-white ring-emerald-400/40', cardClass: 'bg-emerald-500/10 ring-emerald-500/25', titleClass: 'text-emerald-400', tintClass: 'bg-emerald-500/12 ring-emerald-500/30 text-emerald-200' }
+    },
+    late: {
+        light: { short: 'P', label: 'Pozdní příchod', barClass: 'bg-amber-500', chipClass: 'bg-amber-500 text-zinc-950 ring-amber-400/40', cardClass: 'bg-amber-50 ring-amber-500/25', titleClass: 'text-amber-500', tintClass: 'bg-amber-500/12 ring-amber-500/35 text-amber-900' },
+        dark: { short: 'P', label: 'Pozdní příchod', barClass: 'bg-amber-500', chipClass: 'bg-amber-500 text-zinc-950 ring-amber-400/40', cardClass: 'bg-amber-500/10 ring-amber-500/25', titleClass: 'text-amber-500', tintClass: 'bg-amber-500/15 ring-amber-500/35 text-amber-200' }
+    },
+    soon: {
+        light: { short: 'Od', label: 'Dřívější odchod', barClass: 'bg-orange-500', chipClass: 'bg-orange-500 text-white ring-orange-400/40', cardClass: 'bg-orange-50 ring-orange-500/25', titleClass: 'text-orange-500', tintClass: 'bg-orange-500/12 ring-orange-500/35 text-orange-900' },
+        dark: { short: 'Od', label: 'Dřívější odchod', barClass: 'bg-orange-500', chipClass: 'bg-orange-500 text-white ring-orange-400/40', cardClass: 'bg-orange-500/10 ring-orange-500/25', titleClass: 'text-orange-500', tintClass: 'bg-orange-500/15 ring-orange-500/35 text-orange-200' }
+    },
+    school: {
+        light: { short: 'Š', label: 'Školní akce', barClass: 'bg-sky-400', chipClass: 'bg-sky-500 text-white ring-sky-400/40', cardClass: 'bg-sky-50 ring-sky-500/25', titleClass: 'text-sky-600', tintClass: 'bg-sky-500/10 ring-sky-500/30 text-sky-900' },
+        dark: { short: 'Š', label: 'Školní akce', barClass: 'bg-sky-400', chipClass: 'bg-sky-500 text-white ring-sky-400/40', cardClass: 'bg-sky-500/10 ring-sky-500/25', titleClass: 'text-sky-400', tintClass: 'bg-sky-500/12 ring-sky-500/30 text-sky-200' }
+    },
+    distance: {
+        light: { short: 'D', label: 'Distanční výuka', barClass: 'bg-blue-400', chipClass: 'bg-blue-500 text-white ring-blue-400/40', cardClass: 'bg-blue-50 ring-blue-500/25', titleClass: 'text-blue-400', tintClass: 'bg-blue-500/10 ring-blue-500/30 text-blue-900' },
+        dark: { short: 'D', label: 'Distanční výuka', barClass: 'bg-blue-400', chipClass: 'bg-blue-500 text-white ring-blue-400/40', cardClass: 'bg-blue-500/10 ring-blue-500/25', titleClass: 'text-blue-400', tintClass: 'bg-blue-500/12 ring-blue-500/30 text-blue-200' }
+    }
+};
+
 export class AppStore {
     data = $state.raw<any>(null);
     private marksSource = $derived(this.data?.marks);
@@ -237,7 +282,7 @@ export class AppStore {
     didYouKnowIndex = $state(0);
     didYouKnowDismissed = $state(false);
     hideTips = $state(false);
-    dashboardWidgets = $state<DashboardWidgetsConfig>(createDefaultDashboardWidgets());
+    dashboardWidgets = $state.raw<DashboardWidgetsConfig>(createDefaultDashboardWidgets());
     private isLoggingOut = false;
     private lastLogoutAt = 0;
     private dismissedUpdateVersion = '';
@@ -245,8 +290,8 @@ export class AppStore {
     settingsHighlightNonce = $state(0);
 
     sessionToken = $state<string>('');
-    centralUser = $state<{ id: string; username: string; email: string; displayName: string; primaryAccountId?: string | null; emailVerified?: boolean; emailVerifiedAt?: number | null } | null>(null);
-    centralAccounts = $state<Array<{
+    centralUser = $state.raw<{ id: string; username: string; email: string; displayName: string; primaryAccountId?: string | null; emailVerified?: boolean; emailVerifiedAt?: number | null } | null>(null);
+    centralAccounts = $state.raw<Array<{
         userId: string;
         username: string;
         email: string;
@@ -260,13 +305,13 @@ export class AppStore {
     activeAccountId = $state<string>('');
     isGuest = $state<boolean>(false);
     linkedSchool = $derived(this.storedAccounts[0] || null);
-    stravaMeta = $state<{ cislo: string; jmeno: string }>({ cislo: '', jmeno: '' });
+    stravaMeta = $state.raw<{ cislo: string; jmeno: string }>({ cislo: '', jmeno: '' });
     devVerificationCode = $state<string>('');
 
     selectedHourIndex = $state<number | null>(null);
-    selectedMessage = $state<any>(null);
-    selectedMark = $state<any>(null);
-    selectedCertificate = $state<any>(null);
+    selectedMessage = $state.raw<any>(null);
+    selectedMark = $state.raw<any>(null);
+    selectedCertificate = $state.raw<any>(null);
 
     expandedSubject = $state<string | null>(null);
     expandedHistorySubject = $state<string | null>(null);
@@ -309,8 +354,8 @@ export class AppStore {
     isSendingExcuse = $state(false);
     messageTypes = $state.raw<any[]>([]);
 
-    completedTasks = $state<string[]>([]);
-    confirmedMessages = $state<string[]>([]);
+    completedTasks = $state.raw<string[]>([]);
+    confirmedMessages = $state.raw<string[]>([]);
     newMarksCount = $state(0);
 
     timetablesCache = $state.raw<Record<string, any>>({});
@@ -322,7 +367,7 @@ export class AppStore {
     teachingHistory = $state.raw<Record<string, any[]>>({});
     currentDayHours = $state.raw<any[]>([]);
 
-    toasts = $state<{id: number, text: string, type: 'success' | 'error' | 'info'}[]>([]);
+    toasts = $state.raw<{id: number, text: string, type: 'success' | 'error' | 'info'}[]>([]);
     toastId = 0;
 
     lightMode = $state(false);
@@ -345,7 +390,7 @@ export class AppStore {
     colorMarks = $state(false);
     hapticsEnabled = $state(typeof window !== 'undefined' ? localStorage.getItem('hapticsEnabled') !== 'false' : true);
     defaultMarksView = $state('subjects');
-    contextMenu = $state<AppContextMenu | null>(null);
+    contextMenu = $state.raw<AppContextMenu | null>(null);
     defaultSimWeight = $state(1);
 
     biometricLock = $state(false);
@@ -1067,6 +1112,7 @@ export class AppStore {
             this.defaultTab = 'dashboard';
             this.colorMarks = false;
             this.hapticsEnabled = true;
+            setHapticsEnabled(true);
             this.defaultMarksView = 'subjects';
             this.defaultSimWeight = 1;
             this.includePointMarks = false;
@@ -1087,6 +1133,7 @@ export class AppStore {
             localStorage.setItem('lightMode', this.lightMode.toString());
             localStorage.setItem('amoledMode', this.amoledMode.toString());
             localStorage.setItem('hapticsEnabled', this.hapticsEnabled.toString());
+            setHapticsEnabled(this.hapticsEnabled);
             localStorage.setItem('autoLoginEnabled', this.autoLoginEnabled.toString());
             if (!userId || this.isGuest) return;
             if (this.centralUser?.id === userId) {
@@ -1177,7 +1224,10 @@ export class AppStore {
             if (typeof s.lightMode === 'boolean') this.lightMode = s.lightMode;
             if (typeof s.amoledMode === 'boolean') this.amoledMode = s.amoledMode;
             if (typeof s.colorMarks === 'boolean') this.colorMarks = s.colorMarks;
-            if (typeof s.hapticsEnabled === 'boolean') this.hapticsEnabled = s.hapticsEnabled;
+            if (typeof s.hapticsEnabled === 'boolean') {
+                this.hapticsEnabled = s.hapticsEnabled;
+                setHapticsEnabled(s.hapticsEnabled);
+            }
             if (typeof s.biometricLock === 'boolean') this.biometricLock = s.biometricLock;
             if (typeof s.defaultTab === 'string') {
                 this.defaultTab = ['dashboard', 'marks', 'homeworks'].includes(s.defaultTab) ? s.defaultTab : 'dashboard';
@@ -2133,81 +2183,16 @@ export class AppStore {
 
         getAbsenceBadgeMeta(absence: any) {
             const t = absence?.absentType;
-            if (absence?.isMissed || t === 'AbsentMiss') {
-                return {
-                    short: 'N',
-                    label: 'Neomluveno',
-                    barClass: 'bg-red-500',
-                    chipClass: this.lightMode ? 'bg-red-500 text-white ring-red-600/30' : 'bg-red-500 text-white ring-red-400/50',
-                    cardClass: this.lightMode ? 'bg-red-50 ring-red-500/25' : 'bg-red-500/10 ring-red-500/25',
-                    titleClass: 'text-red-500',
-                    tintClass: this.lightMode ? 'bg-red-500/12 ring-red-500/35 text-red-900' : 'bg-red-500/18 ring-red-500/45 text-red-200'
-                };
-            }
+            const mode = this.lightMode ? 'light' : 'dark';
+            if (absence?.isMissed || t === 'AbsentMiss') return ABSENCE_BADGE_META.missed[mode];
             if (absence?.isUnsolved || t === 'Absent') {
-                return {
-                    short: '?',
-                    label: this.canExcuse ? 'Neřešeno' : 'Neomluveno',
-                    barClass: 'bg-rose-500',
-                    chipClass: 'bg-rose-500 text-white ring-rose-400/40',
-                    cardClass: this.lightMode ? 'bg-rose-50 ring-rose-500/25' : 'bg-rose-500/10 ring-rose-500/25',
-                    titleClass: 'text-rose-500',
-                    tintClass: this.lightMode ? 'bg-rose-500/12 ring-rose-500/35 text-rose-900' : 'bg-rose-500/16 ring-rose-500/40 text-rose-200'
-                };
+                return (this.canExcuse ? ABSENCE_BADGE_META.unsolved_excuse : ABSENCE_BADGE_META.unsolved_noexcuse)[mode];
             }
-            if (absence?.isOk || t === 'AbsentOk') {
-                return {
-                    short: 'O',
-                    label: 'Omluveno',
-                    barClass: 'bg-emerald-500',
-                    chipClass: this.lightMode ? 'bg-emerald-600 text-white ring-emerald-700/20' : 'bg-emerald-500/90 text-white ring-emerald-400/40',
-                    cardClass: this.lightMode ? 'bg-emerald-50 ring-emerald-500/25' : 'bg-emerald-500/10 ring-emerald-500/25',
-                    titleClass: this.lightMode ? 'text-emerald-700' : 'text-emerald-400',
-                    tintClass: this.lightMode ? 'bg-emerald-500/10 ring-emerald-500/30 text-emerald-900' : 'bg-emerald-500/12 ring-emerald-500/30 text-emerald-200'
-                };
-            }
-            if (absence?.isLate || t === 'AbsentLate') {
-                return {
-                    short: 'P',
-                    label: 'Pozdní příchod',
-                    barClass: 'bg-amber-500',
-                    chipClass: 'bg-amber-500 text-zinc-950 ring-amber-400/40',
-                    cardClass: this.lightMode ? 'bg-amber-50 ring-amber-500/25' : 'bg-amber-500/10 ring-amber-500/25',
-                    titleClass: 'text-amber-500',
-                    tintClass: this.lightMode ? 'bg-amber-500/12 ring-amber-500/35 text-amber-900' : 'bg-amber-500/15 ring-amber-500/35 text-amber-200'
-                };
-            }
-            if (absence?.isSoon || t === 'AbsentSoon') {
-                return {
-                    short: 'Od',
-                    label: 'Dřívější odchod',
-                    barClass: 'bg-orange-500',
-                    chipClass: 'bg-orange-500 text-white ring-orange-400/40',
-                    cardClass: this.lightMode ? 'bg-orange-50 ring-orange-500/25' : 'bg-orange-500/10 ring-orange-500/25',
-                    titleClass: 'text-orange-500',
-                    tintClass: this.lightMode ? 'bg-orange-500/12 ring-orange-500/35 text-orange-900' : 'bg-orange-500/15 ring-orange-500/35 text-orange-200'
-                };
-            }
-            if (absence?.isSchool || t === 'AbsentSchool') {
-                return {
-                    short: 'Š',
-                    label: 'Školní akce',
-                    barClass: 'bg-sky-400',
-                    chipClass: 'bg-sky-500 text-white ring-sky-400/40',
-                    cardClass: this.lightMode ? 'bg-sky-50 ring-sky-500/25' : 'bg-sky-500/10 ring-sky-500/25',
-                    titleClass: this.lightMode ? 'text-sky-600' : 'text-sky-400',
-                    tintClass: this.lightMode ? 'bg-sky-500/10 ring-sky-500/30 text-sky-900' : 'bg-sky-500/12 ring-sky-500/30 text-sky-200'
-                };
-            }
-            return {
-                short: 'D',
-                label: 'Distanční výuka',
-                barClass: 'bg-blue-400',
-                chipClass: 'bg-blue-500 text-white ring-blue-400/40',
-                cardClass: this.lightMode ? 'bg-blue-50 ring-blue-500/25' : 'bg-blue-500/10 ring-blue-500/25',
-                titleClass: 'text-blue-400',
-                tintClass: this.lightMode ? 'bg-blue-500/10 ring-blue-500/30 text-blue-900' : 'bg-blue-500/12 ring-blue-500/30 text-blue-200'
-            };
+            if (absence?.isOk || t === 'AbsentOk') return ABSENCE_BADGE_META.ok[mode];
+            if (absence?.isLate || t === 'AbsentLate') return ABSENCE_BADGE_META.late[mode];
+            if (absence?.isSoon || t === 'AbsentSoon') return ABSENCE_BADGE_META.soon[mode];
+            if (absence?.isSchool || t === 'AbsentSchool') return ABSENCE_BADGE_META.school[mode];
+            return ABSENCE_BADGE_META.distance[mode];
         }
 
         getTaskForHour(hour: any, dayDate: any) {
@@ -4469,6 +4454,7 @@ export class AppStore {
 
         toggleHaptics() {
             this.hapticsEnabled = !this.hapticsEnabled;
+            setHapticsEnabled(this.hapticsEnabled);
             this.persistUserSettingsToStorage();
             if (this.hapticsEnabled) {
                 haptic('confirm');

@@ -40,10 +40,18 @@
     let slotHeight = $state(0);
     let winHeight = $state(0);
     const nowDate = $derived(new Date(nowMs));
+    const todayKey = $derived(app.getLocalDateString(nowDate));
     const nowMinutes = $derived(nowDate.getHours() * 60 + nowDate.getMinutes() + nowDate.getSeconds() / 60);
+
+    $effect(() => {
+        if (app.pendingTab === 'dashboard') {
+            nowMs = Date.now();
+        }
+    });
 
     onMount(() => {
         const syncClock = () => {
+            if (app.pendingTab !== 'dashboard') return;
             nowMs = Date.now();
         };
         const onVis = () => {
@@ -56,7 +64,7 @@
             if (typeof document === 'undefined' || document.visibilityState === 'visible') {
                 syncClock();
             }
-        }, 5000);
+        }, 15000);
         document.addEventListener('visibilitychange', onVis);
         window.addEventListener('focus', syncClock);
         return () => {
@@ -144,7 +152,19 @@
             day.groupedHours.forEach((group: any[], idx: number) => {
                 const colIdx = colIndexMap.get(getGroupColKey(group, idx));
                 if (colIdx !== undefined) {
-                    cells[colIdx] = group;
+                    const col = columns[colIdx];
+                    cells[colIdx] = group.map((hour: any) => ({
+                        ...hour,
+                        _startMin: parseMinutes(hour.beginTime),
+                        _endMin: parseMinutes(hour.endTime),
+                        _hasNotice: Boolean(hour.notice && hour.notice.trim() && hour.notice.trim() !== (hour.theme || '').trim()),
+                        _hasCustomTime: Boolean(
+                            hour.beginTime &&
+                            col?.beginTime &&
+                            (String(hour.beginTime).slice(0, 5) !== col.beginTime ||
+                                (hour.endTime && col.endTime && String(hour.endTime).slice(0, 5) !== col.endTime))
+                        )
+                    }));
                 }
             });
             return { day, cells };
@@ -173,7 +193,7 @@
 
     const hasTodayRow = $derived(
         app.timetableType !== 'permanent' &&
-            (app.displayDays || []).some((d: any) => d?.date && app.isSameDay(d.date, nowDate))
+            (app.displayDays || []).some((d: any) => Boolean(d?.date && d.date === todayKey))
     );
 
     const globalTimeline = $derived.by(() => {
@@ -586,7 +606,7 @@
                             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
                         </div>
                         {#each app.displayDays as day}
-                            {@const isToday = !!day.date && app.isSameDay(day.date, nowDate)}
+                            {@const isToday = Boolean(day.date && day.date === todayKey)}
                             <div class="w-full h-full min-h-0 flex flex-col items-center justify-center rounded-xl relative {isToday ? (app.lightMode ? 'bg-blue-50 text-blue-600 border-2 border-blue-500/35' : 'bg-blue-500/18 text-blue-400 border-2 border-blue-500/40') : (app.lightMode ? 'bg-slate-100/90 text-slate-700 border border-slate-200/80' : 'bg-black/20 text-white/60 border border-white/10')}">
                                 {#if isToday}
                                     <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-blue-500 rounded-full"></span>
@@ -670,7 +690,7 @@
 
                             {#if globalTimeline}
                                 <div
-                                    class="absolute top-0 bottom-0 -translate-x-1/2 pointer-events-none z-20 transition-[left] duration-700 ease-linear"
+                                    class="absolute top-0 bottom-0 -translate-x-1/2 pointer-events-none z-20"
                                     style="left: {globalTimeline.leftCss};"
                                 >
                                     <div class="h-full w-0 border-l-[1.5px] border-dashed {app.lightMode ? 'border-red-500/65' : 'border-red-400/75'} relative">
@@ -681,7 +701,7 @@
 
                             {#each timetableGrid.rows as row, dayIdx}
                                 {@const day = row.day}
-                                {@const isToday = app.isSameDay(day.date, nowDate)}
+                                {@const isToday = Boolean(day.date && day.date === todayKey)}
                                 {@const gridRow = dayIdx + 2}
 
                                 {#if day.isHoliday || !day.groupedHours || day.groupedHours.length === 0}
@@ -709,12 +729,12 @@
                                                 {@const hTask = app.getTaskForHour(hour, day.dateStr || day.date)}
                                                 {@const hAbsence = app.getAbsenceForHour(hour, day.dateStr || day.date)}
                                                 {@const absMeta = hAbsence ? app.getAbsenceBadgeMeta(hAbsence) : null}
-                                                {@const hasNotice = Boolean(hour.notice && hour.notice.trim() && hour.notice.trim() !== (hour.theme || '').trim())}
-                                                {@const startMin = parseMinutes(hour.beginTime)}
-                                                {@const endMin = parseMinutes(hour.endTime)}
+                                                {@const hasNotice = Boolean(hour._hasNotice)}
+                                                {@const startMin = hour._startMin ?? null}
+                                                {@const endMin = hour._endMin ?? null}
                                                 {@const isCurrentHour = isToday && startMin !== null && endMin !== null && endMin > startMin && nowMinutes >= startMin && nowMinutes < endMin}
                                                 {@const hourProgress = isCurrentHour ? Math.max(0, Math.min(100, ((nowMinutes - startMin!) / (endMin! - startMin!)) * 100)) : 0}
-                                                {@const hasCustomTime = Boolean(hour.beginTime && col?.beginTime && (String(hour.beginTime).slice(0, 5) !== col.beginTime || (hour.endTime && col.endTime && String(hour.endTime).slice(0, 5) !== col.endTime)))}
+                                                {@const hasCustomTime = Boolean(hour._hasCustomTime)}
 
                                                 <button
                                                     use:longPress={() => openHourContextMenu(day, hour, hTask)}
@@ -725,7 +745,7 @@
                                                     class="relative flex-1 flex flex-col justify-between items-center w-full h-full overflow-hidden transition-transform active:scale-95 {app.getHourStyle(hour)} {absMeta && !hour.change && !app.isHourCanceled(hour) ? absMeta.tintClass : ''} rounded-xl {group.length > 1 ? 'p-1' : 'py-1 px-0.5'} {isCurrentHour ? 'ring-1 ring-inset ring-red-500/45' : ''}">
                                                     {#if isCurrentHour}
                                                     <div
-                                                        class="absolute left-0 top-0 bottom-0 pointer-events-none z-0 transition-[width] duration-700 ease-linear {app.lightMode ? 'bg-red-500/[0.06]' : 'bg-red-500/[0.08]'}"
+                                                        class="absolute left-0 top-0 bottom-0 pointer-events-none z-0 {app.lightMode ? 'bg-red-500/[0.06]' : 'bg-red-500/[0.08]'}"
                                                         style="width: {hourProgress.toFixed(2)}%;"
                                                     ></div>
                                                     {/if}

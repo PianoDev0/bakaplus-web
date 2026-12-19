@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
     import type { Snippet } from 'svelte';
     import { app, type SubSection as Section } from '$lib/store.svelte';
     import { qero } from '$lib/qero/qero.svelte';
@@ -123,129 +122,30 @@
             : 'text-zinc-500 [@media(hover:hover)]:hover:text-zinc-200 md:[@media(hover:hover)]:hover:bg-white/[0.06]'
     );
 
-    type ActivePress = {
-        pointerId: number;
-        el: HTMLElement;
-        action: () => void;
-        startX: number;
-        startY: number;
-        startTime: number;
-        cancelled: boolean;
-    };
-
-    let activePress: ActivePress | null = null;
-
-    function clearActivePress() {
-        if (activePress) {
-            delete activePress.el.dataset.pressed;
-            activePress = null;
-        }
-    }
-
-    onMount(() => {
-        const onWindowPointerMove = (e: PointerEvent) => {
-            if (!activePress || e.pointerId !== activePress.pointerId || activePress.cancelled) return;
-            const dx = e.clientX - activePress.startX;
-            const dy = e.clientY - activePress.startY;
-            const upward = activePress.startY - e.clientY;
-            if (upward > 16 || Math.hypot(dx, dy) > 28) {
-                activePress.cancelled = true;
-                delete activePress.el.dataset.pressed;
-            }
-        };
-
-        const onWindowPointerUp = (e: PointerEvent) => {
-            if (!activePress || e.pointerId !== activePress.pointerId) return;
-            const pressState = activePress;
-            activePress = null;
-            const el = pressState.el;
-            setTimeout(() => {
-                if (el.dataset.pressed) delete el.dataset.pressed;
-            }, 35);
-
-            if (pressState.cancelled) return;
-            const dx = e.clientX - pressState.startX;
-            const dy = e.clientY - pressState.startY;
-            const upward = pressState.startY - e.clientY;
-            const elapsed = performance.now() - pressState.startTime;
-            const rect = el.getBoundingClientRect();
-            const insideTarget =
-                e.clientX >= rect.left - 20 &&
-                e.clientX <= rect.right + 20 &&
-                e.clientY >= rect.top - 20 &&
-                e.clientY <= rect.bottom + 20;
-
-            if (upward <= 16 && Math.hypot(dx, dy) <= 28 && elapsed < 650 && insideTarget) {
-                pressState.action();
-            }
-        };
-
-        const onWindowPointerCancel = (e: PointerEvent) => {
-            if (activePress && e.pointerId === activePress.pointerId) {
-                clearActivePress();
-            }
-        };
-
-        window.addEventListener('pointermove', onWindowPointerMove, { passive: true, capture: true });
-        window.addEventListener('pointerup', onWindowPointerUp, { passive: true, capture: true });
-        window.addEventListener('pointercancel', onWindowPointerCancel, { passive: true, capture: true });
-        return () => {
-            clearActivePress();
-            window.removeEventListener('pointermove', onWindowPointerMove, true);
-            window.removeEventListener('pointerup', onWindowPointerUp, true);
-            window.removeEventListener('pointercancel', onWindowPointerCancel, true);
-        };
-    });
-
     function press(action: () => void, mode: 'instant' | 'bottom-nav' = 'bottom-nav') {
+        let lastPointerActionAt = 0;
         return {
             onpointerdown: (e: PointerEvent) => {
                 if (e.button !== 0 || !e.isPrimary) return;
-                const el = e.currentTarget as HTMLElement | null;
-                if (!el) return;
-
-                if (mode === 'instant' || e.pointerType === 'mouse') {
-                    if (mode === 'instant' && e.pointerType !== 'mouse' && typeof window !== 'undefined') {
-                        if (e.clientX < 8 || e.clientX > window.innerWidth - 8) return;
-                    }
-                    action();
-                    return;
-                }
-
-                if (typeof window !== 'undefined') {
+                if (e.pointerType !== 'mouse' && typeof window !== 'undefined') {
                     if (
-                        window.innerHeight - e.clientY < 6 ||
                         e.clientX < 8 ||
-                        e.clientX > window.innerWidth - 8
+                        e.clientX > window.innerWidth - 8 ||
+                        window.innerHeight - e.clientY < 6
                     ) {
-                        clearActivePress();
                         return;
                     }
-                    if (window.innerHeight - e.clientY >= 34) {
-                        clearActivePress();
-                        el.dataset.pressed = 'true';
-                        setTimeout(() => {
-                            if (el.dataset.pressed) delete el.dataset.pressed;
-                        }, 60);
-                        action();
+                    if (mode === 'bottom-nav' && window.innerHeight - e.clientY < 34) {
                         return;
                     }
                 }
-
-                clearActivePress();
-                el.dataset.pressed = 'true';
-                activePress = {
-                    pointerId: e.pointerId,
-                    el,
-                    action,
-                    startX: e.clientX,
-                    startY: e.clientY,
-                    startTime: performance.now(),
-                    cancelled: false
-                };
+                lastPointerActionAt = performance.now();
+                action();
             },
             onclick: (e: MouseEvent) => {
-                if (e.detail === 0) action();
+                if (e.detail === 0 || performance.now() - lastPointerActionAt > 400) {
+                    action();
+                }
             }
         };
     }
@@ -361,7 +261,7 @@
         <div class="p-1.5">
             <div role="tablist" class="relative w-full flex items-stretch">
                 <div
-                    class="absolute inset-y-0 left-0 pointer-events-none transition-transform duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+                    class="absolute inset-y-0 left-0 pointer-events-none transition-transform duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
                     style="width: calc(100% / {tabCount}); transform: translate3d({activeIndex * 100}%, 0, 0);"
                 >
                     <div class="w-full h-full rounded-[1.125rem] border {app.lightMode ? 'bg-white border-zinc-900/[0.08]' : (app.amoledMode ? 'bg-[#26262c] border-white/16' : 'bg-[var(--app-surface-active)] border-white/20')}"></div>
@@ -430,7 +330,6 @@
     }
     .subnav-shell {
         bottom: calc(var(--sab) + 5.5rem);
-        will-change: transform, opacity;
         backface-visibility: hidden;
         visibility: hidden;
         opacity: 0;

@@ -1,12 +1,22 @@
+let cachedHapticsEnabled: boolean | null = null;
+
+export function setHapticsEnabled(enabled: boolean) {
+    cachedHapticsEnabled = enabled;
+}
+
 export function haptic(type: 'light' | 'medium' | 'heavy' | 'confirm' | 'reject' | 'tick' = 'light', options?: { force?: boolean }) {
     if (typeof window === 'undefined') return;
-    try {
-        if (localStorage.getItem('hapticsEnabled') === 'false') return;
-    } catch {}
-
     if (!options?.force && (type === 'tick' || type === 'light' || (type as string) === 'selection')) {
         return;
     }
+    if (cachedHapticsEnabled === null) {
+        try {
+            cachedHapticsEnabled = localStorage.getItem('hapticsEnabled') !== 'false';
+        } catch {
+            cachedHapticsEnabled = true;
+        }
+    }
+    if (!cachedHapticsEnabled) return;
 
     try {
         const android = (window as any).AndroidApp;
