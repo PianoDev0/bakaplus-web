@@ -17,7 +17,7 @@
     let peekedTab = $state('');
 
     const tabs = $derived(app.tabOrder.filter((tab) => views[tab]));
-    const activeIndex = $derived(tabs.indexOf(app.activeTab));
+    const activeIndex = $derived(tabs.indexOf(app.pendingTab));
 
     const lazy = new LazyViews({
         views: (() => views)(),
@@ -45,15 +45,15 @@
             const next = subTabs.indexOf(activeSubTab) + step;
             if (next >= 0 && next < subTabs.length) return { mode: 'sub' };
         }
-        const isDeepMenu = app.activeTab === 'menu' && app.menuView !== 'main';
+        const isDeepMenu = app.pendingTab === 'menu' && app.pendingMenuView !== 'main';
         const tab = isDeepMenu ? undefined : tabs[activeIndex + step];
         return tab ? { mode: 'main', tab } : { mode: 'edge' };
     }
 
     function commitMain(tab: string, goNext: boolean) {
-        if (tab === 'marks') app.marksTab = goNext ? 'subjects' : 'certificates';
-        else if (tab === 'homeworks') app.homeworksTab = goNext ? 'all' : 'history';
-        app.switchTab(tab);
+        if (tab === 'marks') app.setSubTabImmediate('marks', goNext ? 'subjects' : 'certificates');
+        else if (tab === 'homeworks') app.setSubTabImmediate('homeworks', goNext ? 'all' : 'history');
+        app.setTabImmediate(tab);
     }
 
     function commitSub(goNext: boolean) {
@@ -61,22 +61,22 @@
         if (!section) return;
         const step = goNext ? 1 : -1;
         const list = app.subTabs[section];
-        const next = list[list.indexOf(app.getActiveSubTab() ?? '') + step];
+        const next = list[list.indexOf(app.getPendingSubTab(section) ?? '') + step];
         if (!next) return;
-        app.slideDirection = step;
-        app.switchSubTab(section, next);
+        app.subSlideDirection = step;
+        app.setSubTabImmediate(section, next);
     }
 
     onMount(() => {
         const unregisterPreloader = registerMainViewPreloader((tab) => {
-            if (views[tab]) lazy.mount(tab);
+            if (views[tab]) void lazy.preload(tab);
         });
         const detachSwipe = attachTabSwipe(root, {
             canStart: () =>
                 !app.contextMenu &&
-                !(app.activeTab === 'menu' && app.menuView !== 'main' && !app.subSection) &&
+                !(app.pendingTab === 'menu' && app.pendingMenuView !== 'main' && !app.subSection) &&
                 !isSwipeBlocked?.(),
-            getActiveView: () => elements[app.activeTab] ?? null,
+            getActiveView: () => elements[app.pendingTab] ?? null,
             getView: (tab) => elements[tab] ?? null,
             resolveTarget,
             onPeek: (tab) => {
@@ -109,7 +109,12 @@
         >
             {#if View}
                 <View />
-            {:else if shouldShow}
+            {:else if lazy.failed(tab)}
+                <div class="w-full h-full flex flex-col items-center justify-center gap-3 px-6 text-center">
+                    <p class="text-sm font-bold opacity-70">Nepodařilo se načíst obrazovku</p>
+                    <button type="button" onclick={() => lazy.retry(tab)} class="btn btn-primary btn-sm">Zkusit znovu</button>
+                </div>
+            {:else if shouldShow || app.pendingTab === tab}
                 <div class="w-full h-full px-3 max-w-4xl mx-auto pt-[calc(max(0.5rem,calc(env(safe-area-inset-top)+0.25rem))+52px+0.75rem)] space-y-2.5 skeleton-group">
                     <div class="h-12 w-full rounded-xl skeleton border-0"></div>
                     <div class="h-20 w-full rounded-xl skeleton border-0 opacity-80"></div>

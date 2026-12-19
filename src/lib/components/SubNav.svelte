@@ -93,7 +93,7 @@
 
     let displayTabs = $derived(subTabConfig[displaySection]);
 
-    let displayActiveSubTab = $derived(app.getSubTab(displaySection));
+    let displayActiveSubTab = $derived(app.getPendingSubTab(displaySection));
 
     let isSubNavVisible = $derived(hasSubMenu && section !== null && !app.isKeyboardOpen);
     let activeMainTab = $derived(app.pendingTab);
@@ -355,6 +355,7 @@
 {/snippet}
 
 <div
+    data-subnav-shell
     aria-hidden={!isSubNavVisible}
     class="subnav-shell fixed left-0 md:left-[84px] xl:left-[216px] right-0 z-[4500] flex justify-center pointer-events-none"
     class:is-visible={isSubNavVisible}
@@ -363,6 +364,7 @@
         <div class="p-1.5">
             <div role="tablist" class="relative w-full flex items-stretch">
                 <div
+                    data-subnav-pill
                     class="absolute inset-y-0 left-0 pointer-events-none transition-transform duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
                     style="width: calc(100% / {tabCount}); transform: translate3d({activeIndex * 100}%, 0, 0);"
                 >

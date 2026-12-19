@@ -17,6 +17,7 @@
         title = '',
         desc = '',
         icon = '',
+        compact = false,
         ariaLabel = ''
     }: {
         options: AndroidMenuOption[];
@@ -27,6 +28,7 @@
         title?: string;
         desc?: string;
         icon?: string;
+        compact?: boolean;
         ariaLabel?: string;
     } = $props();
 
@@ -47,7 +49,7 @@
         const r = triggerEl.getBoundingClientRect();
         const estH = menuEl?.offsetHeight || Math.min(340, options.length * 48 + 12);
         const openUp = window.innerHeight - r.bottom < estH + 14 && r.top > estH + 14;
-        const right = Math.max(12, Math.round(window.innerWidth - r.right));
+        const right = Math.max(12, Math.round(window.innerWidth - r.right + (compact ? 0 : 12)));
         const top = openUp ? Math.max(12, Math.round(r.top - estH - 4)) : Math.round(r.bottom + 4);
         posStyle = `top: ${top}px; right: ${right}px;`;
         await tick();
@@ -100,14 +102,23 @@
     });
 </script>
 
-{#if title}
-    <div
-        role="button"
-        tabindex="0"
-        onclick={toggle}
-        onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } }}
-        class="w-full p-3.5 sm:p-4 flex justify-between items-center gap-3 cursor-pointer text-left transition-colors {lightMode ? 'hover:bg-slate-50/70' : 'hover:bg-white/[0.02]'}"
-    >
+<button
+    bind:this={triggerEl}
+    type="button"
+    data-no-press-scale
+    aria-haspopup="menu"
+    aria-expanded={open}
+    aria-label={ariaLabel || title || 'Vybrat možnost'}
+    onclick={toggle}
+    class={compact
+        ? `w-full pt-3 pb-0.5 border-t ${lightMode ? 'border-slate-200/80 hover:bg-black/[0.02] active:bg-black/[0.04]' : 'border-white/[0.06] hover:bg-white/[0.02] active:bg-white/[0.04]'} flex items-center justify-between gap-3 text-left transition-colors rounded-b-lg`
+        : `w-full p-3.5 sm:p-4 flex justify-between items-center gap-3 text-left transition-colors first:rounded-t-xl last:rounded-b-xl ${open
+            ? (lightMode ? 'bg-black/[0.03]' : 'bg-white/[0.04]')
+            : (lightMode ? 'hover:bg-slate-50/70 active:bg-black/[0.04]' : 'hover:bg-white/[0.02] active:bg-white/[0.04]')}`}
+>
+    {#if compact}
+        <span class="text-[12px] font-bold {lightMode ? 'text-slate-700' : 'text-white/80'}">{title}</span>
+    {:else}
         <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
             {#if icon}
                 <div class="w-9 h-9 icon-squircle mu-icon shrink-0">
@@ -123,41 +134,17 @@
                 {/if}
             </div>
         </div>
-        <button
-            bind:this={triggerEl}
-            type="button"
-            aria-haspopup="menu"
-            aria-expanded={open}
-            aria-label={ariaLabel || title}
-            onclick={toggle}
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-extrabold shrink-0 ring-1 ring-inset transition-colors {open
-                ? (lightMode ? 'bg-blue-50 text-blue-700 ring-blue-500/35' : 'bg-blue-500/20 text-blue-300 ring-blue-500/40')
-                : (lightMode ? 'bg-black/[0.05] text-zinc-800 ring-black/10' : 'bg-white/[0.08] text-white/90 ring-white/12')}"
-        >
-            <span>{selected?.label || value}</span>
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="opacity-70 transition-transform duration-150 {open ? 'rotate-180' : ''}">
-                <polyline points="6 9 12 15 18 9" />
-            </svg>
-        </button>
-    </div>
-{:else}
-    <button
-        bind:this={triggerEl}
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={ariaLabel || 'Vybrat možnost'}
-        onclick={toggle}
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-extrabold shrink-0 ring-1 ring-inset transition-colors {open
-            ? (lightMode ? 'bg-blue-50 text-blue-700 ring-blue-500/35' : 'bg-blue-500/20 text-blue-300 ring-blue-500/40')
-            : (lightMode ? 'bg-black/[0.05] text-zinc-800 ring-black/10' : 'bg-white/[0.08] text-white/90 ring-white/12')}"
-    >
+    {/if}
+    <span class="inline-flex items-center gap-1 text-[12.5px] font-semibold shrink-0 transition-colors {open
+        ? (lightMode ? 'text-blue-600' : 'text-blue-400')
+        : (lightMode ? 'text-zinc-500' : 'text-white/50')}">
         <span>{selected?.label || value}</span>
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="opacity-70 transition-transform duration-150 {open ? 'rotate-180' : ''}">
-            <polyline points="6 9 12 15 18 9" />
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="opacity-75 shrink-0" aria-hidden="true">
+            <path d="m7 15 5 5 5-5" />
+            <path d="m7 9 5-5 5 5" />
         </svg>
-    </button>
-{/if}
+    </span>
+</button>
 
 {#if open}
     <div

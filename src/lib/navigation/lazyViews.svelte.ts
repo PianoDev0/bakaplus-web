@@ -33,6 +33,7 @@ function isLoader(src: ViewSource | undefined): src is ViewLoader {
 export class LazyViews {
     #mounted = $state<Record<string, boolean>>({});
     #loaded = $state.raw<Record<string, Component<any>>>({});
+    #failed = $state<Record<string, boolean>>({});
     #pending = new Map<string, Promise<Component<any> | null>>();
     #options: LazyViewsOptions;
 
@@ -93,6 +94,10 @@ export class LazyViews {
             return Promise.resolve(src);
         }
 
+        if (untrack(() => this.#failed[view])) {
+            this.#failed = { ...this.#failed, [view]: false };
+        }
+
         const promise = src
             .loader()
             .then((mod) => {
@@ -101,9 +106,13 @@ export class LazyViews {
                     this.#loaded = { ...this.#loaded, [view]: comp };
                     return comp;
                 }
+                this.#failed = { ...this.#failed, [view]: true };
                 return null;
             })
-            .catch(() => null)
+            .catch(() => {
+                this.#failed = { ...this.#failed, [view]: true };
+                return null;
+            })
             .finally(() => {
                 this.#pending.delete(view);
             });
@@ -114,6 +123,14 @@ export class LazyViews {
 
     component(view: string): Component<any> | null {
         return this.#loaded[view] ?? null;
+    }
+
+    failed(view: string): boolean {
+        return Boolean(this.#failed[view] && !this.#loaded[view]);
+    }
+
+    isMounted(view: string): boolean {
+        return Boolean(this.#mounted[view]);
     }
 
     has(view: string): boolean {
@@ -130,6 +147,14 @@ export class LazyViews {
         if (!untrack(() => this.#mounted[view])) {
             this.#mounted[view] = true;
         }
-        void this.preload(view);
+        if (!untrack(() => this.#loaded[view])) {
+            void this.preload(view);
+        }
+    }
+
+    retry(view: string) {
+        if (!view || !this.#options.views[view]) return;
+        this.#failed = { ...this.#failed, [view]: false };
+        this.mount(view);
     }
 }

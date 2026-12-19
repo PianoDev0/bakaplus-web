@@ -93,8 +93,8 @@ button, [role="button"] {
     transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-button:not(:disabled):not([data-subnav-btn]):active,
-[role="button"]:not([data-subnav-btn]):active,
+button:not(:disabled):not([data-subnav-btn]):not([data-no-press-scale]):active,
+[role="button"]:not([data-subnav-btn]):not([data-no-press-scale]):active,
 [data-pressed="true"] {
     transform: scale3d(0.97, 0.97, 1) !important;
     opacity: 0.88;

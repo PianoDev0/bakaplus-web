@@ -130,7 +130,7 @@
 
     const lazy = new LazyViews({
         views: menuSubViews,
-        active: () => app.menuView,
+        active: () => (app.activeTab === 'menu' ? app.menuView : ''),
         warm: () => {
             const list = ['settings', 'komens', 'absence', 'history', 'measures', 'transit', 'strava'];
             if (app.canExcuse) list.push('omluvenky');
@@ -138,8 +138,19 @@
             return list;
         },
         initial: 'main',
-        enabled: () => app.activeTab === 'menu'
+        enabled: () => !app.loading
     });
+
+    const MENU_LAYERS: Array<{ id: string; scrollPad?: string }> = [
+        { id: 'settings', scrollPad: 'pb-[calc(var(--sab)+6.5rem)] md:pb-6' },
+        { id: 'komens', scrollPad: 'pb-[calc(var(--sab)+9.5rem)] md:pb-24' },
+        { id: 'history', scrollPad: 'pb-[calc(var(--sab)+6.5rem)] md:pb-6' },
+        { id: 'absence', scrollPad: 'pb-[calc(var(--sab)+9.5rem)] md:pb-24' },
+        { id: 'measures', scrollPad: 'pb-[calc(var(--sab)+6.5rem)] md:pb-6' },
+        { id: 'omluvenky', scrollPad: 'pb-[calc(var(--sab)+9.5rem)] md:pb-24' },
+        { id: 'transit', scrollPad: 'pb-[calc(var(--sab)+6.5rem)] md:pb-6' },
+        { id: 'strava' }
+    ];
 
     function selectMenu(view: string, prefetch?: () => void) {
         if (app.pendingTab === 'menu' && app.pendingMenuView === view) return;
@@ -149,7 +160,7 @@
     }
 
     function layerClass(view: string): string {
-        return app.menuView === view ? 'menu-layer-active' : '';
+        return app.pendingMenuView === view ? 'menu-layer-active' : '';
     }
 </script>
 
@@ -210,7 +221,7 @@
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full">
                             {#each items as item (item.id)}
                                 <button
-                                    onpointerdown={() => { lazy.mount(item.id); }}
+                                    onpointerdown={() => { void lazy.preload(item.id); }}
                                     onclick={() => selectMenu(item.id, item.prefetch)}
                                     class="surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 flex flex-col justify-center text-left ring-1 ring-inset group min-h-[84px] overflow-hidden touch-manipulation [-webkit-tap-highlight-color:transparent]"
                                 >
@@ -235,7 +246,7 @@
                         <div class="shrink-0 flex flex-col">
                             <h2 class="text-[13px] font-black {app.lightMode ? 'text-zinc-900' : 'text-white'} px-1 mb-1.5 shrink-0">Aplikace</h2>
                             <button
-                                onpointerdown={() => { lazy.mount('settings'); }}
+                                onpointerdown={() => { void lazy.preload('settings'); }}
                                 onclick={() => selectMenu('settings')}
                                 class="w-full surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 text-left ring-1 ring-inset group flex items-center gap-3 overflow-hidden shrink-0 touch-manipulation [-webkit-tap-highlight-color:transparent]"
                             >
@@ -325,94 +336,63 @@
         </div>
     </div>
 
-    <div class="menu-layer {layerClass('settings')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)] md:pb-6">
-        <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
-        <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-            {#if lazy.has('settings') && lazy.component('settings')}
-                {@const SettingsComp = lazy.component('settings')!}
-                <SettingsComp />
-            {/if}
-        </div>
-    </div>
-
-    {#if app.hasLinkedSchoolAccount}
-        <div class="menu-layer {layerClass('komens')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)] md:pb-24">
-            <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
-            <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                {#if lazy.has('komens') && lazy.component('komens')}
-                    {@const KomensComp = lazy.component('komens')!}
-                    <KomensComp />
-                {/if}
-            </div>
-        </div>
-
-        <div class="menu-layer {layerClass('history')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)] md:pb-6">
-            <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
-            <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                {#if lazy.has('history') && lazy.component('history')}
-                    {@const HistoryComp = lazy.component('history')!}
-                    <HistoryComp />
-                {/if}
-            </div>
-        </div>
-
-        <div class="menu-layer {layerClass('absence')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)] md:pb-24">
-            <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
-            <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                {#if lazy.has('absence') && lazy.component('absence')}
-                    {@const AbsenceComp = lazy.component('absence')!}
-                    <AbsenceComp />
-                {/if}
-            </div>
-        </div>
-
-        <div class="menu-layer {layerClass('measures')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)] md:pb-6">
-            <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
-            <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                {#if lazy.has('measures') && lazy.component('measures')}
-                    {@const MeasuresComp = lazy.component('measures')!}
-                    <MeasuresComp />
-                {/if}
-            </div>
-        </div>
-
-        {#if app.canExcuse}
-            <div class="menu-layer {layerClass('omluvenky')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+9.5rem)] md:pb-24">
+    {#each MENU_LAYERS as layer (layer.id)}
+        {@const shouldShow = lazy.has(layer.id)}
+        {@const SubComp = shouldShow ? lazy.component(layer.id) : null}
+        {#if layer.scrollPad}
+            <div class="menu-layer {layerClass(layer.id)} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain {layer.scrollPad}">
                 <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
                 <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                    {#if lazy.has('omluvenky') && lazy.component('omluvenky')}
-                        {@const OmluvenkyComp = lazy.component('omluvenky')!}
-                        <OmluvenkyComp />
+                    {#if SubComp}
+                        <SubComp />
+                    {:else if lazy.failed(layer.id)}
+                        <div class="py-16 flex flex-col items-center justify-center gap-3 text-center">
+                            <p class="text-sm font-bold opacity-70">Nepodařilo se načíst sekci</p>
+                            <button type="button" onclick={() => lazy.retry(layer.id)} class="btn btn-primary btn-sm">Zkusit znovu</button>
+                        </div>
+                    {:else if shouldShow || app.pendingMenuView === layer.id}
+                        <div class="space-y-2.5 skeleton-group">
+                            <div class="h-12 w-full rounded-xl skeleton border-0"></div>
+                            <div class="h-24 w-full rounded-xl skeleton border-0 opacity-80"></div>
+                            <div class="h-24 w-full rounded-xl skeleton border-0 opacity-60"></div>
+                        </div>
                     {/if}
                 </div>
             </div>
-        {/if}
-    {/if}
-
-    {#if !app.isGuest}
-        <div class="menu-layer {layerClass('transit')} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain pb-[calc(var(--sab)+6.5rem)] md:pb-6">
-            <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
-            <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                {#if lazy.has('transit') && lazy.component('transit')}
-                    {@const TransitComp = lazy.component('transit')!}
-                    <TransitComp />
+        {:else}
+            <div class="menu-layer {layerClass(layer.id)}">
+                {#if SubComp}
+                    <SubComp />
+                {:else if lazy.failed(layer.id)}
+                    <div class="w-full h-full flex flex-col items-center justify-center gap-3 px-6 text-center">
+                        <p class="text-sm font-bold opacity-70">Nepodařilo se načíst sekci</p>
+                        <button type="button" onclick={() => lazy.retry(layer.id)} class="btn btn-primary btn-sm">Zkusit znovu</button>
+                    </div>
+                {:else if shouldShow || app.pendingMenuView === layer.id}
+                    <div class="w-full h-full px-3 max-w-4xl mx-auto pt-[calc(max(0.5rem,calc(env(safe-area-inset-top)+0.25rem))+52px+0.75rem)] space-y-2.5 skeleton-group">
+                        <div class="h-12 w-full rounded-xl skeleton border-0"></div>
+                        <div class="h-24 w-full rounded-xl skeleton border-0 opacity-80"></div>
+                    </div>
                 {/if}
             </div>
-        </div>
-
-        <div class="menu-layer {layerClass('strava')}">
-            {#if lazy.has('strava') && lazy.component('strava')}
-                {@const StravaComp = lazy.component('strava')!}
-                <StravaComp />
-            {/if}
-        </div>
-    {/if}
+        {/if}
+    {/each}
 
     {#if app.showChatInMenu}
         <div class="menu-layer {layerClass('chat')}">
             {#if lazy.has('chat') && lazy.component('chat')}
                 {@const ChatComp = lazy.component('chat')!}
                 <ChatComp />
+            {:else if lazy.failed('chat')}
+                <div class="w-full h-full flex flex-col items-center justify-center gap-3 px-6 text-center">
+                    <p class="text-sm font-bold opacity-70">Nepodařilo se načíst chat</p>
+                    <button type="button" onclick={() => lazy.retry('chat')} class="btn btn-primary btn-sm">Zkusit znovu</button>
+                </div>
+            {:else if lazy.has('chat') || app.pendingMenuView === 'chat'}
+                <div class="w-full h-full px-3 max-w-4xl mx-auto pt-[calc(max(0.5rem,calc(env(safe-area-inset-top)+0.25rem))+52px+0.75rem)] space-y-2.5 skeleton-group">
+                    <div class="h-12 w-full rounded-xl skeleton border-0"></div>
+                    <div class="h-24 w-full rounded-xl skeleton border-0 opacity-80"></div>
+                </div>
             {/if}
         </div>
     {/if}

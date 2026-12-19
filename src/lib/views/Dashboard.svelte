@@ -242,7 +242,7 @@
                 sublabel: subjTitle,
                 icon: 'calc',
                 onSelect: () => {
-                    app.marksTab = 'subjects';
+                    app.setSubTabImmediate('marks', 'subjects');
                     const subjects = app.filteredSubjects || [];
                     const tileSub = String(app.getTileSubject(hour) || '').toLowerCase();
                     const fullSub = String(hour.subject || hour.subjectName || '').toLowerCase();
@@ -281,7 +281,7 @@
                 icon: 'check',
                 tone: 'success',
                 onSelect: () => {
-                    app.homeworksTab = 'pending';
+                    app.setSubTabImmediate('homeworks', 'pending');
                     app.switchTab('homeworks');
                 }
             });
@@ -845,7 +845,7 @@
                     {/if}
 
                     {#if showHwWidget}
-                    <button class="surface-card {visibleStatCount >= 3 ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95" onclick={() => { app.homeworksTab = 'pending'; app.switchTab('homeworks'); }}>
+                    <button class="surface-card {visibleStatCount >= 3 ? 'px-2.5' : 'px-4'} h-[44px] md:h-auto md:p-5 rounded-xl flex flex-row md:flex-col items-center justify-between md:justify-center gap-1 min-w-0 active:bg-white/5 transition-transform active:scale-95" onclick={() => { app.setSubTabImmediate('homeworks', 'pending'); app.switchTab('homeworks'); }}>
                         <p class="stat-label {visibleStatCount >= 3 ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[13px]'} md:text-[14px] font-semibold {app.lightMode ? 'text-slate-500' : 'text-white/50'} md:mb-1.5 relative z-10 truncate">Úkoly</p>
                         <p class="stat-value {visibleStatCount >= 3 ? 'text-[15px] sm:text-[17px]' : 'text-[19px]'} md:text-[clamp(26px,2.5vw,38px)] font-bold {app.uncompletedHomeworks.length > 0 ? 'text-red-500' : (app.lightMode ? 'text-slate-900' : 'text-white')} tracking-tight shrink-0 relative z-10">{app.uncompletedHomeworks.length}</p>
                     </button>

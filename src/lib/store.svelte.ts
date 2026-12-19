@@ -1,5 +1,6 @@
 import { goto } from '$app/navigation';
-import { haptic, afterNextPaint, scheduleAfterAnimation } from '$lib/animationEngine';
+import { haptic, afterUiAnimations, scheduleAfterAnimation } from '$lib/animationEngine';
+import { warmMainView } from '$lib/navigation/lazyViews.svelte';
 import { normalizeSearch, stripHtml } from '$lib/utils/text';
 import { DID_YOU_KNOW_TIPS, type TipAction, type SettingsSectionId } from '$lib/data/tips';
 
@@ -220,6 +221,16 @@ export class AppStore {
     menuView = $state('main');
     pendingMenuView = $state('main');
     private tabSwitchSeq = 0;
+    private cancelTabAnim: (() => void) | null = null;
+    private subSwitchSeq: Record<SubSection, number> = { marks: 0, homeworks: 0, komens: 0, omluvenky: 0, absence: 0 };
+    private cancelSubAnim: Partial<Record<SubSection, () => void>> = {};
+    pendingSubTabs = $state<Record<SubSection, string>>({
+        marks: 'subjects',
+        homeworks: 'all',
+        komens: 'received',
+        omluvenky: 'new',
+        absence: 'history'
+    });
     slideDirection = $state(1);
     subSlideDirection = $state(1);
     timetableSlideDirection = $state(1);
@@ -848,6 +859,22 @@ export class AppStore {
             return normalizeDashboardWidgets(raw);
         }
 
+        syncDocumentTheme() {
+            if (typeof document === 'undefined') return;
+            const isLight = this.lightMode;
+            const isAmoled = !isLight && this.amoledMode;
+            const isIps = !isLight && !this.amoledMode;
+            const bg = isLight ? '#f4f4f5' : isAmoled ? '#000000' : '#141414';
+            document.documentElement.classList.toggle('light-mode', isLight);
+            document.documentElement.classList.toggle('amoled-mode', isAmoled);
+            document.documentElement.classList.toggle('ips-mode', isIps);
+            document.documentElement.style.backgroundColor = bg;
+            document.body.classList.toggle('light-mode', isLight);
+            document.body.classList.toggle('amoled-mode', isAmoled);
+            document.body.classList.toggle('ips-mode', isIps);
+            document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+        }
+
         setDashboardWidget(key: keyof DashboardWidgetsConfig, enabled: boolean) {
             this.dashboardWidgets = { ...this.dashboardWidgets, [key]: enabled };
             if (key === 'permanentTimetableBtn' && !enabled && this.timetableType === 'permanent') {
@@ -907,6 +934,8 @@ export class AppStore {
         }
 
         setTabImmediate(tab: string, view: string = 'main') {
+            this.cancelTabAnim?.();
+            this.cancelTabAnim = null;
             this.tabSwitchSeq++;
             this.pendingTab = tab;
             this.activeTab = tab;
@@ -938,8 +967,11 @@ export class AppStore {
             const nextMenuView = tab === 'menu' ? view : 'main';
             this.pendingTab = tab;
             this.pendingMenuView = nextMenuView;
+            warmMainView(tab);
             const seq = ++this.tabSwitchSeq;
-            afterNextPaint(() => {
+            this.cancelTabAnim?.();
+            this.cancelTabAnim = afterUiAnimations(() => {
+                this.cancelTabAnim = null;
                 if (seq !== this.tabSwitchSeq) return;
                 this.menuView = nextMenuView;
                 this.activeTab = tab;
@@ -950,9 +982,21 @@ export class AppStore {
             return this[`${type}Tab`];
         }
 
+        getPendingSubTab(type: SubSection): string {
+            return this.pendingSubTabs[type] ?? this.getSubTab(type);
+        }
+
+        setSubTabImmediate(type: SubSection, tab: string) {
+            this.cancelSubAnim[type]?.();
+            delete this.cancelSubAnim[type];
+            this.subSwitchSeq[type] = (this.subSwitchSeq[type] || 0) + 1;
+            this.pendingSubTabs[type] = tab;
+            (this as Record<`${SubSection}Tab`, string>)[`${type}Tab`] = tab;
+        }
+
         switchSubTab(type: SubSection, tab: string, skipHaptic = false) {
             const list = this.subTabs[type];
-            const currentTab = this.getSubTab(type);
+            const currentTab = this.getPendingSubTab(type);
 
             if (currentTab === tab) return;
             if (!skipHaptic) haptic('tick');
@@ -965,7 +1009,14 @@ export class AppStore {
                 this.subSlideDirection = 1;
             }
 
-            (this as Record<`${SubSection}Tab`, string>)[`${type}Tab`] = tab;
+            this.pendingSubTabs[type] = tab;
+            const seq = (this.subSwitchSeq[type] = (this.subSwitchSeq[type] || 0) + 1);
+            this.cancelSubAnim[type]?.();
+            this.cancelSubAnim[type] = afterUiAnimations(() => {
+                delete this.cancelSubAnim[type];
+                if (seq !== this.subSwitchSeq[type]) return;
+                (this as Record<`${SubSection}Tab`, string>)[`${type}Tab`] = tab;
+            }, { selectors: '[data-subnav-pill], [data-subnav-shell]', maxWaitMs: 240 });
         }
 
         getSessionToken(): string {
@@ -1595,7 +1646,7 @@ export class AppStore {
             }
             if (userChanged && nextUserId) {
                 this.loadUserSettingsFromStorage(nextUserId);
-                this.marksTab = this.defaultMarksView;
+                this.setSubTabImmediate('marks', this.defaultMarksView);
                 this.simWeight = this.defaultSimWeight.toString();
             }
             if ('settings' in payload && this.isSettingsSyncEnabled()) {
@@ -4552,7 +4603,7 @@ export class AppStore {
             this.setTabImmediate(tabName, isKomens ? 'komens' : 'main');
 
             if (tabName === 'marks') {
-                this.marksTab = 'subjects';
+                this.setSubTabImmediate('marks', 'subjects');
                 if (subjectName) {
                     this.selectedSub = subjectName;
                     this.expandedSubject = subjectName;
@@ -4561,9 +4612,9 @@ export class AppStore {
                 this.isSubjectDropdownOpen = false;
             } else if (isKomens) {
                 this.setTabImmediate('menu', 'komens');
-                this.komensTab = 'received';
+                this.setSubTabImmediate('komens', 'received');
             } else if (tabName === 'homeworks') {
-                this.homeworksTab = 'pending';
+                this.setSubTabImmediate('homeworks', 'pending');
                 this.selectedSub = 'Vše';
             } else {
                 this.selectedSub = 'Vše';
@@ -4590,7 +4641,7 @@ export class AppStore {
             this.setTabImmediate(tabName, isKomens ? 'komens' : 'main');
 
             if (tabName === 'marks' && subjectName) {
-                this.marksTab = 'subjects';
+                this.setSubTabImmediate('marks', 'subjects');
                 this.selectedSub = subjectName;
                 this.expandedSubject = subjectName;
                 this.highlightedSubject = subjectName;
@@ -4623,7 +4674,7 @@ export class AppStore {
                 }, 8000);
             } else if (isKomens) {
                 this.menuView = 'komens';
-                this.komensTab = 'received';
+                this.setSubTabImmediate('komens', 'received');
 
                 const allReceived = this.chronologicMessages || this.data?.messages || [];
                 let targetMsg = null;
@@ -4906,7 +4957,7 @@ export class AppStore {
                     throw new Error(resData?.error || "Chyba při odesílání omluvenky");
                 }
                 this.excuseReason = "";
-                this.omluvenkyTab = 'history';
+                this.setSubTabImmediate('omluvenky', 'history');
                 this.addToast("Omluvenka odeslána", "success");
                 this.silentRefresh();
             } catch (e: any) {
@@ -4947,7 +4998,7 @@ export class AppStore {
                 this.excuseFrom = dateStr;
                 this.excuseTo = dateStr;
             }
-            this.omluvenkyTab = 'new';
+            this.setSubTabImmediate('omluvenky', 'new');
             this.switchTab('menu', 'omluvenky', true);
             scheduleAfterAnimation(() => {
                 this.ensureMessageTypes();
@@ -5905,13 +5956,13 @@ export class AppStore {
             if (action.type === 'tab') {
                 this.switchTab(action.tab, action.view ?? 'main', true);
                 if (action.komensTab) {
-                    this.switchSubTab('komens', action.komensTab, true);
+                    this.setSubTabImmediate('komens', action.komensTab);
                 }
                 if (action.marksTab) {
-                    this.switchSubTab('marks', action.marksTab, true);
+                    this.setSubTabImmediate('marks', action.marksTab);
                 }
                 if (action.homeworksTab) {
-                    this.switchSubTab('homeworks', action.homeworksTab, true);
+                    this.setSubTabImmediate('homeworks', action.homeworksTab);
                 }
             }
         }

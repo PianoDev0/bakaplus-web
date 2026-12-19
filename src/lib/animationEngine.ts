@@ -157,6 +157,64 @@ export function scheduleAfterAnimation(fn: () => void, delayMs = 180) {
     }, delayMs);
 }
 
+const DEFAULT_UI_ANIM_SELECTORS = '[data-subnav-shell], [data-subnav-pill], .tab-view.is-active, .menu-layer-active';
+
+export function afterUiAnimations(
+    fn: () => void,
+    options?: { selectors?: string; maxWaitMs?: number }
+): () => void {
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+        fn();
+        return () => {};
+    }
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const maxWaitMs = options?.maxWaitMs ?? 250;
+    const selectors = options?.selectors ?? DEFAULT_UI_ANIM_SELECTORS;
+
+    const finish = () => {
+        if (cancelled) return;
+        cancelled = true;
+        if (timer) { clearTimeout(timer); timer = null; }
+        fn();
+    };
+
+    const waitLoop = () => {
+        if (cancelled) return;
+        const nodes = document.querySelectorAll(selectors);
+        const pendingAnims: Promise<unknown>[] = [];
+        nodes.forEach((node) => {
+            if (typeof node.getAnimations !== 'function') return;
+            for (const anim of node.getAnimations()) {
+                if (anim.playState !== 'running') continue;
+                const timing = anim.effect?.getTiming?.();
+                if (timing && timing.iterations === Infinity) continue;
+                pendingAnims.push(anim.finished.catch(() => {}));
+            }
+        });
+        if (pendingAnims.length === 0) {
+            finish();
+            return;
+        }
+        timer = setTimeout(finish, maxWaitMs);
+        void Promise.allSettled(pendingAnims).then(() => {
+            if (cancelled) return;
+            raf2 = requestAnimationFrame(finish);
+        });
+    };
+
+    raf1 = requestAnimationFrame(waitLoop);
+
+    return () => {
+        cancelled = true;
+        if (raf1) cancelAnimationFrame(raf1);
+        if (raf2) cancelAnimationFrame(raf2);
+        if (timer) { clearTimeout(timer); timer = null; }
+    };
+}
+
 export function animateTaskCardPulse(cardEl: HTMLElement | null, isCompleting: boolean) {
     if (!cardEl || typeof cardEl.animate !== 'function') return;
     runWaapi(

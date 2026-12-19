@@ -205,8 +205,17 @@
         `w-full ${app.lightMode ? 'bg-white border-slate-200 text-zinc-900' : 'bg-black/35 border-white/10 text-white'} border rounded-lg px-3 py-2 text-xs font-bold outline-none focus:border-blue-500`
     );
 
-    function notifyToggle(on: boolean, onMsg: string, offMsg: string) {
-        app.addToast(on ? onMsg : offMsg, on ? 'success' : 'info');
+    function toggleSetting(
+        read: () => boolean,
+        write: (v: boolean) => void,
+        onMsg: string,
+        offMsg: string,
+        save = () => app.saveSettings()
+    ) {
+        const next = !read();
+        write(next);
+        save();
+        notifyToggle(next, onMsg, offMsg);
     }
 
     const themeMode = $derived(app.lightMode ? 'light' : (app.amoledMode ? 'amoled' : 'ips'));
@@ -238,6 +247,41 @@
         app.addToast(`Motiv: ${label}`, 'info');
     }
 
+    const appearanceSelects = $derived([
+        {
+            icon: 'M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z',
+            title: 'Motiv vzhledu',
+            desc: 'Vzhled a barevný režim aplikace',
+            options: THEME_OPTIONS,
+            value: themeMode,
+            onchange: setThemeMode
+        },
+        {
+            icon: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
+            title: 'Výchozí obrazovka',
+            desc: 'Co se otevře po spuštění',
+            options: START_TAB_OPTIONS,
+            value: app.defaultTab,
+            onchange: (id: string) => {
+                app.defaultTab = id;
+                app.saveSettings();
+                app.addToast(`Výchozí obrazovka: ${START_TAB_OPTIONS.find((x) => x.id === id)?.label || id}`, 'info');
+            }
+        },
+        {
+            icon: 'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z',
+            title: 'Výchozí rozložení známek',
+            desc: 'První zobrazení po otevření známek',
+            options: MARKS_VIEW_OPTIONS,
+            value: app.defaultMarksView,
+            onchange: (id: string) => {
+                app.defaultMarksView = id;
+                app.saveSettings();
+                app.addToast(id === 'recent' ? 'Výchozí pohled: Nejnovější známky' : 'Výchozí pohled: Předměty', 'info');
+            }
+        }
+    ]);
+
     const autoLoginStatusDesc = $derived.by(() => {
         if (!app.canUseAutoLogin()) {
             return 'Pro automatické přihlášení je třeba zvolit primární účet';
@@ -250,104 +294,36 @@
         return 'Při spuštění aplikace se zobrazí výběr účtu';
     });
 
+    const dashToggle = (key: 'average' | 'homeworks' | 'permanentTimetableBtn' | 'downloadTimetableBtn', onMsg: string, offMsg: string) => () => {
+        haptic('tick');
+        const next = !app.dashboardWidgets[key];
+        app.setDashboardWidget(key, next);
+        notifyToggle(next, onMsg, offMsg);
+    };
+
     const widgetRows = [
-        {
-            icon: 'M4 9h4v11H4V9zm12 4h4v7h-4v-7zm-6-9h4v16h-4V4z',
-            title: 'Průměr na Přehledu',
-            desc: 'Dlaždice celkového průměru známek',
-            label: 'Přepnout widget průměru',
-            get: () => app.dashboardWidgets.average,
-            toggle: () => {
-                haptic('tick');
-                const next = !app.dashboardWidgets.average;
-                app.setDashboardWidget('average', next);
-                notifyToggle(next, 'Widget Průměr zobrazen', 'Widget Průměr skryt');
-            }
-        },
-        {
-            icon: 'M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-2 14-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z',
-            title: 'Úkoly na Přehledu',
-            desc: 'Dlaždice s počtem nesplněných úkolů',
-            label: 'Přepnout widget úkolů',
-            get: () => app.dashboardWidgets.homeworks,
-            toggle: () => {
-                haptic('tick');
-                const next = !app.dashboardWidgets.homeworks;
-                app.setDashboardWidget('homeworks', next);
-                notifyToggle(next, 'Widget Úkoly zobrazen', 'Widget Úkoly skryt');
-            }
-        }
+        { icon: 'M4 9h4v11H4V9zm12 4h4v7h-4v-7zm-6-9h4v16h-4V4z', title: 'Průměr na Přehledu', desc: 'Dlaždice celkového průměru známek', label: 'Přepnout widget průměru', get: () => app.dashboardWidgets.average, toggle: dashToggle('average', 'Widget Průměr zobrazen', 'Widget Průměr skryt') },
+        { icon: 'M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-2 14-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z', title: 'Úkoly na Přehledu', desc: 'Dlaždice s počtem nesplněných úkolů', label: 'Přepnout widget úkolů', get: () => app.dashboardWidgets.homeworks, toggle: dashToggle('homeworks', 'Widget Úkoly zobrazen', 'Widget Úkoly skryt') }
     ];
 
     const buttonRows = [
-        {
-            icon: 'M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z',
-            title: 'Tlačítko „Stálý rozvrh“',
-            desc: 'Přepínání mezi aktuálním týdnem a stálým rozvrhem',
-            label: 'Přepnout tlačítko Stálý rozvrh',
-            get: () => app.dashboardWidgets.permanentTimetableBtn,
-            toggle: () => {
-                haptic('tick');
-                const next = !app.dashboardWidgets.permanentTimetableBtn;
-                app.setDashboardWidget('permanentTimetableBtn', next);
-                notifyToggle(next, 'Tlačítko Stálý rozvrh zobrazeno', 'Tlačítko Stálý rozvrh skryto');
-            }
-        },
-        {
-            icon: 'M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z',
-            title: 'Tlačítko „Stáhnout rozvrh“',
-            desc: 'Export rozvrhu jako obrázek přímo z Přehledu',
-            label: 'Přepnout tlačítko Stáhnout rozvrh',
-            get: () => app.dashboardWidgets.downloadTimetableBtn,
-            toggle: () => {
-                haptic('tick');
-                const next = !app.dashboardWidgets.downloadTimetableBtn;
-                app.setDashboardWidget('downloadTimetableBtn', next);
-                notifyToggle(next, 'Tlačítko Stáhnout rozvrh zobrazeno', 'Tlačítko Stáhnout rozvrh skryto');
-            }
-        },
-        {
-            icon: 'M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z',
-            title: 'Karta tipů „Víš, že…?“',
-            desc: 'Zobrazovat tipy a průvodce v Menu',
-            label: 'Přepnout kartu tipů',
-            get: () => !app.hideTips,
-            toggle: () => { haptic('tick'); app.setHideTips(!app.hideTips); }
-        }
+        { icon: 'M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z', title: 'Tlačítko „Stálý rozvrh“', desc: 'Přepínání mezi aktuálním týdnem a stálým rozvrhem', label: 'Přepnout tlačítko Stálý rozvrh', get: () => app.dashboardWidgets.permanentTimetableBtn, toggle: dashToggle('permanentTimetableBtn', 'Tlačítko Stálý rozvrh zobrazeno', 'Tlačítko Stálý rozvrh skryto') },
+        { icon: 'M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z', title: 'Tlačítko „Stáhnout rozvrh“', desc: 'Export rozvrhu jako obrázek přímo z Přehledu', label: 'Přepnout tlačítko Stáhnout rozvrh', get: () => app.dashboardWidgets.downloadTimetableBtn, toggle: dashToggle('downloadTimetableBtn', 'Tlačítko Stáhnout rozvrh zobrazeno', 'Tlačítko Stáhnout rozvrh skryto') },
+        { icon: 'M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z', title: 'Karta tipů „Víš, že…?“', desc: 'Zobrazovat tipy a průvodce v Menu', label: 'Přepnout kartu tipů', get: () => !app.hideTips, toggle: () => { haptic('tick'); app.setHideTips(!app.hideTips); } }
     ];
 
     const simpleNotifRows = [
-        {
-            icon: 'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
-            title: 'Nové známky',
-            get: () => app.notifMarks,
-            toggle: () => {
-                app.notifMarks = !app.notifMarks;
-                app.saveCurrentAccountNotificationPrefs();
-                notifyToggle(app.notifMarks, 'Upozornění na nové známky zapnuta', 'Upozornění na nové známky vypnuta');
-            }
-        },
-        {
-            icon: 'M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
-            title: 'Domácí úkoly',
-            get: () => app.notifTasks,
-            toggle: () => {
-                app.notifTasks = !app.notifTasks;
-                app.saveCurrentAccountNotificationPrefs();
-                notifyToggle(app.notifTasks, 'Upozornění na úkoly zapnuta', 'Upozornění na úkoly vypnuta');
-            }
-        },
-        {
-            icon: 'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z',
-            title: 'Zprávy v Komens',
-            get: () => app.notifMessages,
-            toggle: () => {
-                app.notifMessages = !app.notifMessages;
-                app.saveCurrentAccountNotificationPrefs();
-                notifyToggle(app.notifMessages, 'Upozornění na zprávy Komens zapnuta', 'Upozornění na zprávy Komens vypnuta');
-            }
-        }
+        { icon: 'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z', title: 'Nové známky', get: () => app.notifMarks, toggle: () => toggleSetting(() => app.notifMarks, (v) => app.notifMarks = v, 'Upozornění na nové známky zapnuta', 'Upozornění na nové známky vypnuta', () => app.saveCurrentAccountNotificationPrefs()) },
+        { icon: 'M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-9 14-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z', title: 'Domácí úkoly', get: () => app.notifTasks, toggle: () => toggleSetting(() => app.notifTasks, (v) => app.notifTasks = v, 'Upozornění na úkoly zapnuta', 'Upozornění na úkoly vypnuta', () => app.saveCurrentAccountNotificationPrefs()) },
+        { icon: 'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z', title: 'Zprávy v Komens', get: () => app.notifMessages, toggle: () => toggleSetting(() => app.notifMessages, (v) => app.notifMessages = v, 'Upozornění na zprávy Komens zapnuta', 'Upozornění na zprávy Komens vypnuta', () => app.saveCurrentAccountNotificationPrefs()) }
     ];
+
+    const privacyRows = $derived([
+        { icon: 'M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.804 11.804 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z', title: 'Skrýt jméno uživatele', desc: 'Rozmaže jméno v hlavičce proti nechtěným pohledům', active: app.blurName, toggle: () => toggleSetting(() => app.blurName, (v) => { app.blurName = v; app.isNameBlurred = v; }, 'Skrytí jména zapnuto', 'Skrytí jména vypnuto') },
+        { icon: 'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z', title: 'Rozostření známek', desc: 'Skryje hodnotu známek dokud na ni nekliknete', active: app.privacyBlur, toggle: () => toggleSetting(() => app.privacyBlur, (v) => { app.privacyBlur = v; app.isPrivacyBlurred = v; }, 'Rozostření známek zapnuto', 'Rozostření známek vypnuto') },
+        { icon: 'M11 7L9.6 8.4l2.6 2.6H2v2h10.2l-2.6 2.6L11 17l5-5-5-5zm9 12h-8v2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-8v2h8v14z', title: 'Automatické přihlašování', desc: autoLoginStatusDesc, active: app.autoLoginEnabled && app.canUseAutoLogin(), toggle: () => app.toggleAutoLogin() },
+        ...(app.isBiometricSupported ? [{ icon: 'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z', title: 'Zamykání aplikace', desc: 'Vyžadovat biometriku při startu', active: app.biometricLock, toggle: () => app.toggleBiometricLock() }] : [])
+    ]);
 </script>
 
 {#snippet settingIcon(d: string)}
@@ -511,26 +487,24 @@
     <div>
         <h2 class={sectionTitleClass}>Vzhled a chování</h2>
         <div data-settings-section="appearance" class="{cardBaseClass} divide-y divide-white/5 {highlightedSection === 'appearance' ? 'settings-section-highlight' : ''}">
-            <AndroidMenuSelect
-                icon="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"
-                title="Motiv vzhledu"
-                desc="Vzhled a barevný režim aplikace"
-                options={THEME_OPTIONS}
-                value={themeMode}
-                lightMode={app.lightMode}
-                amoledMode={app.amoledMode}
-                onchange={setThemeMode}
-            />
+            {#each appearanceSelects as sel (sel.title)}
+                <AndroidMenuSelect
+                    icon={sel.icon}
+                    title={sel.title}
+                    desc={sel.desc}
+                    options={sel.options}
+                    value={sel.value}
+                    lightMode={app.lightMode}
+                    amoledMode={app.amoledMode}
+                    onchange={sel.onchange}
+                />
+            {/each}
             {@render toggleRow(
                 'M12 2C6.49 2 2 6.49 2 12s4.49 10 10 10c1.38 0 2.5-1.12 2.5-2.5 0-.61-.23-1.2-.64-1.67a.528.528 0 0 1-.13-.33c0-.28.22-.5.5-.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 8 6.5 8 8 8.67 8 9.5 7.33 11 6.5 11zm3-4C8.67 7 8 6.33 8 5.5S8.67 4 9.5 4s1.5.67 1.5 1.5S10.33 7 9.5 7zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 4 14.5 4s1.5.67 1.5 1.5S15.33 7 14.5 7zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 8 17.5 8s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
                 'Barevné známky',
                 'Zvýrazní známky barvou podle hodnoty',
                 app.colorMarks,
-                () => {
-                    app.colorMarks = !app.colorMarks;
-                    app.saveSettings();
-                    notifyToggle(app.colorMarks, 'Barevné známky zapnuty', 'Barevné známky vypnuty');
-                },
+                () => toggleSetting(() => app.colorMarks, (v) => app.colorMarks = v, 'Barevné známky zapnuty', 'Barevné známky vypnuty'),
                 'Přepnout barevné známky'
             )}
             {@render toggleRow(
@@ -541,37 +515,6 @@
                 () => app.toggleHaptics(),
                 'Přepnout haptickou odezvu'
             )}
-            <AndroidMenuSelect
-                icon="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"
-                title="Výchozí obrazovka"
-                desc="Co se otevře po spuštění"
-                options={START_TAB_OPTIONS}
-                value={app.defaultTab}
-                lightMode={app.lightMode}
-                amoledMode={app.amoledMode}
-                onchange={(id) => {
-                    app.defaultTab = id;
-                    app.saveSettings();
-                    app.addToast(`Výchozí obrazovka: ${START_TAB_OPTIONS.find((x) => x.id === id)?.label || id}`, 'info');
-                }}
-            />
-            <AndroidMenuSelect
-                icon="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"
-                title="Výchozí rozložení známek"
-                desc="První zobrazení po otevření známek"
-                options={MARKS_VIEW_OPTIONS}
-                value={app.defaultMarksView}
-                lightMode={app.lightMode}
-                amoledMode={app.amoledMode}
-                onchange={(id) => {
-                    app.defaultMarksView = id;
-                    app.saveSettings();
-                    app.addToast(
-                        id === 'recent' ? 'Výchozí pohled: Nejnovější známky' : 'Výchozí pohled: Předměty',
-                        'info'
-                    );
-                }}
-            />
         </div>
     </div>
 
@@ -661,46 +604,9 @@
     <div>
         <h2 class={sectionTitleClass}>Soukromí a zabezpečení</h2>
         <div data-settings-section="privacy" class="{cardBaseClass} divide-y divide-white/5 {highlightedSection === 'privacy' ? 'settings-section-highlight' : ''}">
-            {@render toggleRow(
-                'M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.804 11.804 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z',
-                'Skrýt jméno uživatele',
-                'Rozmaže jméno v hlavičce proti nechtěným pohledům',
-                app.blurName,
-                () => {
-                    app.blurName = !app.blurName;
-                    app.isNameBlurred = app.blurName;
-                    app.saveSettings();
-                    notifyToggle(app.blurName, 'Skrytí jména zapnuto', 'Skrytí jména vypnuto');
-                }
-            )}
-            {@render toggleRow(
-                'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z',
-                'Rozostření známek',
-                'Skryje hodnotu známek dokud na ni nekliknete',
-                app.privacyBlur,
-                () => {
-                    app.privacyBlur = !app.privacyBlur;
-                    app.isPrivacyBlurred = app.privacyBlur;
-                    app.saveSettings();
-                    notifyToggle(app.privacyBlur, 'Rozostření známek zapnuto', 'Rozostření známek vypnuto');
-                }
-            )}
-            {@render toggleRow(
-                'M11 7L9.6 8.4l2.6 2.6H2v2h10.2l-2.6 2.6L11 17l5-5-5-5zm9 12h-8v2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-8v2h8v14z',
-                'Automatické přihlašování',
-                autoLoginStatusDesc,
-                app.autoLoginEnabled && app.canUseAutoLogin(),
-                () => app.toggleAutoLogin()
-            )}
-            {#if app.isBiometricSupported}
-                {@render toggleRow(
-                    'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z',
-                    'Zamykání aplikace',
-                    'Vyžadovat biometriku při startu',
-                    app.biometricLock,
-                    () => app.toggleBiometricLock()
-                )}
-            {/if}
+            {#each privacyRows as row (row.title)}
+                {@render toggleRow(row.icon, row.title, row.desc, row.active, row.toggle)}
+            {/each}
         </div>
     </div>
 
@@ -928,17 +834,16 @@
                             {/if}
                         </div>
 
-                        <div class="pt-3 border-t {app.lightMode ? 'border-slate-200/80' : 'border-white/[0.06]'} flex items-center justify-between gap-3">
-                            <span class="text-[12px] font-bold {app.lightMode ? 'text-slate-700' : 'text-white/80'}">Umístění v aplikaci</span>
-                            <AndroidMenuSelect
-                                ariaLabel="Umístění Chatu v aplikaci"
-                                options={CHAT_PLACEMENT_OPTIONS}
-                                value={app.chatPlacement}
-                                lightMode={app.lightMode}
-                                amoledMode={app.amoledMode}
-                                onchange={(id) => app.setChatPlacement(id as any)}
-                            />
-                        </div>
+                        <AndroidMenuSelect
+                            title="Umístění v aplikaci"
+                            compact
+                            ariaLabel="Umístění Chatu v aplikaci"
+                            options={CHAT_PLACEMENT_OPTIONS}
+                            value={app.chatPlacement}
+                            lightMode={app.lightMode}
+                            amoledMode={app.amoledMode}
+                            onchange={(id) => app.setChatPlacement(id as any)}
+                        />
                     </div>
                 {/if}
             </div>

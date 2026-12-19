@@ -43,24 +43,13 @@
         );
 
     $effect(() => {
-        if (!demoInitialized || typeof document === 'undefined') return;
-        const isLight = app.lightMode;
-        const isAmoled = !isLight && app.amoledMode;
-        const isIps = !isLight && !app.amoledMode;
-        document.documentElement.classList.toggle('light-mode', isLight);
-        document.documentElement.classList.toggle('amoled-mode', isAmoled);
-        document.documentElement.classList.toggle('ips-mode', isIps);
-        document.documentElement.style.backgroundColor = isLight ? '#f4f4f5' : isAmoled ? '#000000' : '#141414';
-        document.body.classList.toggle('light-mode', isLight);
-        document.body.classList.toggle('amoled-mode', isAmoled);
-        document.body.classList.toggle('ips-mode', isIps);
+        if (!demoInitialized) return;
+        app.lightMode;
+        app.amoledMode;
+        app.syncDocumentTheme();
     });
 
-    let hasFloatingSubNav = $derived(
-        app.pendingTab === 'marks' ||
-            app.pendingTab === 'homeworks' ||
-            (app.pendingTab === 'menu' && ['komens', 'omluvenky', 'absence'].includes(app.pendingMenuView))
-    );
+    let hasFloatingSubNav = $derived(Boolean(app.subSection && (app.subSection !== 'omluvenky' || app.canExcuse)));
 
     const savedMethods = new Map<string, (...args: any[]) => any>();
     const savedQeroMethods = new Map<string, (...args: any[]) => any>();
@@ -359,24 +348,15 @@
         app.setTabImmediate('dashboard', 'main');
         demoInitialized = true;
 
-        overrideAppMethod('saveSettings', () => {});
-        overrideAppMethod('syncTimetableWidget', () => {});
-        overrideAppMethod('syncHashes', () => {});
+        const demoNoops = [
+            'saveSettings', 'syncTimetableWidget', 'syncHashes', 'fetchData', 'loadCentralAccounts',
+            'checkForUpdates', 'checkEmailVerificationStatus', 'handleUnauthorizedResponse',
+            'fetchHistory', 'fetchNoticeboard', 'fetchAbsenceDetails', 'fetchMessageTypes',
+            'ensureMessageTypes', 'fetchStravaMenu', 'fetchEdupageCanteenMenu', 'fetchStravaCanteens'
+        ];
+        for (const fn of demoNoops) overrideAppMethod(fn, async () => {});
         overrideAppMethod('getSessionToken', () => '');
-        overrideAppMethod('fetchData', async () => {});
         overrideAppMethod('loadCentralSession', async () => false);
-        overrideAppMethod('loadCentralAccounts', () => {});
-        overrideAppMethod('checkForUpdates', async () => {});
-        overrideAppMethod('checkEmailVerificationStatus', async () => {});
-        overrideAppMethod('handleUnauthorizedResponse', async () => {});
-        overrideAppMethod('fetchHistory', async () => {});
-        overrideAppMethod('fetchNoticeboard', async () => {});
-        overrideAppMethod('fetchAbsenceDetails', async () => {});
-        overrideAppMethod('fetchMessageTypes', async () => {});
-        overrideAppMethod('ensureMessageTypes', async () => {});
-        overrideAppMethod('fetchStravaMenu', async () => {});
-        overrideAppMethod('fetchEdupageCanteenMenu', async () => {});
-        overrideAppMethod('fetchStravaCanteens', async () => {});
 
         overrideAppMethod('openNewMessage', () => {
             haptic('light');
@@ -408,64 +388,32 @@
             await goto('/download');
         });
 
-        overrideAppMethod('addAnotherCentralAccount', () => {
-            haptic('light');
-            app.showAccountSwitcher = false;
-            app.addToast('V demo režimu nelze přidávat další účty', 'info');
-        });
+        const blockedInfoToasts: Record<string, [string, boolean?]> = {
+            addAnotherCentralAccount: ['V demo režimu nelze přidávat další účty', true],
+            switchCentralAccount: ['V demo režimu je aktivní ukázkový účet', true],
+            addNewAccount: ['V demo režimu nelze připojit reálnou školu', true],
+            switchAccount: ['V demo režimu je aktivní ukázkový účet', true],
+            unlinkSchoolAccount: ['V demo režimu nelze odpojit školní účet'],
+            clearCache: ['V demo režimu jsou načtena pouze ukázková data'],
+            toggleAccountSync: ['V demo režimu je synchronizace vypnutá']
+        };
+        for (const [fn, [msg, closeSwitcher]] of Object.entries(blockedInfoToasts)) {
+            overrideAppMethod(fn, () => {
+                if (closeSwitcher) { haptic('light'); app.showAccountSwitcher = false; }
+                app.addToast(msg, 'info');
+            });
+        }
 
-        overrideAppMethod('switchCentralAccount', async () => {
-            app.showAccountSwitcher = false;
-            app.addToast('V demo režimu je aktivní ukázkový účet', 'info');
-        });
-
-        overrideAppMethod('addNewAccount', () => {
-            haptic('light');
-            app.showAccountSwitcher = false;
-            app.addToast('V demo režimu nelze připojit reálnou školu', 'info');
-        });
-
-        overrideAppMethod('linkBakalariAccount', async () => ({
-            ok: false,
-            error: 'V demo režimu nelze připojit reálnou školu.'
-        }));
-
-        overrideAppMethod('unlinkSchoolAccount', async () => {
-            app.addToast('V demo režimu nelze odpojit školní účet', 'info');
-        });
-
-        overrideAppMethod('deleteCentralAccount', async () => ({
-            ok: false,
-            error: 'V demo režimu nelze smazat účet.'
-        }));
-
-        overrideAppMethod('updateCentralProfile', async () => ({
-            ok: false,
-            error: 'V demo režimu nelze upravovat profil.'
-        }));
-
-        overrideAppMethod('verifyEmailCode', async () => ({
-            ok: false,
-            error: 'V demo režimu nelze ověřovat e-mail.'
-        }));
-
-        overrideAppMethod('resendVerificationEmail', async () => ({
-            ok: false,
-            error: 'V demo režimu nelze odeslat ověřovací e-mail.'
-        }));
-
-        overrideAppMethod('clearCache', () => {
-            app.addToast('V demo režimu jsou načtena pouze ukázková data', 'info');
-        });
-
-        overrideAppMethod('toggleAccountSync', () => {
-            app.addToast('V demo režimu je synchronizace vypnutá', 'info');
-        });
-
-        overrideAppMethod('switchAccount', async () => {
-            app.showAccountSwitcher = false;
-            app.addToast('V demo režimu je aktivní ukázkový účet', 'info');
-        });
+        const blockedErrorResponses: Record<string, string> = {
+            linkBakalariAccount: 'V demo režimu nelze připojit reálnou školu.',
+            deleteCentralAccount: 'V demo režimu nelze smazat účet.',
+            updateCentralProfile: 'V demo režimu nelze upravovat profil.',
+            verifyEmailCode: 'V demo režimu nelze ověřovat e-mail.',
+            resendVerificationEmail: 'V demo režimu nelze odeslat ověřovací e-mail.'
+        };
+        for (const [fn, error] of Object.entries(blockedErrorResponses)) {
+            overrideAppMethod(fn, async () => ({ ok: false, error }));
+        }
 
         overrideAppMethod('fetchTimetable', async () => {
             const typeSnapshot = app.timetableType === 'permanent' ? 'permanent' : 'actual';
