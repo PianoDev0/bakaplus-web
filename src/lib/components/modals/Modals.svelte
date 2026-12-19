@@ -1,8 +1,10 @@
 <script lang="ts">
-    import { untrack, type Component } from 'svelte';
+    import { onMount, untrack, type Component } from 'svelte';
     import { app } from '$lib/store.svelte';
     import { qero } from '$lib/qero/qero.svelte';
     import { swipeToDismiss } from '$lib/swipeToDismiss';
+    import { scheduleAfterAnimation } from '$lib/animationEngine';
+    import { warmWhenIdle } from '$lib/navigation/idleWarmer';
     import TimetableHourModal from './TimetableHourModal.svelte';
     import ContextMenuModal from './ContextMenuModal.svelte';
 
@@ -52,6 +54,28 @@
             });
         inflight.set(key, p);
     }
+
+    const HOT_MODALS: ModalKey[] = ['account', 'mark', 'komens', 'transit'];
+    const SECONDARY_WARM_MODALS: ModalKey[] = ['school', 'tutorial', 'update'];
+    const CHAT_WARM_MODALS: ModalKey[] = ['qeroMenu', 'qeroProfile', 'qeroContact', 'qeroChannel', 'qeroPreview', 'qeroCrop'];
+
+    onMount(() => {
+        scheduleAfterAnimation(() => {
+            HOT_MODALS.forEach(ensureModal);
+        }, 250);
+        return warmWhenIdle(
+            SECONDARY_WARM_MODALS.map((k) => () => ensureModal(k)),
+            { initialDelayMs: 900, stepGapMs: 140, inputQuietMs: 350 }
+        );
+    });
+
+    $effect(() => {
+        if (!app.isChatAccessible) return;
+        return warmWhenIdle(
+            CHAT_WARM_MODALS.map((k) => () => ensureModal(k)),
+            { initialDelayMs: 900, stepGapMs: 140, inputQuietMs: 450 }
+        );
+    });
 
     $effect(() => {
         if (app.selectedMessage || app.showNewMessageModal) ensureModal('komens');

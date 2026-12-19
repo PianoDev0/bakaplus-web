@@ -38,7 +38,8 @@ function runWaapi(
     node: Element,
     keyframes: Keyframe[],
     options: KeyframeAnimationOptions,
-    persistOnFinish = false
+    persistOnFinish = false,
+    willChange = ''
 ): Animation | null {
     if (typeof node?.animate !== 'function') return null;
     try {
@@ -46,14 +47,21 @@ function runWaapi(
             const running = node.getAnimations();
             for (let i = 0; i < running.length; i++) running[i].cancel();
         }
+        const el = node as HTMLElement;
+        if (willChange && el.style) el.style.willChange = willChange;
         const anim = node.animate(keyframes, {
             fill: persistOnFinish ? 'both' : 'backwards',
             ...options
         });
         if (!persistOnFinish) {
-            anim.onfinish = () => {
+            const cleanup = () => {
+                if (willChange && el.style && el.style.willChange === willChange) {
+                    el.style.willChange = '';
+                }
                 try { anim.cancel(); } catch {}
             };
+            anim.onfinish = cleanup;
+            anim.oncancel = cleanup;
         }
         return anim;
     } catch {
@@ -61,14 +69,14 @@ function runWaapi(
     }
 }
 
-const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
+const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)';
 
 function makeWaapi(
     defaultDuration: number,
     easing: string,
     keyframes: Keyframe[] | ((params?: any) => Keyframe[]),
-    options?: { persist?: boolean; originTop?: boolean; checkSwipeOut?: boolean; querySwipeOut?: boolean }
+    options?: { persist?: boolean; originTop?: boolean; checkSwipeOut?: boolean; querySwipeOut?: boolean; willChange?: string }
 ) {
     return (node: HTMLElement, params?: { duration?: number; delay?: number; direction?: number }) => {
         if (options?.checkSwipeOut && node.dataset.swipedOut === 'true') return { duration: 0 };
@@ -79,59 +87,60 @@ function makeWaapi(
         const duration = params?.duration ?? defaultDuration;
         const delay = params?.delay ?? 0;
         const frames = typeof keyframes === 'function' ? keyframes(params) : keyframes;
-        runWaapi(node, frames, { duration, ...(delay ? { delay } : {}), easing }, options?.persist ?? false);
+        runWaapi(node, frames, { duration, ...(delay ? { delay } : {}), easing }, options?.persist ?? false, options?.willChange ?? '');
+        if (!options?.persist) return { duration: 0 };
         return delay ? { duration, delay } : { duration };
     };
 }
 
-export const waapiToastIn = makeWaapi(220, EASE_OUT, [
+export const waapiToastIn = makeWaapi(200, EASE_OUT, [
     { transform: 'translate3d(0, -14px, 0) scale(0.96)', opacity: 0 },
     { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 }
-]);
+], { willChange: 'transform, opacity' });
 
-export const waapiToastOut = makeWaapi(150, EASE_IN, [
+export const waapiToastOut = makeWaapi(140, EASE_IN, [
     { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
     { transform: 'translate3d(0, -10px, 0) scale(0.96)', opacity: 0 }
-], { persist: true });
+], { persist: true, willChange: 'transform, opacity' });
 
-export const waapiFade = makeWaapi(140, EASE_OUT, [{ opacity: 0 }, { opacity: 1 }], { persist: true });
+export const waapiFade = makeWaapi(110, EASE_OUT, [{ opacity: 0 }, { opacity: 1 }], { willChange: 'opacity' });
 
-export const waapiFadeOut = makeWaapi(140, EASE_IN, [{ opacity: 1 }, { opacity: 0 }], { persist: true, querySwipeOut: true });
+export const waapiFadeOut = makeWaapi(110, EASE_IN, [{ opacity: 1 }, { opacity: 0 }], { persist: true, querySwipeOut: true, willChange: 'opacity' });
 
-export const waapiSlideIn = makeWaapi(190, 'cubic-bezier(0.22, 1, 0.36, 1)', (p?: { direction?: number }) => [
+export const waapiSlideIn = makeWaapi(180, EASE_OUT, (p?: { direction?: number }) => [
     { opacity: 0, transform: `translate3d(${(p?.direction ?? 1) >= 0 ? 16 : -16}px, 0, 0)` },
     { opacity: 1, transform: 'translate3d(0, 0, 0)' }
-]);
+], { willChange: 'transform, opacity' });
 
-export const waapiExpandIn = makeWaapi(160, EASE_OUT, [
+export const waapiExpandIn = makeWaapi(150, EASE_OUT, [
     { opacity: 0, transform: 'translate3d(0, -6px, 0) scaleY(0.97)' },
     { opacity: 1, transform: 'translate3d(0, 0, 0) scaleY(1)' }
-], { originTop: true });
+], { originTop: true, willChange: 'transform, opacity' });
 
-export const waapiSheetIn = makeWaapi(180, EASE_OUT, [
-    { opacity: 0, transform: 'translate3d(0, 28%, 0)' },
-    { opacity: 1, transform: 'translate3d(0, 0, 0)' }
-], { persist: true });
+export const waapiSheetIn = makeWaapi(145, EASE_OUT, [
+    { transform: 'translate3d(0, 22px, 0) scale(0.985)' },
+    { transform: 'translate3d(0, 0, 0) scale(1)' }
+], { willChange: 'transform' });
 
-export const waapiSheetOut = makeWaapi(145, EASE_IN, [
-    { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-    { opacity: 0, transform: 'translate3d(0, 28%, 0)' }
-], { persist: true, checkSwipeOut: true });
+export const waapiSheetOut = makeWaapi(115, EASE_IN, [
+    { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+    { opacity: 0, transform: 'translate3d(0, 18px, 0) scale(0.985)' }
+], { persist: true, checkSwipeOut: true, willChange: 'transform, opacity' });
 
-export const waapiDropdownIn = makeWaapi(150, EASE_OUT, [
+export const waapiDropdownIn = makeWaapi(135, EASE_OUT, [
     { opacity: 0, transform: 'translate3d(0, -6px, 0) scaleY(0.95) scaleX(0.99)' },
     { opacity: 1, transform: 'translate3d(0, 0, 0) scaleY(1) scaleX(1)' }
-], { persist: true, originTop: true });
+], { originTop: true, willChange: 'transform, opacity' });
 
-export const waapiDropdownOut = makeWaapi(110, EASE_IN, [
+export const waapiDropdownOut = makeWaapi(100, EASE_IN, [
     { opacity: 1, transform: 'translate3d(0, 0, 0) scaleY(1) scaleX(1)' },
     { opacity: 0, transform: 'translate3d(0, -4px, 0) scaleY(0.96) scaleX(0.99)' }
-], { persist: true, originTop: true });
+], { persist: true, originTop: true, willChange: 'transform, opacity' });
 
-export const waapiScaleOut = makeWaapi(120, EASE_IN, [
+export const waapiScaleOut = makeWaapi(110, EASE_IN, [
     { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
     { opacity: 0, transform: 'translate3d(0, -4px, 0) scale(0.97)' }
-], { persist: true });
+], { persist: true, willChange: 'transform, opacity' });
 
 export function afterNextPaint(fn: () => void): number {
     if (typeof window === 'undefined' || typeof requestAnimationFrame !== 'function') {
