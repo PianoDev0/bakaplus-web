@@ -341,13 +341,16 @@
         backface-visibility: hidden;
         visibility: hidden;
         opacity: 0;
+        transform: translate3d(0, 28px, 0);
         transition:
-            opacity 0.14s ease-out,
-            visibility 0s 0.14s;
+            transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+            visibility 0s 0.2s;
     }
     .subnav-shell.is-visible {
         visibility: visible;
         opacity: 1;
+        transform: translate3d(0, 0, 0);
         transition-delay: 0s;
     }
     @media (min-width: 768px) {

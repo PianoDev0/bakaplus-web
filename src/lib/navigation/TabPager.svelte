@@ -104,15 +104,21 @@
         backface-visibility: hidden;
         visibility: hidden;
         opacity: 0;
+        transform: translate3d(18px, 0, 0);
         pointer-events: none;
         z-index: 0;
         transition:
-            opacity 0.14s ease-out,
-            visibility 0s 0.14s;
+            opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+            transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+            visibility 0s 0.18s;
+    }
+    .tab-view.is-before {
+        transform: translate3d(-18px, 0, 0);
     }
     .tab-view.is-active {
         visibility: visible;
         opacity: 1;
+        transform: translate3d(0, 0, 0);
         pointer-events: auto;
         z-index: 10;
         transition-delay: 0s;
