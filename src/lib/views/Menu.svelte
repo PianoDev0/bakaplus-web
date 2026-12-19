@@ -1,10 +1,18 @@
 <script lang="ts">
+    import { type Component, untrack } from 'svelte';
     import { app } from '$lib/store.svelte';
     import { qero } from '$lib/qero/qero.svelte';
     import { DID_YOU_KNOW_TIPS } from '$lib/data/tips';
-
     import { haptic } from '$lib/animationEngine';
-    import { LazyViews, type ViewSource } from '$lib/navigation/lazyViews.svelte';
+    import MenuSettings from './menu/MenuSettings.svelte';
+    import MenuKomens from './menu/MenuKomens.svelte';
+    import MenuHistory from './menu/MenuHistory.svelte';
+    import MenuAbsence from './menu/MenuAbsence.svelte';
+    import MenuMeasures from './menu/MenuMeasures.svelte';
+    import MenuOmluvenky from './menu/MenuOmluvenky.svelte';
+    import MenuTransit from './menu/MenuTransit.svelte';
+    import StravaView from './menu/StravaView.svelte';
+    import ChatView from './Chat.svelte';
 
     interface MenuItem {
         id: string;
@@ -116,29 +124,25 @@
 
     let items = $derived(menuItems.filter((item) => !item.visible || item.visible()));
 
-    const menuSubViews: Record<string, ViewSource> = {
-        settings: { loader: () => import('./menu/MenuSettings.svelte') },
-        komens: { loader: () => import('./menu/MenuKomens.svelte') },
-        history: { loader: () => import('./menu/MenuHistory.svelte') },
-        absence: { loader: () => import('./menu/MenuAbsence.svelte') },
-        measures: { loader: () => import('./menu/MenuMeasures.svelte') },
-        omluvenky: { loader: () => import('./menu/MenuOmluvenky.svelte') },
-        transit: { loader: () => import('./menu/MenuTransit.svelte') },
-        strava: { loader: () => import('./menu/StravaView.svelte') },
-        chat: { loader: () => import('./Chat.svelte') }
+    const menuSubViews: Record<string, Component<any>> = {
+        settings: MenuSettings,
+        komens: MenuKomens,
+        history: MenuHistory,
+        absence: MenuAbsence,
+        measures: MenuMeasures,
+        omluvenky: MenuOmluvenky,
+        transit: MenuTransit,
+        strava: StravaView,
+        chat: ChatView
     };
 
-    const lazy = new LazyViews({
-        views: menuSubViews,
-        active: () => (app.activeTab === 'menu' ? app.menuView : ''),
-        warm: () => {
-            const list = ['settings', 'komens', 'absence', 'history', 'measures', 'transit', 'strava'];
-            if (app.canExcuse) list.push('omluvenky');
-            if (app.showChatInMenu) list.push('chat');
-            return list;
-        },
-        initial: 'main',
-        enabled: () => !app.loading
+    let mounted = $state<Record<string, boolean>>({});
+    $effect(() => {
+        if (app.activeTab !== 'menu') return;
+        const view = app.menuView;
+        if (view && view !== 'main' && menuSubViews[view] && !untrack(() => mounted[view])) {
+            mounted[view] = true;
+        }
     });
 
     const MENU_LAYERS: Array<{ id: string; scrollPad?: string }> = [
@@ -161,6 +165,10 @@
 
     function layerClass(view: string): string {
         return app.pendingMenuView === view ? 'menu-layer-active' : '';
+    }
+
+    function isMounted(view: string): boolean {
+        return Boolean(mounted[view] || (app.activeTab === 'menu' && app.menuView === view));
     }
 </script>
 
@@ -221,7 +229,6 @@
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full">
                             {#each items as item (item.id)}
                                 <button
-                                    onpointerdown={() => { void lazy.preload(item.id); }}
                                     onclick={() => selectMenu(item.id, item.prefetch)}
                                     class="surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 flex flex-col justify-center text-left ring-1 ring-inset group min-h-[84px] overflow-hidden touch-manipulation [-webkit-tap-highlight-color:transparent]"
                                 >
@@ -246,7 +253,6 @@
                         <div class="shrink-0 flex flex-col">
                             <h2 class="text-[13px] font-black {app.lightMode ? 'text-zinc-900' : 'text-white'} px-1 mb-1.5 shrink-0">Aplikace</h2>
                             <button
-                                onpointerdown={() => { void lazy.preload('settings'); }}
                                 onclick={() => selectMenu('settings')}
                                 class="w-full surface-card surface-card-interactive rounded-xl p-3 sm:p-3.5 text-left ring-1 ring-inset group flex items-center gap-3 overflow-hidden shrink-0 touch-manipulation [-webkit-tap-highlight-color:transparent]"
                             >
@@ -337,62 +343,25 @@
     </div>
 
     {#each MENU_LAYERS as layer (layer.id)}
-        {@const shouldShow = lazy.has(layer.id)}
-        {@const SubComp = shouldShow ? lazy.component(layer.id) : null}
+        {@const SubComp = isMounted(layer.id) ? menuSubViews[layer.id] : null}
         {#if layer.scrollPad}
             <div class="menu-layer {layerClass(layer.id)} flex flex-col overflow-y-auto no-scrollbar overscroll-y-contain {layer.scrollPad}">
                 <div class="w-full shrink-0" style="height: calc(max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem)) + 52px + 0.5rem);"></div>
                 <div class="px-3 w-full max-w-4xl mx-auto flex-1">
-                    {#if SubComp}
-                        <SubComp />
-                    {:else if lazy.failed(layer.id)}
-                        <div class="py-16 flex flex-col items-center justify-center gap-3 text-center">
-                            <p class="text-sm font-bold opacity-70">Nepodařilo se načíst sekci</p>
-                            <button type="button" onclick={() => lazy.retry(layer.id)} class="btn btn-primary btn-sm">Zkusit znovu</button>
-                        </div>
-                    {:else if shouldShow || app.pendingMenuView === layer.id}
-                        <div class="space-y-2.5 skeleton-group">
-                            <div class="h-12 w-full rounded-xl skeleton border-0"></div>
-                            <div class="h-24 w-full rounded-xl skeleton border-0 opacity-80"></div>
-                            <div class="h-24 w-full rounded-xl skeleton border-0 opacity-60"></div>
-                        </div>
-                    {/if}
+                    {#if SubComp}<SubComp />{/if}
                 </div>
             </div>
         {:else}
             <div class="menu-layer {layerClass(layer.id)}">
-                {#if SubComp}
-                    <SubComp />
-                {:else if lazy.failed(layer.id)}
-                    <div class="w-full h-full flex flex-col items-center justify-center gap-3 px-6 text-center">
-                        <p class="text-sm font-bold opacity-70">Nepodařilo se načíst sekci</p>
-                        <button type="button" onclick={() => lazy.retry(layer.id)} class="btn btn-primary btn-sm">Zkusit znovu</button>
-                    </div>
-                {:else if shouldShow || app.pendingMenuView === layer.id}
-                    <div class="w-full h-full px-3 max-w-4xl mx-auto pt-[calc(max(0.5rem,calc(env(safe-area-inset-top)+0.25rem))+52px+0.75rem)] space-y-2.5 skeleton-group">
-                        <div class="h-12 w-full rounded-xl skeleton border-0"></div>
-                        <div class="h-24 w-full rounded-xl skeleton border-0 opacity-80"></div>
-                    </div>
-                {/if}
+                {#if SubComp}<SubComp />{/if}
             </div>
         {/if}
     {/each}
 
     {#if app.showChatInMenu}
         <div class="menu-layer {layerClass('chat')}">
-            {#if lazy.has('chat') && lazy.component('chat')}
-                {@const ChatComp = lazy.component('chat')!}
-                <ChatComp />
-            {:else if lazy.failed('chat')}
-                <div class="w-full h-full flex flex-col items-center justify-center gap-3 px-6 text-center">
-                    <p class="text-sm font-bold opacity-70">Nepodařilo se načíst chat</p>
-                    <button type="button" onclick={() => lazy.retry('chat')} class="btn btn-primary btn-sm">Zkusit znovu</button>
-                </div>
-            {:else if lazy.has('chat') || app.pendingMenuView === 'chat'}
-                <div class="w-full h-full px-3 max-w-4xl mx-auto pt-[calc(max(0.5rem,calc(env(safe-area-inset-top)+0.25rem))+52px+0.75rem)] space-y-2.5 skeleton-group">
-                    <div class="h-12 w-full rounded-xl skeleton border-0"></div>
-                    <div class="h-24 w-full rounded-xl skeleton border-0 opacity-80"></div>
-                </div>
+            {#if isMounted('chat')}
+                <ChatView />
             {/if}
         </div>
     {/if}

@@ -1,6 +1,5 @@
 import { goto } from '$app/navigation';
-import { haptic, afterUiAnimations, scheduleAfterAnimation } from '$lib/animationEngine';
-import { warmMainView } from '$lib/navigation/lazyViews.svelte';
+import { haptic, afterNextPaint, scheduleAfterAnimation } from '$lib/animationEngine';
 import { normalizeSearch, stripHtml } from '$lib/utils/text';
 import { DID_YOU_KNOW_TIPS, type TipAction, type SettingsSectionId } from '$lib/data/tips';
 
@@ -222,15 +221,6 @@ export class AppStore {
     pendingMenuView = $state('main');
     private tabSwitchSeq = 0;
     private cancelTabAnim: (() => void) | null = null;
-    private subSwitchSeq: Record<SubSection, number> = { marks: 0, homeworks: 0, komens: 0, omluvenky: 0, absence: 0 };
-    private cancelSubAnim: Partial<Record<SubSection, () => void>> = {};
-    pendingSubTabs = $state<Record<SubSection, string>>({
-        marks: 'subjects',
-        homeworks: 'all',
-        komens: 'received',
-        omluvenky: 'new',
-        absence: 'history'
-    });
     slideDirection = $state(1);
     subSlideDirection = $state(1);
     timetableSlideDirection = $state(1);
@@ -291,7 +281,7 @@ export class AppStore {
     currentWeekDate = $state(new Date());
 
     marksTab = $state('subjects');
-    homeworksTab = $state('active');
+    homeworksTab = $state('all');
     omluvenkyTab = $state('new');
     absenceTab = $state<'history' | 'subjects'>('history');
     loadingAbsenceDetails = $state(false);
@@ -967,10 +957,9 @@ export class AppStore {
             const nextMenuView = tab === 'menu' ? view : 'main';
             this.pendingTab = tab;
             this.pendingMenuView = nextMenuView;
-            warmMainView(tab);
             const seq = ++this.tabSwitchSeq;
             this.cancelTabAnim?.();
-            this.cancelTabAnim = afterUiAnimations(() => {
+            this.cancelTabAnim = afterNextPaint(() => {
                 this.cancelTabAnim = null;
                 if (seq !== this.tabSwitchSeq) return;
                 this.menuView = nextMenuView;
@@ -982,41 +971,15 @@ export class AppStore {
             return this[`${type}Tab`];
         }
 
-        getPendingSubTab(type: SubSection): string {
-            return this.pendingSubTabs[type] ?? this.getSubTab(type);
-        }
-
-        setSubTabImmediate(type: SubSection, tab: string) {
-            this.cancelSubAnim[type]?.();
-            delete this.cancelSubAnim[type];
-            this.subSwitchSeq[type] = (this.subSwitchSeq[type] || 0) + 1;
-            this.pendingSubTabs[type] = tab;
-            (this as Record<`${SubSection}Tab`, string>)[`${type}Tab`] = tab;
-        }
-
         switchSubTab(type: SubSection, tab: string, skipHaptic = false) {
             const list = this.subTabs[type];
-            const currentTab = this.getPendingSubTab(type);
-
+            const currentTab = this.getSubTab(type);
             if (currentTab === tab) return;
             if (!skipHaptic) haptic('tick');
-
             const oldIdx = list.indexOf(currentTab);
             const newIdx = list.indexOf(tab);
-            if (oldIdx !== -1 && newIdx !== -1 && oldIdx !== newIdx) {
-                this.subSlideDirection = newIdx > oldIdx ? 1 : -1;
-            } else {
-                this.subSlideDirection = 1;
-            }
-
-            this.pendingSubTabs[type] = tab;
-            const seq = (this.subSwitchSeq[type] = (this.subSwitchSeq[type] || 0) + 1);
-            this.cancelSubAnim[type]?.();
-            this.cancelSubAnim[type] = afterUiAnimations(() => {
-                delete this.cancelSubAnim[type];
-                if (seq !== this.subSwitchSeq[type]) return;
-                (this as Record<`${SubSection}Tab`, string>)[`${type}Tab`] = tab;
-            }, { selectors: '[data-subnav-pill], [data-subnav-shell]', maxWaitMs: 240 });
+            this.subSlideDirection = (oldIdx !== -1 && newIdx !== -1 && oldIdx !== newIdx) ? (newIdx > oldIdx ? 1 : -1) : 1;
+            (this as Record<`${SubSection}Tab`, string>)[`${type}Tab`] = tab;
         }
 
         getSessionToken(): string {
@@ -1646,7 +1609,7 @@ export class AppStore {
             }
             if (userChanged && nextUserId) {
                 this.loadUserSettingsFromStorage(nextUserId);
-                this.setSubTabImmediate('marks', this.defaultMarksView);
+                this.marksTab = this.defaultMarksView;
                 this.simWeight = this.defaultSimWeight.toString();
             }
             if ('settings' in payload && this.isSettingsSyncEnabled()) {
@@ -4603,7 +4566,7 @@ export class AppStore {
             this.setTabImmediate(tabName, isKomens ? 'komens' : 'main');
 
             if (tabName === 'marks') {
-                this.setSubTabImmediate('marks', 'subjects');
+                this.marksTab = 'subjects';
                 if (subjectName) {
                     this.selectedSub = subjectName;
                     this.expandedSubject = subjectName;
@@ -4612,9 +4575,9 @@ export class AppStore {
                 this.isSubjectDropdownOpen = false;
             } else if (isKomens) {
                 this.setTabImmediate('menu', 'komens');
-                this.setSubTabImmediate('komens', 'received');
+                this.komensTab = 'received';
             } else if (tabName === 'homeworks') {
-                this.setSubTabImmediate('homeworks', 'pending');
+                this.homeworksTab = 'pending';
                 this.selectedSub = 'Vše';
             } else {
                 this.selectedSub = 'Vše';
@@ -4641,7 +4604,7 @@ export class AppStore {
             this.setTabImmediate(tabName, isKomens ? 'komens' : 'main');
 
             if (tabName === 'marks' && subjectName) {
-                this.setSubTabImmediate('marks', 'subjects');
+                this.marksTab = 'subjects';
                 this.selectedSub = subjectName;
                 this.expandedSubject = subjectName;
                 this.highlightedSubject = subjectName;
@@ -4674,7 +4637,7 @@ export class AppStore {
                 }, 8000);
             } else if (isKomens) {
                 this.menuView = 'komens';
-                this.setSubTabImmediate('komens', 'received');
+                this.komensTab = 'received';
 
                 const allReceived = this.chronologicMessages || this.data?.messages || [];
                 let targetMsg = null;
@@ -4957,7 +4920,7 @@ export class AppStore {
                     throw new Error(resData?.error || "Chyba při odesílání omluvenky");
                 }
                 this.excuseReason = "";
-                this.setSubTabImmediate('omluvenky', 'history');
+                this.omluvenkyTab = 'history';
                 this.addToast("Omluvenka odeslána", "success");
                 this.silentRefresh();
             } catch (e: any) {
@@ -4998,7 +4961,7 @@ export class AppStore {
                 this.excuseFrom = dateStr;
                 this.excuseTo = dateStr;
             }
-            this.setSubTabImmediate('omluvenky', 'new');
+            this.omluvenkyTab = 'new';
             this.switchTab('menu', 'omluvenky', true);
             scheduleAfterAnimation(() => {
                 this.ensureMessageTypes();
@@ -5956,13 +5919,13 @@ export class AppStore {
             if (action.type === 'tab') {
                 this.switchTab(action.tab, action.view ?? 'main', true);
                 if (action.komensTab) {
-                    this.setSubTabImmediate('komens', action.komensTab);
+                    this.komensTab = action.komensTab;
                 }
                 if (action.marksTab) {
-                    this.setSubTabImmediate('marks', action.marksTab);
+                    this.marksTab = action.marksTab;
                 }
                 if (action.homeworksTab) {
-                    this.setSubTabImmediate('homeworks', action.homeworksTab);
+                    this.homeworksTab = action.homeworksTab;
                 }
             }
         }

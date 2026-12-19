@@ -1,6 +1,6 @@
 <script lang="ts">
     import { app, type ContextMenuItem } from '$lib/store.svelte';
-    import { waapiFade, waapiSlideIn } from '$lib/animationEngine';
+    import { waapiFade } from '$lib/animationEngine';
     import { longPress } from '$lib/longPress';
     import { untrack, tick } from 'svelte';
     import { normalizeSearch, stripHtml } from '$lib/utils/text';
@@ -283,7 +283,8 @@
         {/each}
     {:else}
 
-        
+        {#key app.komensTab}
+        <div class="space-y-3 {app.subSlideDirection === 1 ? 'anim-enter-right' : 'anim-enter-left'}">
         {#if app.komensTab === 'received'}
 
             {#if filteredReceived.length === 0}
@@ -461,6 +462,8 @@
                 </button>
             {/each}
         {/if}
+        </div>
+        {/key}
 
         {#if hasMore}
             <div use:autoLoadSentinel class="pt-1">

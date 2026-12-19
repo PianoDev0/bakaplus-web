@@ -1,11 +1,10 @@
 <script lang="ts">
-    import { onMount, type Snippet } from 'svelte';
+    import { onMount, untrack, type Component, type Snippet } from 'svelte';
     import { app } from '$lib/store.svelte';
-    import { LazyViews, registerMainViewPreloader, type ViewSource } from './lazyViews.svelte';
     import { attachTabSwipe, type SwipeTarget } from './tabSwipe';
 
     interface Props {
-        views: Record<string, ViewSource>;
+        views: Record<string, Component<any>>;
         isSwipeBlocked?: () => boolean;
         children?: Snippet;
     }
@@ -19,23 +18,17 @@
     const tabs = $derived(app.tabOrder.filter((tab) => views[tab]));
     const activeIndex = $derived(tabs.indexOf(app.pendingTab));
 
-    const lazy = new LazyViews({
-        views: (() => views)(),
-        active: () => app.activeTab,
-        warm: () => {
-            const list = tabs;
-            const cur = Math.max(0, list.indexOf(app.activeTab));
-            return list
-                .map((tab, idx) => ({ tab, dist: Math.abs(idx - cur) }))
-                .filter((item) => item.dist > 0)
-                .sort((a, b) => a.dist - b.dist)
-                .map((item) => item.tab);
-        },
-        initial: app.activeTab || 'dashboard',
-        pinned: () => peekedTab,
-        enabled: () => !app.loading,
-        mountIdle: true
+    let mounted = $state<Record<string, boolean>>({});
+    $effect(() => {
+        const active = app.activeTab;
+        if (active && views[active] && !untrack(() => mounted[active])) {
+            mounted[active] = true;
+        }
     });
+
+    function hasView(tab: string): boolean {
+        return Boolean(mounted[tab] || tab === app.activeTab || tab === peekedTab);
+    }
 
     function resolveTarget(goNext: boolean): SwipeTarget {
         const step = goNext ? 1 : -1;
@@ -51,8 +44,8 @@
     }
 
     function commitMain(tab: string, goNext: boolean) {
-        if (tab === 'marks') app.setSubTabImmediate('marks', goNext ? 'subjects' : 'certificates');
-        else if (tab === 'homeworks') app.setSubTabImmediate('homeworks', goNext ? 'all' : 'history');
+        if (tab === 'marks') app.switchSubTab('marks', goNext ? 'subjects' : 'certificates', true);
+        else if (tab === 'homeworks') app.switchSubTab('homeworks', goNext ? 'all' : 'history', true);
         app.setTabImmediate(tab);
     }
 
@@ -61,16 +54,13 @@
         if (!section) return;
         const step = goNext ? 1 : -1;
         const list = app.subTabs[section];
-        const next = list[list.indexOf(app.getPendingSubTab(section) ?? '') + step];
+        const next = list[list.indexOf(app.getSubTab(section)) + step];
         if (!next) return;
         app.subSlideDirection = step;
-        app.setSubTabImmediate(section, next);
+        app.switchSubTab(section, next, true);
     }
 
     onMount(() => {
-        const unregisterPreloader = registerMainViewPreloader((tab) => {
-            if (views[tab]) void lazy.preload(tab);
-        });
         const detachSwipe = attachTabSwipe(root, {
             canStart: () =>
                 !app.contextMenu &&
@@ -81,7 +71,7 @@
             resolveTarget,
             onPeek: (tab) => {
                 peekedTab = tab;
-                lazy.mount(tab);
+                if (tab && views[tab] && !mounted[tab]) mounted[tab] = true;
             },
             onCommitMain: commitMain,
             onCommitSub: commitSub,
@@ -89,38 +79,21 @@
                 peekedTab = '';
             }
         });
-        return () => {
-            unregisterPreloader();
-            detachSwipe();
-        };
+        return detachSwipe;
     });
 </script>
 
 <div bind:this={root} class="relative w-full h-full overflow-hidden">
     {@render children?.()}
     {#each tabs as tab, index (tab)}
-        {@const shouldShow = lazy.has(tab)}
-        {@const View = shouldShow ? lazy.component(tab) : null}
+        {@const View = hasView(tab) ? views[tab] : null}
         <div
             bind:this={elements[tab]}
             class="tab-view absolute inset-0 w-full h-full"
             class:is-active={index === activeIndex}
             class:is-before={index < activeIndex}
         >
-            {#if View}
-                <View />
-            {:else if lazy.failed(tab)}
-                <div class="w-full h-full flex flex-col items-center justify-center gap-3 px-6 text-center">
-                    <p class="text-sm font-bold opacity-70">Nepodařilo se načíst obrazovku</p>
-                    <button type="button" onclick={() => lazy.retry(tab)} class="btn btn-primary btn-sm">Zkusit znovu</button>
-                </div>
-            {:else if shouldShow || app.pendingTab === tab}
-                <div class="w-full h-full px-3 max-w-4xl mx-auto pt-[calc(max(0.5rem,calc(env(safe-area-inset-top)+0.25rem))+52px+0.75rem)] space-y-2.5 skeleton-group">
-                    <div class="h-12 w-full rounded-xl skeleton border-0"></div>
-                    <div class="h-20 w-full rounded-xl skeleton border-0 opacity-80"></div>
-                    <div class="h-20 w-full rounded-xl skeleton border-0 opacity-60"></div>
-                </div>
-            {/if}
+            {#if View}<View />{/if}
         </div>
     {/each}
 </div>

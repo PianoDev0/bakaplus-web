@@ -3,7 +3,6 @@
     import type { Snippet } from 'svelte';
     import { app, type SubSection as Section } from '$lib/store.svelte';
     import { qero } from '$lib/qero/qero.svelte';
-    import { warmMainView } from '$lib/navigation/lazyViews.svelte';
 
     interface SubTab {
         id: string;
@@ -93,7 +92,7 @@
 
     let displayTabs = $derived(subTabConfig[displaySection]);
 
-    let displayActiveSubTab = $derived(app.getPendingSubTab(displaySection));
+    let displayActiveSubTab = $derived(app.getSubTab(displaySection));
 
     let isSubNavVisible = $derived(hasSubMenu && section !== null && !app.isKeyboardOpen);
     let activeMainTab = $derived(app.pendingTab);
@@ -198,10 +197,9 @@
         };
     });
 
-    function press(action: () => void, mode: 'instant' | 'bottom-nav' = 'bottom-nav', preloadTab?: string) {
+    function press(action: () => void, mode: 'instant' | 'bottom-nav' = 'bottom-nav') {
         return {
             onpointerdown: (e: PointerEvent) => {
-                if (preloadTab) warmMainView(preloadTab);
                 if (e.button !== 0 || !e.isPrimary) return;
                 const el = e.currentTarget as HTMLElement | null;
                 if (!el) return;
@@ -282,7 +280,7 @@
     {@const isActive = activeMainTab === id}
     <button
         data-subnav-btn
-        {...press(() => selectMainTab(id), 'bottom-nav', id)}
+        {...press(() => selectMainTab(id), 'bottom-nav')}
         aria-current={isActive ? 'page' : undefined}
         class="{navBtnBase} {isActive ? navActive : navIdle}"
     >
@@ -355,7 +353,6 @@
 {/snippet}
 
 <div
-    data-subnav-shell
     aria-hidden={!isSubNavVisible}
     class="subnav-shell fixed left-0 md:left-[84px] xl:left-[216px] right-0 z-[4500] flex justify-center pointer-events-none"
     class:is-visible={isSubNavVisible}
@@ -364,7 +361,6 @@
         <div class="p-1.5">
             <div role="tablist" class="relative w-full flex items-stretch">
                 <div
-                    data-subnav-pill
                     class="absolute inset-y-0 left-0 pointer-events-none transition-transform duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
                     style="width: calc(100% / {tabCount}); transform: translate3d({activeIndex * 100}%, 0, 0);"
                 >
@@ -389,7 +385,7 @@
     <button
         type="button"
         data-subnav-btn
-        {...press(() => selectMainTab('chat'), 'instant', 'chat')}
+        {...press(() => selectMainTab('chat'), 'instant')}
         aria-current={isChatActive ? 'page' : undefined}
         aria-label="Chat"
         class="relative flex-1 md:flex-none flex flex-col xl:flex-row items-center justify-center xl:justify-start gap-1 md:gap-1.5 xl:gap-3 -mt-3 md:mt-0 md:min-h-[58px] xl:min-h-[44px] md:px-1.5 xl:px-3.5 md:py-2 md:rounded-2xl xl:rounded-xl transition-[transform,color,background-color] duration-150 active:scale-95 touch-manipulation [-webkit-tap-highlight-color:transparent] {isChatActive ? (app.lightMode ? 'md:bg-zinc-900/[0.08] md:text-zinc-950 md:ring-1 md:ring-inset md:ring-zinc-900/[0.12]' : 'md:bg-white/[0.11] md:text-white md:ring-1 md:ring-inset md:ring-white/[0.16]') : navIdle}"

@@ -4,7 +4,6 @@
     import { app, API_BASE } from '$lib/store.svelte';
     import { qero } from '$lib/qero/qero.svelte';
     import { scheduleAfterAnimation } from '$lib/animationEngine';
-    import type { ViewSource } from '$lib/navigation/lazyViews.svelte';
 
     import TabPager from '$lib/navigation/TabPager.svelte';
     import Toasts from '$lib/components/Toasts.svelte';
@@ -13,13 +12,17 @@
     import Modals from '$lib/components/modals/Modals.svelte';
 
     import DashboardView from '$lib/views/Dashboard.svelte';
+    import MarksView from '$lib/views/Marks.svelte';
+    import ChatView from '$lib/views/Chat.svelte';
+    import HomeworksView from '$lib/views/Homeworks.svelte';
+    import MenuView from '$lib/views/Menu.svelte';
 
-    const views: Record<string, ViewSource> = {
+    const views = {
         dashboard: DashboardView,
-        marks: { loader: () => import('$lib/views/Marks.svelte') },
-        chat: { loader: () => import('$lib/views/Chat.svelte') },
-        homeworks: { loader: () => import('$lib/views/Homeworks.svelte') },
-        menu: { loader: () => import('$lib/views/Menu.svelte') }
+        marks: MarksView,
+        chat: ChatView,
+        homeworks: HomeworksView,
+        menu: MenuView
     };
 
     const isSwipeBlocked = () =>
@@ -68,7 +71,7 @@
         app.isPrivacyBlurred = app.privacyBlur;
         app.isNameBlurred = app.blurName;
         app.setTabImmediate(app.defaultTab);
-        app.setSubTabImmediate('marks', app.defaultMarksView);
+        app.switchSubTab('marks', app.defaultMarksView, true);
         app.simWeight = app.defaultSimWeight.toString();
         app.initTipsState();
         qero.setAccountSyncBridge({

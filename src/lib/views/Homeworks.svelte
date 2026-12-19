@@ -250,7 +250,8 @@
             </div>
         {:else}
             <div bind:this={listWrapper} class="relative w-full">
-                <div class="w-full">
+                {#key currentFilter}
+                <div class="w-full {app.subSlideDirection === 1 ? 'anim-enter-right' : 'anim-enter-left'}">
 
                     {#if currentFilter !== 'history'}
                         {#if groupedTasks.dnes.length > 0}
@@ -364,6 +365,7 @@
                     {/if}
 
                 </div>
+                {/key}
             </div>
         {/if}
         {/if}
